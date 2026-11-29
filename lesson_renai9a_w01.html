@@ -238,6 +238,7 @@ section[data-wid]{margin-top:22px;}
 .vrow .del{flex:none;width:30px;height:30px;border:none;background:#f4f4f6;border-radius:50%;color:#8e8e93;font-size:17px;line-height:1;}
 #vsheet .vfoot,#wsheet .vfoot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);border-top:.5px solid var(--line);}
 #vsheet .vfoot .btn,#wsheet .vfoot .btn{width:100%;height:46px;font-size:16px;background:var(--text);color:#fff;}
+#vsheet .vfoot .btn.ghost{background:#EEF3FF;color:#3B6EF6;font-size:15px;}
 #vta{display:none;margin:0 16px 10px;width:calc(100% - 32px);height:96px;font-size:12px;line-height:1.5;border:.5px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;}
 #vta.show{display:block;}
 #vtip{font-size:12px;color:var(--sub);text-align:center;padding-bottom:8px;}
@@ -353,6 +354,7 @@ section[data-wid]{margin-top:22px;}
   <div id="vtip"></div>
   <div class="vfoot">
     <button class="btn" id="vquiz">复习</button>
+    <button class="btn ghost" id="vsend">送去背单词</button>
     <button class="btn" id="vcopy">复制全部</button>
     <button class="btn" id="vdl">存成文件</button>
   </div>
@@ -701,6 +703,30 @@ function gExport(){
 let VB=[];
 try{VB=JSON.parse(localStorage.getItem(VKEY)||'[]');if(!Array.isArray(VB))VB=[];}catch(e){VB=[];}
 function vSave(){try{localStorage.setItem(VKEY,JSON.stringify(VB));}catch(e){}}
+/* 打通：本页词库 → 背单词页(vocab-mini)
+   两页同在 jueqizhongdexuezha.github.io 下，localStorage 同域共享，直接写它认的存档键即可，
+   不复制粘贴、不跳转、不依赖网络。只补不覆盖：已有词条保留用户改动。
+   vm.overrides.v1 里 custom+inlist 的词会被背单词页 absorbCustom() 收进词表，落地即可背。 */
+const VM_OV='vm.overrides.v1';
+function vmNorm(s){return String(s||'').toLowerCase().replace(/[^a-z'\-]/g,'');}
+function vmToday(){const d=new Date(),p2=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function vmSend(){
+  if(!VB.length){toast('词库还是空的');return;}
+  let ov={};
+  try{ov=JSON.parse(localStorage.getItem(VM_OV)||'{}')||{};}catch(e){ov={};}
+  if(typeof ov!=='object'||Array.isArray(ov)) ov={};
+  const today=vmToday(); let add=0,keep=0;
+  VB.forEach(x=>{
+    const k=vmNorm(x.w); if(!k) return;
+    if(ov[k]){keep++; return;}
+    ov[k]={w:k,custom:true,mine:true,cn:(x.z||''),pos:'',ipa:'',syl:'',read:'',literal:'',
+           memo:(x.note||''),struct:[],editedAt:today,inlist:today};
+    add++;
+  });
+  if(!add){toast('这些词背单词页里都有了');return;}
+  try{localStorage.setItem(VM_OV,JSON.stringify(ov));}catch(e){toast('浏览器存储写不进去');return;}
+  toast('已送去 '+add+' 词 · 打开背单词页即可复习'+(keep?'（'+keep+' 词已有）':''));
+}
 function vHas(w){return VB.some(x=>x.w===w);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 /* ---------- 单词发音：优先在线词典音源，失败回退系统语音 ---------- */
@@ -1087,6 +1113,7 @@ document.addEventListener('DOMContentLoaded',function(){
   };
   const cp=document.getElementById('vcopy'); if(cp)cp.onclick=vCopy;
   const dl=document.getElementById('vdl'); if(dl)dl.onclick=vDownload;
+  const vs=document.getElementById('vsend'); if(vs)vs.onclick=vmSend;
   const qc=document.getElementById('qcard'); if(qc)QBOX_HTML=qc.innerHTML;
   const vq=document.getElementById('vquiz'); if(vq)vq.onclick=function(){qStart();};
   const wo=document.getElementById('wopen'); if(wo)wo.onclick=wOpen;
@@ -1395,8 +1422,13 @@ renderWeekBar();
 renderGroupBar();
 applyFilter();
 gSyncBtn();
+/* 没有任何语法点 gram 的课（如北师大五上），不显示「导出我的修改」，免得点了没反应 */
 const gexpBtn=document.getElementById('gexp');
-if(gexpBtn) gexpBtn.onclick=e=>{e.stopPropagation();gExport();};
+if(gexpBtn){
+  const hasG=Object.keys(ALL).some(k=>ALL[k]&&ALL[k].sn&&ALL[k].sn.gram);
+  if(hasG) gexpBtn.onclick=e=>{e.stopPropagation();gExport();};
+  else gexpBtn.style.display='none';
+}
 </script>
 </body>
 </html>
