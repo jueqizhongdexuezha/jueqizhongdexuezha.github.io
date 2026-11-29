@@ -1009,6 +1009,40 @@
     vertical-align:2px;
   }
 
+  /* ===== 用户自录词：卡片标记 + 浮层表单 =====
+     入口与「词库」同一套皮（同高、同字号、同底色、同圆角），落在网格第 3 列，
+     第 4 列留给词库那颗，两枚各占一格，谁也不挤谁。 */
+  .librec{
+    grid-column:3;
+    display:inline-flex;align-items:center;justify-content:center;
+    gap:5px;
+    height:32px;min-width:0;padding:0 6px;
+    border:none;border-radius:16px;
+    background:#f0f0f3;color:var(--ink);
+    font-family:inherit;font-size:13.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .librec:hover{background:#e4e4e9;color:var(--ink)}
+  /* 卡片上的一行：浅蓝小签「自录」＋音标＋行末的改 / 删除。
+     不加框、不加分隔线，只靠字号与颜色分层。 */
+  .cwline{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--ink3)}
+  .cwtag{flex:none;font-size:10px;line-height:1.5;color:#1f5fae;background:#eaf2ff;padding:1px 7px;border-radius:999px}
+  .cwipa{font-size:13px;color:var(--ink2);letter-spacing:.01em}
+  .cwacts{display:flex;align-items:baseline;gap:13px;margin-left:auto}
+  .cwacts .lact{font-size:11.5px}
+  /* 表单：必填两栏各占一行；可选的四栏两两并排，窄屏自动落成一栏 */
+  .cwopt{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .cwone{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 0}
+  #cwAuto{font-size:13.5px;padding:5px 12px}
+  .cwtip{font-size:11.5px;line-height:1.55;color:var(--ink3)}
+  .cwtip.warn{color:#b25000}
+  @media (max-width:430px){
+    .librec{font-size:12px;padding:0 3px;gap:4px}
+    .cwopt{grid-template-columns:1fr}
+  }
+
   /* ---------- 评分条 ---------- */
   #rate{
     flex:0 0 auto;
@@ -1315,11 +1349,53 @@
       <input type="file" id="ioBookFile" accept=".json,application/json" style="display:none">
     </div>
     <p class="hint" id="ioBookTip" style="margin:6px 0 0">账本＝拆过的构件记下的账（词源件一栏、自造件一栏）。导入是合并，不会覆盖掉本机已有的账。</p>
+    <div class="prow" style="justify-content:flex-start;margin-top:18px">
+      <button class="btn gho" id="cwNew">录一个词</button>
+      <button class="btn gho" id="cwExp">导出我的词</button>
+      <button class="btn gho" id="cwImp">导入我的词</button>
+      <input type="file" id="cwFile" accept=".json,application/json" style="display:none">
+    </div>
+    <p class="hint" style="margin:6px 0 0">我的词＝你自己录的词，单独存一份，跟内置词库分开走。导出成 JSON，方便以后批量配好音频再并回去。</p>
     <div class="field" style="margin-top:18px"><label>还没填完（缺音标 / 缺结构 / 缺收口句）</label>
       <div class="pendlist" id="pendBox">空</div></div>
     <div class="prow">
       <button class="btn dan" id="ioReset">清空我的进度与改动</button>
       <button class="btn pri" id="ioClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自录词面板：一张表一个词。必填就两栏，其余可以留空，留空不影响保存 -->
+<div class="sheet" id="shCw">
+  <div class="panel">
+    <h3 id="cwTitle">录一个词</h3>
+    <p class="hint">只存在这台机器上，跟内置词库分开算；随时能改、能删、能导出。中文释义请自己填，这里不做机器翻译。</p>
+    <div class="field"><label>单词（必填）</label>
+      <input id="cwW" type="text" autocomplete="off" spellcheck="false" placeholder="serendipity"></div>
+    <div class="field"><label>中文释义（必填）</label>
+      <input id="cwCn" type="text" autocomplete="off" placeholder="意外发现珍奇事物的运气"></div>
+    <div class="cwopt">
+      <div class="field"><label>词性</label>
+        <input id="cwPos" type="text" autocomplete="off" placeholder="n."></div>
+      <div class="field"><label>音标</label>
+        <input id="cwIpa" type="text" autocomplete="off" placeholder="/ˌserənˈdɪpəti/"></div>
+    </div>
+    <div class="field"><label>例句</label>
+      <textarea id="cwEg" rows="2" placeholder="一句带着这个词的英文"></textarea></div>
+    <div class="cwopt">
+      <div class="field"><label>同族词</label>
+        <input id="cwFam" type="text" autocomplete="off" placeholder="serendipitous 偶然发现的"></div>
+      <div class="field"><label>词根</label>
+        <input id="cwEtim" type="text" autocomplete="off" placeholder="Serendip 斯里兰卡古名"></div>
+    </div>
+    <div class="cwone">
+      <button class="pill" id="cwAuto" title="联网查免费词典，补音标 / 词性 / 英文例句；查不到就留空，不耽误保存">自动补全</button>
+      <span class="cwtip" id="cwTip">留空的项不影响保存</span>
+    </div>
+    <div class="prow">
+      <button class="btn gho" id="cwCancel">取消</button>
+      <button class="btn dan" id="cwDel">删除</button>
+      <button class="btn pri" id="cwSave">保存</button>
     </div>
   </div>
 </div>
@@ -1421,8 +1497,29 @@ function newCard(raw, opts){
   return BY_W[kw] || Object.assign({ w:kw }, overrides[kw]);
 }
 
+/* 谁盖谁：自录词（vm_custom_words）＜ 编辑面板的手改（overrides）。
+   编辑面板里留空的字段不覆盖自录的那一栏，免得「改音标」把中文义冲成空。 */
 function merged(w){
-  const o = overrides[w.w.toLowerCase()];
+  const k = String((w && w.w) || '').toLowerCase();
+  const c = (typeof CUSTOM === 'object' && CUSTOM) ? CUSTOM[k] : null;
+  const o = overrides[k];
+  if(c){
+    const base = Object.assign({}, w, {
+      w: c.w || w.w,
+      cn: c.cn || '',
+      pos: c.pos || '',
+      ipa: c.ipa || '',
+      eg: c.eg || '',
+      fam: Array.isArray(c.fam) ? c.fam : [],
+      etym: c.etym || '',
+      customWord: 1
+    });
+    if(!o) return base;
+    const oo = Object.assign({}, o);
+    ['cn','pos','ipa','eg','etym'].forEach(f => { if(oo[f] === '' || oo[f] == null) delete oo[f]; });
+    if(!Array.isArray(oo.fam) || !oo.fam.length) delete oo.fam;
+    return Object.assign(base, oo);
+  }
   return o ? Object.assign({}, w, o) : w;
 }
 const isEdited = w => !!overrides[w.w.toLowerCase()];
@@ -1590,11 +1687,51 @@ const AU = (function(){
     if(j.i2 >= j.order.length){
       if(j.i + 1 < j.q.length){ j.i += 1; j.done = 0; j.i2 = 0; fire(); return; }
       const it = j.q[j.i];
+      /* 自录词本来就没有录音文件：这里换系统朗读顶上，同样静默，不弹任何提示 */
+      if(j.tts && it && speak(j, it)) return;
       job = null;
       if(it) paint(it.kind, false);
       return;
     }
     fire();
+  }
+
+  /* ===== 自录词的发音降级：Web Speech API（en-US）=====
+     录音文件缺失才会走到这里，念的文本＝卡上的单词 / 例句，
+     语速跟页面那颗语速胶囊，复读遍数按 ASET.rep 照旧连念。
+     浏览器没装语音包、被策略拦住、念不出来：一律收手，界面上一句话都不弹。 */
+  function speak(j, it){
+    const text = String(j.text || '').trim();
+    const synth = window.speechSynthesis;
+    if(!synth || !text || j.ttsing) return false;
+    j.ttsing = true;
+    /* 记一笔最近一次真走了系统朗读的文本，验收脚本靠它核对降级是否真的触发 */
+    try{ if(typeof CWT === 'object' && CWT) CWT.last = { text: text, lang: 'en-US', at: new Date().getTime() }; }catch(e){}
+    const tk = j.token;
+    const shut = () => { if(job && job.token === tk){ job = null; } paint(it.kind, false); };
+    const once = () => {
+      if(!job || job.token !== tk) return;
+      let u;
+      try{ u = new SpeechSynthesisUtterance(text); }
+      catch(e){ shut(); return; }
+      u.lang = 'en-US';
+      u.rate = Math.max(0.5, Math.min(1.6, Number(ASET.rate) || 1));
+      u.onend = () => {
+        if(!job || job.token !== tk) return;
+        j.done += 1;
+        if(j.done < it.need){
+          clearGap();
+          gap = setTimeout(() => { gap = null; if(!job || job.token !== tk) return; once(); }, REP_GAP);
+          return;
+        }
+        shut();
+      };
+      u.onerror = shut;
+      try{ synth.cancel(); synth.speak(u); }catch(e){ shut(); }
+    };
+    paint(it.kind, true);
+    once();
+    return true;
   }
 
   /* 换歌：地址没变就直接回到 0 秒，省一次重新解码 */
@@ -1648,7 +1785,20 @@ const AU = (function(){
     const q = [{ kind:k, need:need }];
     token += 1;
     clearGap();
-    job = { base:base, order:order, i2:0, url:'', q:q, i:0, done:0, painted:'', token:token };
+    /* 上一次系统朗读可能还在念：新的一次播放一律先把旧的掐掉，绝不叠着念 */
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+    job = { base:base, order:order, i2:0, url:'', q:q, i:0, done:0, painted:'', token:token,
+            /* tts/text 只给自录词用：录音文件都没有时，按这段字走系统朗读 */
+            tts: !!w.customWord,
+            text: (k === 's') ? String(w.eg || w.w || '') : String(w.w || '') };
+    /* 自录词先看录音清单：清单里没这个词就别去探文件 —— file:// 下探一个不存在的
+       audio/w/… 会在控制台留一条 net::ERR_FILE_NOT_FOUND，界面虽静默，控制台不干净。
+       清单里有的照旧先放录音，放不出来再降级。 */
+    if(job.tts && !cwHasAudio(base)){
+      if(speak(job, q[0])) return;
+      job = null;
+      return;
+    }
     fire();
   }
 
@@ -1685,6 +1835,8 @@ const AU = (function(){
     clearGap();
     job = null;
     if(el){ try { el.pause(); } catch(e){} }
+    /* 系统朗读也要一起停：不然点停之后它还在念 */
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
     paint('w', false); paint('s', false);
   }
 
@@ -4161,6 +4313,7 @@ function renderCard(){
         <button class="ratecap${ASET.rate !== 1 ? ' on' : ''}" data-t="rate" title="语速：点一下换一档（0.7 / 0.85 / 1.0 / 1.2）">${rateLabel(ASET.rate)}</button>
       </div>
       <div class="cn">${esc(w.cn||'')}${ed}</div>
+      ${cwBarHTML(w)}
 
       ${libBarHTML()}
 
@@ -4186,7 +4339,7 @@ function renderCard(){
           <div class="blabel">结构<span class="blg"><span class="tag r" title="可查证的词源：拼法和意思能追到前缀、词根">根</span>词源<i>·</i><span class="tag m" title="助记切分：按字母物象硬拆的，没有词源依据">记</span>助记<i>·</i><span class="tag w" title="我自己在编辑面板里划的片段">我</span>划的</span></div>
           <div class="struct">${structHTML(w)}</div>
           <div class="literal" style="margin-top:9px">${esc(w.literal||'')}</div>
-          ${morphBookHTML(w)}
+          ${morphBookHTML(w)}${cwRootHTML(w)}
         </div>
 
         <div class="block">
@@ -4238,7 +4391,11 @@ function libInList(k){
 
 function libBarHTML(){
   const n = libWords().length;
-  return `<div class="librow"><button class="libbtn${n ? '' : ' libzero'}" data-lib="open" title="词库：背单词时收进来的词，点开看全部">词库<span class="libn">${n}</span></button></div>`;
+  /* 第 3 列＝「＋录词」，第 4 列＝「词库」。两枚同一套皮，各占一格。
+     录词那颗刻意不叫 .libbtn：paintLibBar 取的是页面里第一颗 .libbtn 改数字，
+     名字分开最稳，谁也不会把数字写到错的那颗上。 */
+  return `<div class="librow"><button class="librec" data-cwnew="1" title="录一个自己的词：只存在本机，能改、能删、能导出">＋录词</button>`
+    + `<button class="libbtn${n ? '' : ' libzero'}" data-lib="open" title="词库：背单词时收进来的词，点开看全部">词库<span class="libn">${n}</span></button></div>`;
 }
 
 /* 只换数字，不重画整张卡（免得音素展开状态被清掉） */
@@ -4652,6 +4809,15 @@ document.addEventListener('click', () => {
 
 /* 点音素：只有被点的那一个亮，说明只讲这一个音在本词里怎么用 */
 document.getElementById('cardHost').addEventListener('click', e => {
+  /* 自录词：卡片行末的「改 / 删除」，和发音条上那颗「＋录词」 */
+  const cwHit = e.target.closest('[data-cw]');
+  if(cwHit){
+    e.stopPropagation();
+    const kw = (cur && cur.customWord) ? cur.w : '';
+    if(cwHit.dataset.cw === 'edit') cwOpen(kw); else cwDel(kw);
+    return;
+  }
+  if(e.target.closest('[data-cwnew]')){ e.stopPropagation(); cwOpen(''); return; }
   /* 发音条上面那颗词库：点开自己收的清单 */
   const libB = e.target.closest('[data-lib]');
   if(libB){ e.stopPropagation(); libAct(libB.dataset.lib, libB); return; }
@@ -5118,6 +5284,382 @@ document.getElementById('ioReset').addEventListener('click', () => {
   renderCard(); renderList();
   shIO.classList.remove('open');
 });
+
+/* ================= 用户自录词（我的词） =================
+   存哪儿：localStorage 单开一把钥匙 vm_custom_words，跟内置词库（data/lexicon.js）
+           和背词时收进来的词库（overrides 里 custom 那批）各存各的，谁都不盖谁。
+   怎么显示：开页并进 WORDS / BY_W（挂 customWord=1），卡片多一行「自录」小签 +
+           行末的「改 / 删除」；merged() 里自录的那几栏优先于内置值。
+   怎么念：先按老规矩找录音 audio/w/{词}_{音色}.mp3；录音文件没有就走系统朗读
+           （speechSynthesis，en-US），语速跟页面那颗胶囊，复读照旧连念，
+           全程静默 —— 不弹提示、不挡操作、失败只是不响。
+   怎么带走：导出 JSON（{words:[...]}）下载到本机；导入按词合并，内置词一律跳过。
+   中文释义不做机器翻译：没有可靠的免费接口，硬翻只会造词，宁可留给人自己填。
+==========================================================*/
+const CKEY = 'vm_custom_words';
+var CUSTOM = (function(){
+  const v = ls.get(CKEY, null);
+  return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+})();
+const saveC = () => ls.set(CKEY, CUSTOM);
+/* key＝正在改哪个词；busy＝自动补全在跑；last＝最近一次系统朗读用的文本（只给自测看） */
+var CWT = { key:'', busy:false, last:null };
+
+/* 录音清单：哪些词真的有 audio/w/… 文件，先问一声再去放，别拿空文件去撞。
+   两个来源都认：单文件版看 window.__VM_AUDIO 里有没有这个词的键；
+   多文件开发版看 window.VM_AUDIO_MANIFEST（批量生成自录音频时把词名加进去即可）。
+   两边都没有就直走系统朗读 —— file:// 下探一个不存在的文件会往控制台写
+   net::ERR_FILE_NOT_FOUND，界面虽静默，控制台不干净。 */
+function cwHasAudio(k){
+  const key = String(k || '').toLowerCase();
+  if(!key) return false;
+  const m = window.VM_AUDIO_MANIFEST;
+  if(m && typeof m.indexOf === 'function' && m.indexOf(key) >= 0) return true;
+  const a = window.__VM_AUDIO;
+  if(a && typeof a === 'object'){
+    for(const u in a){ if(u.indexOf('/' + key + '_') >= 0) return true; }
+  }
+  return false;
+}
+/* 同族词在卡片上是「词名 释义」一条一条排的，这里按逗号 / 分号 / 换行拆成数组 */
+function cwFamList(v){
+  const raw = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,，;；\n]/);
+  return raw.map(s => String(s == null ? '' : s).trim()).filter(Boolean).slice(0, 12);
+}
+/* 词头只认小写字母和 ' - ——跟页面别处的 normWord 一个口径 */
+function cwKeyOf(s){
+  return String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z'\-]/g, '');
+}
+/* 取一条自录词的完整对象（数组字段补成数组，再挂 customWord 标记） */
+function cwObj(k){
+  const c = CUSTOM[k];
+  if(!c) return null;
+  return Object.assign({}, c, { w: c.w || k, fam: Array.isArray(c.fam) ? c.fam : [], customWord: 1 });
+}
+/* 并进 WORDS：内置词源里已有的词不顶掉（词源是查证过的，自录的只当补充） */
+function cwMount(k){
+  if(SRC_KEYS[k]) return null;
+  const o = cwObj(k);
+  if(!o) return null;
+  const had = BY_W[k];
+  if(had){
+    const i = WORDS.indexOf(had);
+    if(i >= 0) WORDS[i] = o; else WORDS.push(o);
+  } else {
+    WORDS.push(o);
+  }
+  BY_W[k] = o;
+  return o;
+}
+/* 从 WORDS 里摘掉：删词时必须先摘，否则侧栏还挂着一条点进去是空的 */
+function cwUnmount(k){
+  const o = BY_W[k];
+  if(o && o.customWord){
+    const i = WORDS.indexOf(o);
+    if(i >= 0) WORDS.splice(i, 1);
+    delete BY_W[k];
+  }
+}
+function cwMountAll(){
+  Object.keys(CUSTOM).forEach(cwMount);
+}
+
+/* ---------- 卡片上的标记与入口 ---------- */
+function cwBarHTML(w){
+  if(!w || !w.customWord) return '';
+  const ipa = String(w.ipa || '').trim();
+  return `<div class="cwline"><span class="cwtag" title="你自己录的词，只存在这台机器上">自录</span>`
+    + (ipa ? `<span class="cwipa">${esc(ipa)}</span>` : '')
+    + `<span class="cwacts"><button class="lact" data-cw="edit" title="改这个词的释义 / 音标 / 例句">改</button>`
+    + `<button class="lact" data-cw="del" title="删掉这条自录词">删除</button></span></div>`;
+}
+/* 词根：挂在结构块词源行下面，用同一套「小标签＋正文」的样子 */
+function cwRootHTML(w){
+  const t = (w && w.customWord) ? String(w.etym || '').trim() : '';
+  if(!t) return '';
+  return `<div class="mph"><span class="mrow"><span class="mtag r">词根</span>${esc(t)}</span></div>`;
+}
+
+/* ---------- 表单 ---------- */
+const cwEl = id => document.getElementById(id);
+const cwVal = id => { const e = cwEl(id); return e ? String(e.value || '') : ''; };
+function cwTip(msg, warn){
+  const t = cwEl('cwTip');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.toggle('warn', !!warn);
+}
+function cwOpen(k){
+  const key = cwKeyOf(k || '');
+  const c = key ? (CUSTOM[key] || {}) : {};
+  CWT.key = key;
+  cwEl('cwTitle').textContent = key ? '改这条自录词' : '录一个词';
+  cwEl('cwW').value = c.w || key || '';
+  cwEl('cwW').disabled = !!key;      // 改的时候不换词头，免得跟词表、复习档对不上
+  cwEl('cwCn').value = c.cn || '';
+  cwEl('cwPos').value = c.pos || '';
+  cwEl('cwIpa').value = c.ipa || '';
+  cwEl('cwEg').value = c.eg || '';
+  cwEl('cwFam').value = Array.isArray(c.fam) ? c.fam.join('，') : (c.fam || '');
+  cwEl('cwEtim').value = c.etym || '';
+  cwEl('cwDel').style.display = key ? '' : 'none';
+  cwEl('cwDel').textContent = '删除';
+  cwDelAt = 0; cwDelKey = '';
+  cwTip(key ? '改完点保存；点删除会连这条词一起没' : '留空的项不影响保存');
+  document.getElementById('shCw').classList.add('open');
+  setTimeout(() => { const f = key ? cwEl('cwCn') : cwEl('cwW'); if(f) f.focus(); }, 30);
+}
+function cwClose(){
+  document.getElementById('shCw').classList.remove('open');
+  CWT.key = '';
+  cwDelAt = 0; cwDelKey = '';
+}
+
+function cwSave(){
+  const key = cwKeyOf(cwVal('cwW'));
+  const cn = cwVal('cwCn').trim();
+  if(!key){ cwTip('先填一个英文单词', true); cwEl('cwW').focus(); return; }
+  if(!cn){ cwTip('中文释义得自己填一句，这里不做机器翻译', true); cwEl('cwCn').focus(); return; }
+  if(SRC_KEYS[key]){
+    cwTip('内置词库里已经有 ' + key + ' 了，直接在卡片上点「改」就行', true);
+    return;
+  }
+  /* 用「加入」建过空卡的词，这里录同一个名字就直接把它填实，不拦 */
+  const old = CUSTOM[key];
+  CUSTOM[key] = {
+    w: key,
+    cn: cn,
+    pos: cwVal('cwPos').trim(),
+    ipa: cwVal('cwIpa').trim(),
+    eg: cwVal('cwEg').trim(),
+    fam: cwFamList(cwVal('cwFam')),
+    etym: cwVal('cwEtim').trim(),
+    at: (old && old.at) || ymd(),
+    up: ymd()
+  };
+  saveC();
+  const obj = cwMount(key);
+  renderList();
+  cwClose();
+  if(obj) go(obj);
+  vmToast((old ? '已存下改动：' : '已录入：') + key);
+}
+
+/* 删自录词时顺手清账：把该词从账本 vm.morph.v1 三栏里彻底摘掉，不留幽灵记录。
+   只摘「这个词」留下的痕迹：内置词的 words 一条都不碰，
+   与内置词共用的构件只回收它自己贡献的那几次计数（n 减去它的 n，内置词那些次一次不碰），空壳整条清掉。 */
+function cwBookPurge(key){
+  const wid = cwKeyOf(key);
+  if(!wid) return 0;
+  const book = bookOf();
+  let hit = 0;
+  ['source', 'self', 'mine'].forEach(col => {
+    const box = (book[col] && typeof book[col] === 'object') ? book[col] : (book[col] = {});
+    Object.keys(box).forEach(k => {
+      const e = box[k];
+      if(!e || typeof e !== 'object'){ delete box[k]; return; }
+      /* 结构块里「改这一行 / 自己加一条」整条只属于这个词，一并撤掉 */
+      if(col === 'mine' && String(e.w || '').toLowerCase() === wid && (e.src === 'mrow' || e.src === 'add')){
+        delete box[k]; hit++; return;
+      }
+      let touched = false, give = 0;
+      if(e.words && typeof e.words === 'object' && e.words[wid]){
+        const we = e.words[wid];
+        give = Math.max(1, (we && typeof we === 'object' ? (we.n | 0) : 0));
+        delete e.words[wid]; touched = true;
+      }
+      if(e.edits && typeof e.edits === 'object' && e.edits[wid]){ delete e.edits[wid]; touched = true; }
+      if(!touched) return;
+      const ws = (e.words && typeof e.words === 'object') ? Object.keys(e.words).filter(w => e.words[w]) : [];
+      if(!ws.length){ delete box[k]; hit++; return; }   // 空壳没有留的必要
+      /* 回收计数：只扣掉这个词贡献的那几次，别的词的累计一次都不动 */
+      e.n = Math.max(0, (e.n | 0) - give);
+      let last = '';
+      ws.forEach(w => { const d = String((e.words[w] && e.words[w].last) || ''); if(d > last) last = d; });
+      e.last = last;
+      hit++;
+    });
+  });
+  if(hit) saveM();
+  return hit;
+}
+
+/* 删除要两下：第一下只提醒，第二下（3 秒内）才真删，免得手滑 */
+var cwDelAt = 0, cwDelKey = '';
+function cwDel(k){
+  const key = cwKeyOf(k || CWT.key);
+  if(!key || !CUSTOM[key]) return;
+  const now = new Date().getTime();
+  if(!(cwDelKey === key && now - cwDelAt < 3000)){
+    cwDelAt = now; cwDelKey = key;
+    const b = cwEl('cwDel');
+    if(b && document.getElementById('shCw').classList.contains('open')) b.textContent = '再点一下删除';
+    setTimeout(() => { const b2 = cwEl('cwDel'); if(b2) b2.textContent = '删除'; if(cwDelKey === key) cwDelKey = ''; }, 3000);
+    vmToast('再点一下「删除」就删掉：' + key);
+    return;
+  }
+  cwDelAt = 0; cwDelKey = '';
+  delete CUSTOM[key];
+  saveC();
+  cwUnmount(key);
+  /* 账本里这个词留下的词素记录一并摘掉，别让后缀统计里挂一个已经没了的词 */
+  cwBookPurge(key);
+  if(document.getElementById('shBook').classList.contains('open')) renderBook();
+  /* 词库收藏那一栏里若也记过这个词（新词建卡时留下的空卡），一并撤掉，不留半条 */
+  if(overrides[key]){ delete overrides[key]; saveO(); }
+  const wasCur = cur && String(cur.w || '').toLowerCase() === key;
+  cwClose();
+  renderList();
+  if(wasCur){
+    const arr = pool();
+    cur = null;
+    if(arr.length){ go(arr[0]); } else { renderCard(); }
+  }
+  vmToast('已删掉：' + key);
+}
+
+/* ---------- 导出 / 导入 ---------- */
+function cwExport(){
+  const arr = Object.keys(CUSTOM).map(k => CUSTOM[k]);
+  if(!arr.length){ vmToast('还没有自录的词，先录一个再导出'); return; }
+  let url = '';
+  try{
+    const blob = new Blob([JSON.stringify({ app:'vocab-mini', kind:'custom-words', ver:1, at:ymd(), words:arr }, null, 2)], { type:'application/json' });
+    url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vocab-mini-custom-' + ymd() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    vmToast('已导出 ' + arr.length + ' 个自录词');
+  }catch(e){
+    vmToast('这台机器不让下载，换个浏览器试试');
+  }
+  if(url) setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+}
+function cwImport(text){
+  let d = null;
+  try{ d = JSON.parse(String(text == null ? '' : text)); }
+  catch(e){ cwTip('这个文件不是 JSON，没导入', true); vmToast('导入失败：不是 JSON'); return; }
+  const arr = Array.isArray(d) ? d : (d && Array.isArray(d.words) ? d.words : null);
+  if(!arr){ cwTip('文件里没找到词表（要一段 words 数组）', true); vmToast('导入失败：没找到词表'); return; }
+  let add = 0, upd = 0, skip = 0;
+  arr.forEach(it => {
+    if(!it || typeof it !== 'object'){ skip++; return; }
+    const k = cwKeyOf(it.w || it.word);
+    if(!k || SRC_KEYS[k]){ skip++; return; }
+    const was = !!CUSTOM[k];
+    CUSTOM[k] = {
+      w: k,
+      cn: String(it.cn || '').trim(),
+      pos: String(it.pos || '').trim(),
+      ipa: String(it.ipa || '').trim(),
+      eg: String(it.eg || '').trim(),
+      fam: cwFamList(it.fam),
+      etym: String(it.etym || '').trim(),
+      at: String(it.at || '').trim() || ymd(),
+      up: ymd()
+    };
+    if(was) upd++; else add++;
+  });
+  saveC();
+  cwMountAll();
+  renderList();
+  cwTip('导入完成：新增 ' + add + ' 个，更新 ' + upd + ' 个，跳过 ' + skip + ' 个');
+  vmToast('导入完成：新增 ' + add + '，更新 ' + upd + '，跳过 ' + skip);
+}
+
+/* ---------- 免费词典补全（Free Dictionary API）----------
+   只补音标 / 词性 / 英文例句这三栏英文的；中文释义一律留给人。
+   请求不出去、超时、没这个词、接口改版：静默收手，表单照存。
+   已经手填过的栏不覆盖 —— 你写的优先。 */
+const CW_API = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+const CW_POS = { noun:'n.', verb:'v.', adjective:'adj.', adverb:'adv.', pronoun:'pron.', preposition:'prep.',
+  conjunction:'conj.', interjection:'int.', determiner:'det.', numeral:'num.', article:'art.', exclamation:'int.' };
+function cwFinish(msg){
+  CWT.busy = false;
+  const b = cwEl('cwAuto');
+  if(b) b.disabled = false;
+  cwTip(msg);
+}
+function cwAuto(){
+  const key = cwKeyOf(cwVal('cwW'));
+  if(!key){ cwTip('先填单词，再去补全', true); cwEl('cwW').focus(); return; }
+  if(CWT.busy) return;
+  CWT.busy = true;
+  const b = cwEl('cwAuto');
+  if(b) b.disabled = true;
+  cwTip('正在查免费词典…');
+  const take = (id, v) => {
+    const el2 = cwEl(id);
+    if(!el2 || !v || String(el2.value || '').trim()) return 0;
+    el2.value = v;
+    return 1;
+  };
+  let p = null;
+  try{ p = fetch(CW_API + encodeURIComponent(key), { cache:'no-store' }); }
+  catch(e){ cwFinish('这个浏览器不让联网查，几栏留空也能存'); return; }
+  if(!p || !p.then){ cwFinish('这个浏览器不让联网查，几栏留空也能存'); return; }
+  p.then(r => (r && r.ok) ? r.json() : null).then(j => {
+    const hit = Array.isArray(j) ? j[0] : null;
+    if(!hit){ cwFinish('没查到这个词，几栏留空照样能存'); return; }
+    let ipa = String(hit.phonetic || '').trim();
+    const phs = Array.isArray(hit.phonetics) ? hit.phonetics : [];
+    for(let i = 0; i < phs.length && !ipa; i++){ if(phs[i] && phs[i].text) ipa = String(phs[i].text).trim(); }
+    if(ipa && ipa.charAt(0) !== '/') ipa = '/' + ipa.replace(/^\/+|\/+$/g, '') + '/';
+    const ms = Array.isArray(hit.meanings) ? hit.meanings : [];
+    let pos = '', eg = '';
+    for(let i = 0; i < ms.length && !pos; i++){
+      if(ms[i] && ms[i].partOfSpeech) pos = CW_POS[ms[i].partOfSpeech] || String(ms[i].partOfSpeech);
+    }
+    for(let i = 0; i < ms.length && !eg; i++){
+      const ds = (ms[i] && ms[i].definitions) || [];
+      for(let j2 = 0; j2 < ds.length && !eg; j2++){ if(ds[j2] && ds[j2].example) eg = String(ds[j2].example); }
+    }
+    let n = 0;
+    n += take('cwIpa', ipa);
+    n += take('cwPos', pos);
+    n += take('cwEg', eg);
+    cwFinish(n ? ('补上了 ' + n + ' 栏，剩下的留空也行') : '词典里没有能补的项，留空也能存');
+  }).catch(() => cwFinish('网不一定通，几栏留空也能存'));
+}
+
+/* ---------- 接线 ---------- */
+document.getElementById('cwSave').addEventListener('click', cwSave);
+document.getElementById('cwCancel').addEventListener('click', cwClose);
+document.getElementById('cwDel').addEventListener('click', () => cwDel(''));
+document.getElementById('cwAuto').addEventListener('click', cwAuto);
+document.getElementById('shCw').addEventListener('click', e => {
+  if(e.target && e.target.id === 'shCw') cwClose();     // 点浮层外面＝收起来
+});
+document.getElementById('shCw').addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ e.stopPropagation(); cwClose(); }
+  else if(e.key === 'Enter' && e.target && e.target.tagName === 'INPUT'){ e.preventDefault(); cwSave(); }
+});
+document.getElementById('cwNew').addEventListener('click', () => cwOpen(''));
+document.getElementById('cwExp').addEventListener('click', cwExport);
+document.getElementById('cwImp').addEventListener('click', () => document.getElementById('cwFile').click());
+document.getElementById('cwFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => cwImport(rd.result);
+  rd.onerror = () => { cwTip('读不了这个文件', true); vmToast('导入失败：文件读不出来'); };
+  try{ rd.readAsText(f, 'utf-8'); }catch(err){ cwTip('读不了这个文件', true); }
+});
+cwMountAll();
+
+/* 自测出口：只读，给验收脚本核对用，界面上不露 */
+window.__VM_CUSTOM__ = {
+  store: () => JSON.parse(JSON.stringify(CUSTOM)),
+  count: () => Object.keys(CUSTOM).length,
+  lastSpeak: () => CWT.last,
+  api: w => CW_API + encodeURIComponent(cwKeyOf(w)),
+  hasAudio: cwHasAudio,
+  total: () => WORDS.length
+};
 
 /* ================= 启动 ================= */
 function boot(){
