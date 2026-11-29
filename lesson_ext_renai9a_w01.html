@@ -104,6 +104,9 @@ section[data-wid]{margin-top:22px;}
 
 .en{margin:0;font-size:19px;line-height:1.62;letter-spacing:-.01em;font-weight:500;}
 .zh{margin:7px 0 0;font-size:13px;line-height:1.5;color:var(--sub);}
+/* 译文逐句点开（仅当 DATA.zhCollapsed 为真时启用）：默认只剩英文，点句子或点「译文」才展开该句中文 */
+.zh.hide{display:none;}
+.card.zhshow .zh.hide{display:block;animation:fade .22s ease;}
 /* 意群块：浅底胶囊把句内结构显出来；块内词照旧点查义，块内空白/标点点击=读该块 */
 .seg{
   border-radius:7px;padding:1px 3px;margin:0 2px;cursor:pointer;
@@ -125,7 +128,7 @@ section[data-wid]{margin-top:22px;}
 .segplay.on{background:var(--c,#007AFF);color:#fff;}
 .pipe{display:none;}
 
-.acts{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:.5px solid var(--line);}
+.acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:.5px solid var(--line);}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
   height:34px;padding:0 14px;border-radius:999px;border:none;
@@ -139,6 +142,9 @@ section[data-wid]{margin-top:22px;}
 .btn.rep.on .ico{animation:spin 1.6s linear infinite;}
 @keyframes breathe{0%,100%{box-shadow:0 0 0 0 transparent;}50%{box-shadow:0 0 0 5px var(--c-soft,rgba(0,122,255,.12));}}
 .btn.gram{margin-left:auto;color:var(--sub);background:transparent;padding:0 8px;}
+/* 译文按钮：与语法钮同为浅色次要按钮，展开后高亮 */
+.btn.zhb{color:var(--sub);background:transparent;padding:0 8px;}
+.btn.zhb.on{background:var(--c-soft,rgba(0,122,255,.10));color:var(--c,var(--blue));}
 .btn.gram .cv{transition:transform .22s ease;font-size:10px;display:inline-block;}
 .btn.gram.open .cv{transform:rotate(180deg);}
 .ico{font-size:14px;line-height:1;}
@@ -186,6 +192,9 @@ section[data-wid]{margin-top:22px;}
 .bar .all{flex:1;background:var(--text);color:#fff;}
 .rate{font-variant-numeric:tabular-nums;min-width:62px;}
 .empty{padding:40px 0;text-align:center;color:var(--sub);font-size:14px;}
+/* 页脚来源说明（DATA.source）：低对比度小字，交代出处与用法，不抢阅读 */
+.srcbar{margin:24px 0 88px;font-size:12px;line-height:1.8;color:#B9B9C0;letter-spacing:.01em;}
+.srcbar b{color:var(--sub);font-weight:600;}
 
 /* 可点词：单击查义，长按 0.45 秒直接入库；已入库的词淡灰底 + ＋ 角标 */
 .en i.w{font-style:normal;border-bottom:1px dotted rgba(0,122,255,.40);cursor:pointer;padding:0 1px;position:relative;-webkit-tap-highlight-color:transparent;}
@@ -309,9 +318,10 @@ section[data-wid]{margin-top:22px;}
     <h1 id="title"></h1>
   </header>
   <div class="row topbar" id="topbar"><button class="btn" id="vopen">单词库 <span id="vcnt">0</span></button><button class="btn gexp" id="gexp" type="button">导出我的修改</button></div>
-  <div class="row grouprow" id="grouprow"><span class="gcap">▶ 按部分<b>读</b></span><div class="row groupsel" id="groupbar"></div></div>
+  <div class="row grouprow" id="grouprow"><span class="gcap" id="gcap">▶ 按部分<b>读</b></span><div class="row groupsel" id="groupbar"></div></div>
   <div class="row weeksel" id="weekbar"></div>
   <div id="weeks"></div>
+  <p class="srcbar" id="srcbar"></p>
 </div>
 
 <div class="bar">
@@ -450,6 +460,15 @@ WEEKS.forEach(w=>{
 /* ---------- 头部 ---------- */
 document.getElementById('kicker').textContent=DATA.kicker;
 document.getElementById('title').textContent=DATA.title;
+/* 译文是否默认收起：文章类阅读页（专升本阅读等）在 JSON 里设 zhCollapsed:true，课文页不设则保持原样 */
+const ZHCOL=!!DATA.zhCollapsed;
+/* 页脚来源说明：有 DATA.source 才显示，没有则整块隐藏 */
+(function(){
+  const el=document.getElementById('srcbar');
+  if(!el) return;
+  if(!DATA.source){el.style.display='none';return;}
+  el.textContent=DATA.source;
+})();
 
 function soft(hex){
   const n=parseInt(hex.slice(1),16);
@@ -527,12 +546,24 @@ function renderWeekBar(){
   WEEKS.forEach(w=>box.appendChild(mk(w.id,w.label)));
 }
 
-/* ---------- 分组：每 6 句一组 ---------- */
+/* ---------- 分组：课文按每 6 句一组；文章类（week.paras 存在）按段落分组 ---------- */
 const PER=6;
+/* 文章类阅读页在 week 里给了 paras（段落清单），此时分组=段落，一段一组，不按句数切 */
+const PARAMODE=WEEKS.some(w=>w.paras&&w.paras.length);
 function filterGids(){
   return ALL.filter(x=>S.filter==='all'||x.w.id===S.filter).map(x=>x.gid);
 }
 function groupList(){
+  if(PARAMODE){
+    const out=[],keys=[];
+    ALL.filter(x=>S.filter==='all'||x.w.id===S.filter).forEach(x=>{
+      const k=(x.w.id||'')+'|'+String(x.sn.p||'');
+      let at=keys.indexOf(k);
+      if(at<0){keys.push(k);out.push([]);at=out.length-1;}
+      out[at].push(x.gid);
+    });
+    return out;
+  }
   const g=filterGids(),out=[];
   for(let i=0;i<g.length;i+=PER) out.push(g.slice(i,i+PER));
   return out;
@@ -540,6 +571,8 @@ function groupList(){
 function renderGroupBar(){
   const box=document.getElementById('groupbar');
   box.innerHTML='';
+  const cap=document.getElementById('gcap');
+  if(cap) cap.innerHTML=PARAMODE?'▶ 按段落<b>读</b>':'▶ 按部分<b>读</b>';
   const gl=groupList();
   if(gl.length<=1){box.style.display='none';return;}
   box.style.display='';
@@ -562,8 +595,15 @@ function renderGroupBar(){
   };
   box.appendChild(mk(-1,'全部'));
   gl.forEach((g,i)=>{
-    const a=g[0]+1, b=g[g.length-1]+1;
-    box.appendChild(mk(i, a===b ? String(a) : (a+'-'+b)));
+    let txt;
+    if(PARAMODE){
+      const rec=ALL[g[0]];
+      txt=(rec&&rec.sn&&rec.sn.p)?String(rec.sn.p):('段'+(i+1));
+    }else{
+      const a=g[0]+1, b=g[g.length-1]+1;
+      txt=(a===b)?String(a):(a+'-'+b);
+    }
+    box.appendChild(mk(i, txt));
   });
   const sel=box.querySelector('.chip.sel');
   if(sel) box.scrollLeft=Math.max(0,sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2);
@@ -1172,10 +1212,11 @@ WEEKS.forEach((w,wi)=>{
       (isD&&sp?'<div class="meta"><span class="badge">'+sp.name+'</span><span class="num">'+
         String(sn.idx).padStart(2,'0')+'</span></div>':'')+
       '<p class="en">'+enHtml+'</p>'+
-      (sn.zh?'<p class="zh">'+sn.zh+'</p>':'')+
+      (sn.zh?'<p class="zh'+(ZHCOL?' hide':'')+'">'+sn.zh+'</p>':'')+
       '<div class="acts">'+
         '<button class="btn play"><span class="ico">▶</span>整句</button>'+
         '<button class="btn rep"><span class="ico">↻</span><span class="t">复读</span></button>'+
+        (sn.zh&&ZHCOL?'<button class="btn zhb"><span class="t">译文</span></button>':'')+
         (sn.gram?'<button class="btn gram">语法 <span class="cv">▼</span></button>':'')+
       '</div>'+
       (sn.gram?gramBoxHtml(w,sn):'');
@@ -1184,6 +1225,20 @@ WEEKS.forEach((w,wi)=>{
 
     card.querySelector('.btn.play').onclick=e=>{e.stopPropagation();playWhole(gid);};
     card.querySelector('.btn.rep').onclick=e=>{e.stopPropagation();toggleRepeat(gid);};
+    /* 译文逐句点开：按钮切换 + 点句子空白/点译文处也能收起，句子之间互不影响 */
+    if(ZHCOL&&sn.zh){
+      const zb=card.querySelector('.btn.zhb');
+      const setZ=on=>{
+        card.classList.toggle('zhshow',on);
+        if(zb){zb.classList.toggle('on',on);zb.querySelector('.t').textContent=on?'收起':'译文';}
+      };
+      zb.onclick=e=>{e.stopPropagation();setZ(!card.classList.contains('zhshow'));};
+      card.addEventListener('click',e=>{
+        if(e.target.closest('button')) return;   /* 各按钮自己处理 */
+        if(e.target.closest('.gbox')) return;    /* 语法卡内部点击（编辑）不触发 */
+        setZ(!card.classList.contains('zhshow'));
+      });
+    }
     const gb=card.querySelector('.btn.gram');
     if(gb){
       gb.onclick=e=>{
