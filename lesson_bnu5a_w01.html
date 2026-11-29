@@ -158,6 +158,19 @@ section[data-wid]{margin-top:22px;}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
 .tag{font-size:11px;padding:2px 8px;border-radius:6px;background:#fff;color:var(--sub);border:.5px solid var(--line);}
 
+/* 语法点页内编辑 */
+.gpattern[contenteditable="true"],.gpoints li[contenteditable="true"],.tag[contenteditable="true"]{
+  outline:none;background:#fff;border-radius:6px;
+  box-shadow:0 0 0 2px var(--c,#007AFF) inset;padding:2px 6px;
+}
+.gpattern.ovr,.gpoints li.ovr,.tag.ovr{background:#FFF8E1;border-radius:6px;}
+.gpoints li.ovr{padding:2px 6px;}
+.tags .tag.ovr{border-color:#F2C94C;}
+.gedit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;
+  font-size:11px;color:#B9B9C0;}
+.gedit .btn.greset{height:26px;padding:0 10px;font-size:11.5px;background:#fff;color:var(--sub);}
+.btn.gexp{margin-left:8px;}
+
 /* 底部栏 */
 .bar{
   position:fixed;left:0;right:0;bottom:0;z-index:20;
@@ -225,6 +238,7 @@ section[data-wid]{margin-top:22px;}
 .vrow .del{flex:none;width:30px;height:30px;border:none;background:#f4f4f6;border-radius:50%;color:#8e8e93;font-size:17px;line-height:1;}
 #vsheet .vfoot,#wsheet .vfoot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);border-top:.5px solid var(--line);}
 #vsheet .vfoot .btn,#wsheet .vfoot .btn{width:100%;height:46px;font-size:16px;background:var(--text);color:#fff;}
+#vsheet .vfoot .btn.ghost{background:#EEF3FF;color:#3B6EF6;font-size:15px;}
 #vta{display:none;margin:0 16px 10px;width:calc(100% - 32px);height:96px;font-size:12px;line-height:1.5;border:.5px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;}
 #vta.show{display:block;}
 #vtip{font-size:12px;color:var(--sub);text-align:center;padding-bottom:8px;}
@@ -293,7 +307,7 @@ section[data-wid]{margin-top:22px;}
     <div class="kicker" id="kicker"></div>
     <h1 id="title"></h1>
   </header>
-  <div class="row topbar" id="topbar"><button class="btn" id="vopen">单词库 <span id="vcnt">0</span></button></div>
+  <div class="row topbar" id="topbar"><button class="btn" id="vopen">单词库 <span id="vcnt">0</span></button><button class="btn gexp" id="gexp" type="button">导出我的修改</button></div>
   <div class="row grouprow" id="grouprow"><span class="gcap">▶ 按部分<b>读</b></span><div class="row groupsel" id="groupbar"></div></div>
   <div class="row weeksel" id="weekbar"></div>
   <div id="weeks"></div>
@@ -340,6 +354,7 @@ section[data-wid]{margin-top:22px;}
   <div id="vtip"></div>
   <div class="vfoot">
     <button class="btn" id="vquiz">复习</button>
+    <button class="btn ghost" id="vsend">送去背单词</button>
     <button class="btn" id="vcopy">复制全部</button>
     <button class="btn" id="vdl">存成文件</button>
   </div>
@@ -550,9 +565,168 @@ function renderGroupBar(){
 /* 词库按册隔离：仁爱九上沿用旧键，其他册各用 vocab_<代号>，避免两本书单词混在一起 */
 const BID=(WEEKS[0]&&WEEKS[0].book)||'renai9a';
 const VKEY=(BID==='renai9a')?'renai_vocab_v1':('vocab_'+BID);
+
+/* ---------- 语法点页内编辑 ----------
+   存量 gram 内容不改：默认渲染 JSON 原值，改动用 localStorage 覆盖并即时生效，
+   覆盖键为「课号#句号」(如 renai9a_w01#12)，因此跨课、刷新都不丢。 */
+const GKEY='gram_edit_v1';
+let GOVR={};
+try{GOVR=JSON.parse(localStorage.getItem(GKEY)||'{}');}catch(e){GOVR={};}
+if(!GOVR||typeof GOVR!=='object'||Array.isArray(GOVR)) GOVR={};
+function gSave(){try{localStorage.setItem(GKEY,JSON.stringify(GOVR));}catch(e){}}
+function gEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function gKeyOf(w,sn){return (w.id||BID)+'#'+sn.idx;}
+function gBase(sn){const b=sn.gram||{};return {pattern:b.pattern||'',points:(b.points||[]).slice(),tags:(b.tags||[]).slice()};}
+function gView(w,sn){
+  const b=gBase(sn), ov=GOVR[gKeyOf(w,sn)]||{};
+  const has=k=>Object.prototype.hasOwnProperty.call(ov,k);
+  return {
+    pattern: has('pattern')?ov.pattern:b.pattern,
+    points: (has('points')?ov.points:b.points).slice(),
+    tags: (has('tags')?ov.tags:b.tags).slice(),
+    ov: ov
+  };
+}
+function gramBoxHtml(w,sn){
+  const G=gView(w,sn), ov=G.ov;
+  let h='<div class="gbox"><div class="ginner">';
+  h+='<div class="gpattern'+(ov.pattern!==undefined?' ovr':'')+'" data-gf="pattern">'+gEsc(G.pattern)+'</div>';
+  if(G.points.length){
+    h+='<ul class="gpoints">'+G.points.map((p,i)=>
+      '<li class="'+(ov.points?'ovr':'')+'" data-gf="point" data-gi="'+i+'">'+gEsc(p)+'</li>').join('')+'</ul>';
+  }
+  if(G.tags.length){
+    h+='<div class="tags">'+G.tags.map((t,i)=>
+      '<span class="tag'+(ov.tags?' ovr':'')+'" data-gf="tag" data-gi="'+i+'">'+gEsc(t)+'</span>').join('')+'</div>';
+  }
+  h+='<div class="gedit"><span>点任意一行就能改，改完自动存在本机</span>'
+    +'<button class="btn greset" type="button">恢复原文</button></div>';
+  return h+'</div></div>';
+}
+function gRefresh(card,w,sn){
+  const box=card.querySelector('.gbox'); if(!box) return;
+  const wasOpen=box.classList.contains('show');
+  const holder=document.createElement('div');
+  holder.innerHTML=gramBoxHtml(w,sn);
+  const fresh=holder.firstChild;
+  if(wasOpen) fresh.classList.add('show');
+  box.replaceWith(fresh);
+  gBind(card,w,sn);
+}
+function gSyncBtn(){
+  const b=document.getElementById('gexp'); if(!b) return;
+  /* 本课没有语法点卡时不显示该按钮，避免无语法点的课页多出一个无用按钮 */
+  const hasGram=!!document.querySelector('#weeks .card .btn.gram');
+  b.style.display=hasGram?'':'none';
+  if(!hasGram) return;
+  const n=Object.keys(GOVR).length;
+  b.textContent=n?('导出我的修改 '+n):'导出我的修改';
+}
+function gBind(card,w,sn){
+  const box=card.querySelector('.gbox');
+  if(!box||box.dataset.bound==='1') return;
+  box.dataset.bound='1';
+  box.addEventListener('click',e=>{
+    const el=e.target&&e.target.closest?e.target.closest('[data-gf]'):null;
+    if(!el) return;
+    e.stopPropagation();
+    if(el.getAttribute('contenteditable')==='true') return;
+    el.setAttribute('contenteditable','true');
+    el.focus();
+    try{
+      const r=document.createRange();r.selectNodeContents(el);r.collapse(false);
+      const s=window.getSelection();s.removeAllRanges();s.addRange(r);
+    }catch(err){}
+    toast('改完按回车保存');
+  });
+  box.addEventListener('blur',e=>{
+    const el=e.target;
+    if(!el||!el.getAttribute||el.getAttribute('contenteditable')!=='true') return;
+    const f=el.getAttribute('data-gf');
+    const txt=(el.textContent||'').replace(/\s+/g,' ').trim();
+    const base=gBase(sn), cur=gView(w,sn);
+    if(f==='pattern'){ cur.pattern=txt||base.pattern; }
+    else if(f==='point'){ const i=+el.getAttribute('data-gi'); if(cur.points[i]!==undefined) cur.points[i]=txt||base.points[i]; }
+    else if(f==='tag'){ const i=+el.getAttribute('data-gi'); if(cur.tags[i]!==undefined) cur.tags[i]=txt||base.tags[i]; }
+    else return;
+    GOVR[gKeyOf(w,sn)]={pattern:cur.pattern,points:cur.points,tags:cur.tags};
+    gSave(); gSyncBtn(); gRefresh(card,w,sn); toast('已保存修改');
+  },true);
+  box.addEventListener('keydown',e=>{
+    const el=e.target;
+    if(!el||!el.getAttribute||el.getAttribute('contenteditable')!=='true') return;
+    if(e.key==='Enter'){ e.preventDefault(); el.blur(); }
+    else if(e.key==='Escape'){ e.preventDefault(); el.removeAttribute('contenteditable'); gRefresh(card,w,sn); }
+  });
+  const rs=box.querySelector('.greset');
+  if(rs) rs.onclick=ev=>{
+    ev.stopPropagation();
+    delete GOVR[gKeyOf(w,sn)];
+    gSave(); gSyncBtn(); gRefresh(card,w,sn);
+    toast('已恢复原文');
+  };
+}
+function gExport(){
+  const keys=Object.keys(GOVR);
+  if(!keys.length){ toast('还没有任何修改'); return; }
+  const d=new Date(), pad=n=>('0'+n).slice(-2);
+  const items=keys.map(k=>{
+    const pos=k.indexOf('#'), wid=k.slice(0,pos), sid=k.slice(pos+1);
+    let base=null;
+    WEEKS.forEach(w=>{
+      if(String(w.id||'')!==wid) return;
+      (w.sentences||[]).forEach(sn=>{ if(String(sn.idx)===sid) base={pattern:(sn.gram&&sn.gram.pattern)||'',points:((sn.gram&&sn.gram.points)||[]).slice(),tags:((sn.gram&&sn.gram.tags)||[]).slice()}; });
+    });
+    const ov=GOVR[k]||{};
+    return {
+      key:k, lesson:wid, sentence:Number(sid),
+      before:base,
+      after:{
+        pattern:(ov.pattern!==undefined?ov.pattern:(base?base.pattern:'')),
+        points:(ov.points!==undefined?ov.points:(base?base.points:[])).slice(),
+        tags:(ov.tags!==undefined?ov.tags:(base?base.tags:[])).slice()
+      }
+    };
+  });
+  const out={book:BID, exportedAt:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()), count:items.length, items:items};
+  const name='语法点修改_'+BID+'_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json';
+  try{
+    const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=name; a.style.display='none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast('已导出 '+items.length+' 条修改');
+  }catch(e){ toast('这个浏览器不支持下载'); }
+}
 let VB=[];
 try{VB=JSON.parse(localStorage.getItem(VKEY)||'[]');if(!Array.isArray(VB))VB=[];}catch(e){VB=[];}
 function vSave(){try{localStorage.setItem(VKEY,JSON.stringify(VB));}catch(e){}}
+/* 打通：本页词库 → 背单词页(vocab-mini)
+   两页同在 jueqizhongdexuezha.github.io 下，localStorage 同域共享，直接写它认的存档键即可，
+   不复制粘贴、不跳转、不依赖网络。只补不覆盖：已有词条保留用户改动。
+   vm.overrides.v1 里 custom+inlist 的词会被背单词页 absorbCustom() 收进词表，落地即可背。 */
+const VM_OV='vm.overrides.v1';
+function vmNorm(s){return String(s||'').toLowerCase().replace(/[^a-z'\-]/g,'');}
+function vmToday(){const d=new Date(),p2=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function vmSend(){
+  if(!VB.length){toast('词库还是空的');return;}
+  let ov={};
+  try{ov=JSON.parse(localStorage.getItem(VM_OV)||'{}')||{};}catch(e){ov={};}
+  if(typeof ov!=='object'||Array.isArray(ov)) ov={};
+  const today=vmToday(); let add=0,keep=0;
+  VB.forEach(x=>{
+    const k=vmNorm(x.w); if(!k) return;
+    if(ov[k]){keep++; return;}
+    ov[k]={w:k,custom:true,mine:true,cn:(x.z||''),pos:'',ipa:'',syl:'',read:'',literal:'',
+           memo:(x.note||''),struct:[],editedAt:today,inlist:today};
+    add++;
+  });
+  if(!add){toast('这些词背单词页里都有了');return;}
+  try{localStorage.setItem(VM_OV,JSON.stringify(ov));}catch(e){toast('浏览器存储写不进去');return;}
+  toast('已送去 '+add+' 词 · 打开背单词页即可复习'+(keep?'（'+keep+' 词已有）':''));
+}
 function vHas(w){return VB.some(x=>x.w===w);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 /* ---------- 单词发音：优先在线词典音源，失败回退系统语音 ---------- */
@@ -939,6 +1113,7 @@ document.addEventListener('DOMContentLoaded',function(){
   };
   const cp=document.getElementById('vcopy'); if(cp)cp.onclick=vCopy;
   const dl=document.getElementById('vdl'); if(dl)dl.onclick=vDownload;
+  const vs=document.getElementById('vsend'); if(vs)vs.onclick=vmSend;
   const qc=document.getElementById('qcard'); if(qc)QBOX_HTML=qc.innerHTML;
   const vq=document.getElementById('vquiz'); if(vq)vq.onclick=function(){qStart();};
   const wo=document.getElementById('wopen'); if(wo)wo.onclick=wOpen;
@@ -994,11 +1169,7 @@ WEEKS.forEach((w,wi)=>{
         '<button class="btn rep"><span class="ico">↻</span><span class="t">复读</span></button>'+
         (sn.gram?'<button class="btn gram">语法 <span class="cv">▼</span></button>':'')+
       '</div>'+
-      (sn.gram?'<div class="gbox"><div class="ginner">'+
-        '<div class="gpattern">'+sn.gram.pattern+'</div>'+
-        (sn.gram.points&&sn.gram.points.length?'<ul class="gpoints">'+sn.gram.points.map(p=>'<li>'+p+'</li>').join('')+'</ul>':'')+
-        (sn.gram.tags&&sn.gram.tags.length?'<div class="tags">'+sn.gram.tags.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>':'')+
-      '</div></div>':'');
+      (sn.gram?gramBoxHtml(w,sn):'');
 
     list.appendChild(card);
 
@@ -1012,6 +1183,7 @@ WEEKS.forEach((w,wi)=>{
         const o=g.classList.toggle('show');
         gb.classList.toggle('open',o);
       };
+      gBind(card,w,sn);
     }
     const enDelegate=card.querySelector('.en');
     if(enDelegate){
@@ -1249,6 +1421,14 @@ renderVoiceBar();
 renderWeekBar();
 renderGroupBar();
 applyFilter();
+gSyncBtn();
+/* 没有任何语法点 gram 的课（如北师大五上），不显示「导出我的修改」，免得点了没反应 */
+const gexpBtn=document.getElementById('gexp');
+if(gexpBtn){
+  const hasG=Object.keys(ALL).some(k=>ALL[k]&&ALL[k].sn&&ALL[k].sn.gram);
+  if(hasG) gexpBtn.onclick=e=>{e.stopPropagation();gExport();};
+  else gexpBtn.style.display='none';
+}
 </script>
 </body>
 </html>
