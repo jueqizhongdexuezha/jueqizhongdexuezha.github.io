@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>单词解释器</title>
+<!-- 空图标：省掉浏览器那一条 favicon 404，控制台保持干净 -->
+<link rel="icon" href="data:,">
 <style>
   :root{
     --bg:#f5f5f7;
@@ -122,23 +124,20 @@
   }
 
   /* ---------- 词库入口 ---------- */
-  /* 词库：背词时自己收进来的词，独立一格，压在发音条上面。
-     与发音条同一套四列网格，落在第 4 列＝正好压在「复读×2」头上；
-     按钮本身与 .atog 同一套视觉（同高、同字号、同底色、同圆角）。 */
+  /* 词库：背词时自己收进来的词，独立一格，靠右贴着发音条上沿。
+     发音条压成两格之后不再与它对齐，这一行就自己右对齐，不再借网格占位。 */
   .librow{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:8px;
-    margin-top:12px;
+    display:flex;
+    justify-content:flex-end;
+    margin-top:8px;
   }
   .libbtn{
-    grid-column:4;
     display:inline-flex;align-items:center;justify-content:center;
     gap:5px;
-    height:32px;min-width:0;padding:0 6px;
-    border:none;border-radius:16px;
+    height:28px;min-width:0;padding:0 12px;
+    border:none;border-radius:14px;
     background:#f0f0f3;color:var(--ink);
-    font-family:inherit;font-size:13.5px;
+    font-family:inherit;font-size:12.5px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     cursor:pointer;
     transition:background .15s,color .15s;
@@ -146,13 +145,15 @@
   .libbtn:hover{background:#e4e4e9;color:var(--ink)}
   .libbtn .libn{font-size:11.5px;color:var(--blue);font-variant-numeric:tabular-nums;flex:0 0 auto}
   .libbtn.libzero .libn{color:var(--ink3)}
-  .librow + .audio{margin-top:8px}
+  .librow + .audio{margin-top:6px}
   /* 词库面板里的清单：一行一个词，点一行翻过去，右边一枚移出 */
   .liblist{max-height:52vh;overflow-y:auto;border-top:1px solid var(--line)}
-  .libitem{display:flex;align-items:baseline;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .libitem{display:flex;align-items:baseline;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line)}
   .libitem:hover{background:#fafafc}
-  .libitem .lw{font-size:15px;font-weight:600;letter-spacing:.01em}
-  .libitem .lc{flex:1;font-size:12.5px;color:var(--ink3);line-height:1.5}
+  /* 只有词名可点＝翻到这个词；右侧操作区（导入/复制/移出）与空白不再整行接管点击，
+     免得想点小按钮结果点偏，面板一关就跳到别的词 */
+  .libitem .lw{font-size:15.5px;font-weight:600;letter-spacing:.01em;cursor:pointer}
+  .libitem .lc{flex:1;font-size:13.5px;color:var(--ink2);line-height:1.6}
   .libitem .ldel{
     font-family:inherit;font-size:11px;line-height:18px;padding:0 8px;
     border-radius:9px;border:1px solid #e6e6ea;background:#fff;color:var(--ink3);cursor:pointer;
@@ -196,29 +197,30 @@
   }
 
   /* ---------- 发音条 ---------- */
-  /* 发音条：一排四格，等宽等高，永远不折行 */
+  /* 发音条：只剩听写、复读两格，一行摆平，紧贴词库那一行下面。
+     听单词、听例句挪到词头那颗喇叭和例句行自己的小喇叭上。 */
   .audio{
     display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-columns:repeat(2,minmax(0,1fr));
     gap:8px;
-    margin-top:14px;
+    margin-top:8px;
   }
   .abtn,.atog{
     display:inline-flex;align-items:center;justify-content:center;
     gap:5px;
-    height:32px;min-width:0;padding:0 6px;
-    border:none;border-radius:16px;
+    height:30px;min-width:0;padding:0 8px;
+    border:none;border-radius:15px;
     font-family:inherit;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     cursor:pointer;
     transition:background .15s,color .15s;
   }
-  .abtn{background:#f0f0f3;color:var(--ink);font-size:13.5px}
+  .abtn{background:#f0f0f3;color:var(--ink);font-size:13px}
   .abtn:hover{background:#e4e4e9}
   .abtn.on{background:var(--blue);color:#fff}
   .abtn svg{width:12px;height:12px;flex:0 0 auto}
-  /* 开关那格（复读）跟前面三格同底同字号同高亮色：一排四格是一家 */
-  .atog{background:#f0f0f3;color:var(--ink);font-size:13.5px}
+  /* 开关那格（复读）跟听写同底同字号同高亮色：一行两格是一家 */
+  .atog{background:#f0f0f3;color:var(--ink);font-size:13px}
   .atog:hover{background:#e4e4e9;color:var(--ink)}
   .atog.on{background:var(--blue);color:#fff}
   /* 语速：从那一排挪到词头右上角，灰字小胶囊 */
@@ -239,6 +241,47 @@
   .word h1.play{cursor:pointer;-webkit-user-select:none;user-select:none}
   .word h1.play:active{opacity:.55}
   .word h1.play.on{color:var(--blue)}
+  /* 词头这颗喇叭＝听单词：发音条上那两格撤掉之后，听词就靠它。
+     跟字同高、贴着字，不占额外一行 */
+  .word h1.play .wspk{
+    display:inline-block;width:.62em;height:.62em;margin-right:.24em;
+    vertical-align:baseline;color:var(--ink3);transform:translateY(-.02em);
+    transition:color .15s;
+  }
+  .word h1.play .wspk svg{width:100%;height:100%;display:block}
+  .word h1.play:hover .wspk{color:var(--blue)}
+  .word h1.play.on .wspk{color:var(--blue)}
+  /* 顶栏下拉那颗小三角：告诉人这一步点开还有一层 */
+  .iconbtn .caret{
+    display:inline-block;width:0;height:0;margin-left:5px;
+    border-left:3.5px solid transparent;border-right:3.5px solid transparent;
+    border-top:4.5px solid currentColor;opacity:.55;vertical-align:middle;
+  }
+  #btnReview.on .caret,#btnExp.on .caret{opacity:1;transform:rotate(180deg)}
+  /* 例句里点得动但词库还没有的词：不抢主线，只轻轻提示一下可点 */
+  .egtop .pill.miss{color:inherit;background:transparent;border-bottom:1px dashed #d8d8de}
+  .egtop .pill.miss:hover{color:var(--blue);border-bottom-color:var(--blue)}
+
+  /* ---------- 构件页：一个词根/词缀单独一页 ---------- */
+  .mphpanel h3{font-size:19px;font-weight:600;margin:0 0 4px}
+  .mphpanel .hint{margin:0 0 12px}
+  .mphlist{border-top:1px solid var(--line);max-height:56vh;overflow-y:auto}
+  .mphitem{
+    display:flex;align-items:baseline;gap:9px;padding:9px 2px;
+    border-bottom:1px solid var(--line);font-size:15px;line-height:1.65;
+  }
+  .mphitem.cur{background:#f4f8ff}
+  .mphitem .mh{
+    flex:0 0 auto;font-weight:600;cursor:pointer;color:var(--ink);
+    letter-spacing:.01em;
+  }
+  .mphitem .mh:hover{color:var(--blue);text-decoration:underline}
+  .mphitem .mp{flex:0 0 auto;font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
+  .mphitem .mc{flex:1 1 auto;min-width:0;font-size:14px;color:var(--ink2);word-break:break-word}
+  .mphitem .mj{margin-left:auto;flex:0 0 auto;font-size:12.5px;color:var(--blue);cursor:pointer;opacity:0}
+  .mphitem:hover .mj{opacity:1}
+  .mphrow{margin-top:14px;gap:10px;flex-wrap:wrap}
+  .mphrow .btn{min-width:96px}
   .egline{cursor:pointer;transition:color .15s}
   .egline:hover{color:var(--ink)}
   .egline.on{color:var(--blue)}
@@ -331,9 +374,9 @@
   }
   .block:first-child{border-top:none;padding-top:2px}
   .blabel{
-    font-size:11px;
-    letter-spacing:.12em;
-    color:var(--ink3);
+    font-size:13px;
+    letter-spacing:.08em;
+    color:var(--ink);
     text-transform:uppercase;
     margin-bottom:4px;
     font-weight:600;
@@ -341,16 +384,16 @@
   /* 结构块标题行里的小图例：把 根/记/我 的意思就地讲清，不再单占一行 */
   .blg{
     margin-left:9px;
-    font-size:10.5px;
+    font-size:12.5px;
     font-weight:400;
     letter-spacing:.02em;
     text-transform:none;
-    color:var(--ink3);
+    color:var(--ink);
   }
   .blg .tag{margin-right:3px}
-  .blg i{font-style:normal;color:var(--ink3);opacity:.45;margin:0 6px}
+  .blg i{font-style:normal;color:var(--ink2);opacity:.8;margin:0 6px}
   .ipa{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:16px;
     color:var(--ink2);
   }
@@ -367,17 +410,17 @@
     letter-spacing:.2px;
   }
   .ipa-sub{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
-    font-size:13px;
-    color:var(--ink3);
-    margin-top:3px;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
+    font-size:16px;
+    color:var(--ink);
+    margin-top:4px;
   }
-  .read{font-size:15px;color:var(--ink2)}
+  .read{font-size:15.5px;color:var(--ink)}
 
   /* ---------- 音素（逐个可点） ---------- */
   .phons{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
   .pc{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:15px;line-height:1;
     padding:5px 7px;border-radius:7px;
     background:#f0f0f3;color:var(--ink);
@@ -393,12 +436,20 @@
   .pc.st{color:var(--mem);font-weight:700}
   .pc.st.on{color:#fff}
   .pc.empty{background:none;padding-left:0;font-family:inherit;font-size:13px;color:var(--ink3);cursor:pointer;text-decoration:none}
+  /* 并列词之间的省略号：只是间隔标记，点不动 */
+  .pcd{
+    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-size:15px;line-height:1;
+    padding:5px 4px;
+    color:var(--ink3);
+    cursor:default;user-select:none;
+  }
   .phtip{
-    margin-top:5px;
-    font-size:12.5px;
-    line-height:1.55;
+    margin-top:6px;
+    font-size:15px;
+    line-height:1.75;
     font-weight:500;
-    color:var(--ink2);
+    color:var(--ink);
     letter-spacing:.01em;
     display:flex;
     align-items:baseline;
@@ -425,16 +476,18 @@
   .revmenu button small{font-size:11px;color:var(--ink3)}
   .revmenu button.on b{color:var(--blue)}
   .revmenu button.on b::before{content:'✓ '}
-  /* 对比词后面：收进词库 */
+  /* 对比词后面：收进词库（高 26、宽 58，和气泡里那颗同尺寸，点得中） */
   .pbkeep{
     font-style:normal;flex:0 0 auto;align-self:center;
-    font-size:11px;color:var(--blue);
-    background:#fff;border:1px solid #cfe0f8;border-radius:7px;
-    padding:1px 7px;white-space:nowrap;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    box-sizing:border-box;min-width:58px;height:26px;padding:0 9px;
+    font-size:12.5px;line-height:1;color:var(--blue);
+    background:#eaf2fe;border:0;border-radius:8px;
+    white-space:nowrap;cursor:pointer;
   }
-  .pbkeep:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
-  .pbkeep.done{color:var(--ink3);background:#f2f2f5;border-color:#e6e6ea;cursor:default}
-  .pbkeep.done:hover{background:#f2f2f5;color:var(--ink3);border-color:#e6e6ea}
+  .pbkeep:hover{background:#dbe8fd;color:#0a5cc0}
+  .pbkeep.done{color:var(--ink2);background:#f0f0f3;cursor:default}
+  .pbkeep.done:hover{background:#f0f0f3;color:var(--ink2)}
   /* 轻提示 */
   .vmtoast{
     position:fixed;left:50%;bottom:86px;transform:translate(-50%,10px);
@@ -469,7 +522,7 @@
   }
   .pquizbtn:hover{background:#e8f1ff}
   .qzk{margin-top:14px; font-size:15px; line-height:1.6}
-  .qzk b{font-family:"SF Mono",ui-monospace,Consolas,monospace; font-size:17px; color:var(--blue)}
+  .qzk b{font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif; font-size:17px; color:var(--blue)}
   .qzrow{display:flex; gap:10px; margin-top:12px}
   .qzplay{
     flex:1; padding:15px 0; font-family:inherit; font-size:14.5px;
@@ -488,7 +541,7 @@
   .qzline{display:flex; align-items:baseline; gap:8px; font-size:14px; padding:4px 0}
   .qzline em{font-style:normal; font-size:11.5px; color:var(--ink3); width:14px}
   .qzline b{font-weight:600}
-  .qzline i{font-style:normal; font-family:"SF Mono",ui-monospace,Consolas,monospace; font-size:12.5px; color:var(--ink3)}
+  .qzline i{font-style:normal; font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif; font-size:12.5px; color:var(--ink3)}
   .qzline u{text-decoration:none; margin-left:auto; font-size:11.5px; color:var(--blue)}
   .qzline.hit b{color:var(--blue)}
   .qzfoot{margin-top:12px; text-align:center}
@@ -519,30 +572,30 @@
     color:var(--ink3); cursor:pointer; padding:2px 6px;
   }
   .pallhd em:hover{color:var(--ink)}
-  .pallsub{margin-top:3px; font-size:11.5px; color:var(--ink3); letter-spacing:.02em}
+  .pallsub{margin-top:4px; font-size:13px; color:var(--ink2); letter-spacing:.02em}
   /* 原诉求⑦：PALL 副标题提亮到正文同色级、字重+1，一行内不换行 */
   .pallsub.lit{
-    font-size:12px; color:var(--ink); font-weight:500; letter-spacing:.01em;
+    font-size:13.5px; color:var(--ink); font-weight:500; letter-spacing:.01em;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   /* 发音技巧 / 拼读规律 的就地手改（原气泡「改」入口搬到这里，气泡本身只留三层） */
   .palab .pedit{
     display:inline-block; margin-left:8px; font-style:normal;
-    font-size:11.5px; color:var(--blue); cursor:pointer;
+    font-size:12.5px; color:var(--blue); cursor:pointer;
   }
   .palab .pedit:hover{text-decoration:underline}
   .paedit{
     display:block; width:100%; box-sizing:border-box;
     padding:8px 10px; border:1px solid #ddd; border-radius:9px;
-    font-family:inherit; font-size:12.5px; line-height:1.6;
+    font-family:inherit; font-size:14.5px; line-height:1.75;
     color:var(--ink); background:#fff; resize:vertical;
   }
   .paedit:focus{outline:none; border-color:var(--blue)}
   .pasec{margin-top:14px}
-  .palab{display:block; font-size:11.5px; color:var(--ink3); letter-spacing:.03em; margin-bottom:7px}
+  .palab{display:block; font-size:13px; color:var(--ink); font-weight:600; letter-spacing:.03em; margin-bottom:8px}
   .pagrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(54px,1fr)); gap:7px}
   .pacell{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:15px; line-height:1; padding:11px 0;
     border:none; border-radius:10px; background:#f5f5f7;
     color:var(--ink); cursor:pointer; text-align:center;
@@ -557,10 +610,10 @@
   .padet{margin-top:16px; border-top:1px solid #ededf0; padding-top:13px}
   .padethd{display:flex; align-items:baseline; gap:8px}
   .padethd b{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:22px; letter-spacing:.02em;
   }
-  .padethd span{font-size:11.5px; color:var(--ink3)}
+  .padethd span{font-size:13px; color:var(--ink2)}
   .pawrow{
     display:flex; align-items:center; gap:9px;
     padding:9px 10px; margin-top:7px;
@@ -568,16 +621,27 @@
     cursor:pointer;
   }
   .pawrow:hover{background:#eeeef2}
-  .pawrow .pw{font-size:14.5px; font-weight:600; min-width:64px}
+  .pawrow .pw{font-size:15.5px; font-weight:600; min-width:64px}
   .pawrow .pi{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
-    font-size:12.5px; color:var(--ink3);
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
+    font-size:13.5px; color:var(--ink2);
   }
   .pawrow .pi .phhit{color:var(--blue); font-style:normal; font-weight:700}
-  .pawrow .pc2{font-size:12.5px; color:var(--ink2); margin-left:auto; text-align:right}
-  .pawrow .spk{font-size:11px; color:var(--ink3); margin-left:6px}
-  .paempty{margin-top:7px; font-size:12.5px; color:var(--ink3); line-height:1.55}
-  .patip{margin-top:8px; font-size:13.5px; line-height:1.66; color:var(--ink2)}
+  .pawrow .pc2{font-size:13.5px; color:var(--ink2); margin-left:auto; text-align:right}
+  .pawrow.hit{box-shadow:inset 0 0 0 1px #cfe0ff; background:#eef4ff}
+  .pawrow .pasay{
+    flex:none; display:inline-flex; align-items:center; gap:4px;
+    margin-left:8px; padding:3px 9px; border-radius:999px;
+    font-style:normal; font-size:12.5px; line-height:18px;
+    color:var(--ink); background:#eaeef6; white-space:nowrap;
+    cursor:pointer; transition:background .12s;
+  }
+  .pawrow .pasay b{font-weight:500; letter-spacing:.02em}
+  .pawrow .pasay svg{width:12px; height:12px; flex:none}
+  .pawrow .pasay:hover{background:#dee6f4}
+  .pawrow .pasay:active{background:#cdd9ee; transform:scale(.97)}
+  .paempty{margin-top:7px; font-size:14px; color:var(--ink2); line-height:1.62}
+  .patip{margin-top:8px; font-size:15px; line-height:1.8; color:var(--ink)}
   @media(max-width:430px){
     .pallbox{padding:14px 13px 16px; max-height:84vh}
     .pagrid{grid-template-columns:repeat(auto-fill,minmax(49px,1fr)); gap:6px}
@@ -594,7 +658,7 @@
     line-height:1.6;
   }
   .phoninfo.open{display:block}
-  .phoninfo b{font-family:"SF Mono",ui-monospace,Consolas,monospace;font-size:15px;margin-right:6px}
+  .phoninfo b{font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;font-size:15px;margin-right:6px}
   .phoninfo span{display:block;margin-top:5px;font-size:13px;color:var(--ink2)}
   .pedit{
     float:right;font-style:normal;font-size:12px;cursor:pointer;
@@ -624,15 +688,15 @@
     display:none;position:fixed;z-index:60;
     /* P1.5：局部小气泡——宽度随内容收，窄屏最多占 62vw，绝不铺满 */
     width:max-content;
-    max-width:clamp(180px,62vw,250px);
-    min-width:204px;
+    max-width:clamp(214px,72vw,286px);
+    min-width:226px;
     box-sizing:border-box;
     /* 窄屏/矮屏：整体不许超出视口；真放不下时加 .tight 让内容自己滚（箭头同时收掉） */
     max-height:calc(100vh - 24px);
-    padding:9px 11px 9px;
+    padding:10px 13px 10px;
     background:#fff;border:1px solid var(--line);border-radius:12px;
     box-shadow:0 12px 30px rgba(0,0,0,.15);
-    font-size:12.5px;line-height:1.45;color:var(--ink);
+    font-size:13px;line-height:1.5;color:var(--ink);
   }
   .pbub.tight{overflow-y:auto;overscroll-behavior:contain}
   .pbub.tight::after{display:none}
@@ -648,7 +712,7 @@
     border:1px solid var(--line);border-bottom:0;border-right:0;
   }
   .pbh{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-  .pbh b{font-family:"SF Mono",ui-monospace,Consolas,monospace;font-size:16px}
+  .pbh b{font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;font-size:16px}
   .pbclose{
     margin-left:auto;font-style:normal;font-size:17px;line-height:1;
     color:var(--ink3);cursor:pointer;padding:0 3px;
@@ -657,35 +721,65 @@
   /* ===== P1.5 气泡三层：符号+一句结论 / 2–3 个对比词点听 / 一行极轻小注 ===== */
   .pbhd{display:flex;align-items:baseline;gap:6px;padding-right:15px}
   .pbhd b{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:17px;line-height:1.2;flex:none;
   }
-  .pbline{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.4;color:var(--ink)}
+  .pbline{flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.5;color:var(--ink)}
   .pbub .pbclose{position:absolute;top:5px;right:6px;margin:0;font-size:15px}
-  .pbws{margin-top:6px;display:flex;flex-direction:column;gap:2px}
-  .pbwr{display:flex;align-items:center;gap:1px}
+  .pbws{margin-top:7px;display:flex;flex-direction:column;gap:5px}
+  /* 行内三件：词（点进卡）｜听一下｜＋收词。中间留 8px，收词永远不会贴着词名被误点 */
+  .pbwr{display:flex;align-items:center;gap:8px}
   .pbw{
     flex:1 1 auto;min-width:0;
     display:flex;align-items:baseline;gap:5px;
-    padding:3px 6px;border:0;border-radius:7px;background:#f7f7f9;
-    font-family:inherit;font-size:12.5px;line-height:1.35;text-align:left;
+    padding:4px 7px;border:0;border-radius:7px;background:#f7f7f9;
+    font-family:inherit;font-size:14px;line-height:1.4;text-align:left;
     cursor:pointer;color:var(--ink);
   }
   .pbw:hover{background:#f0f4fb}
   .pbw i{font-style:normal;font-weight:600;white-space:nowrap}
-  .pbw u{text-decoration:none;color:var(--ink2);font-size:11.5px;white-space:nowrap}
-  .pbw s{
-    text-decoration:none;margin-left:auto;padding-left:4px;
-    font-size:10.5px;color:var(--ink3);white-space:nowrap;
+  .pbw u{text-decoration:none;color:var(--ink2);font-size:13.5px;white-space:nowrap}
+  .pbwr.on{background:#eef4ff;border-radius:8px}
+  .pbwr.hit .pbw i{color:var(--blue)}
+  .pbsay{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    padding:4px 9px;border-radius:999px;
+    font-style:normal;font-size:12.5px;line-height:17px;
+    color:var(--ink);background:#eaeef6;white-space:nowrap;
+    cursor:pointer;transition:background .12s;
   }
-  .pbw .pbipa{font-size:11px}
+  .pbsay b{font-weight:500;letter-spacing:.02em}
+  /* 2026-12-03 音素头顶那颗「🔊 听一下」已删：这一行只留符号 + 一句人话结论，
+     右上角只留一枚收起。 */
+  .pbsay.on{background:#cdd9ee}
+  .pbsay svg{width:11px;height:11px;flex:none}
+  .pbsay:hover{background:#dee6f4}
+  .pbsay:active{background:#cdd9ee;transform:scale(.97)}
+  @media (max-width:400px){
+    .pbsay{font-size:12px;padding:4px 8px}
+  }
+  .pbw .pbipa{font-size:13.5px}
+  /* 收词按钮：不再是灰「＋」，改成看得见、点得动的一颗胶囊（高 26、宽 58）。
+     竖屏也保持整颗在行内右侧，点它只收词，绝不翻词。 */
   .pbadd{
-    flex:none;font-style:normal;font-size:14px;line-height:1;
-    color:var(--ink3);opacity:.5;cursor:pointer;padding:3px 5px;border-radius:6px;
+    flex:none;display:inline-flex;align-items:center;justify-content:center;
+    box-sizing:border-box;min-width:62px;height:28px;padding:0 10px;
+    font-style:normal;font-size:13.5px;line-height:1;white-space:nowrap;
+    color:var(--blue);background:#eaf2fe;border-radius:8px;
+    opacity:1;cursor:pointer;user-select:none;
+    transition:background .12s,color .12s;
   }
-  .pbadd:hover{opacity:1;color:var(--blue)}
+  .pbadd:hover{background:#dbe8fd;color:#0a5cc0}
+  .pbadd:active{background:#cfe0fb;transform:scale(.97)}
+  /* 已经收进词库：原位留一颗灰的，按钮不消失＝行内不重排，第二下不会点到隔壁 */
+  .pbkept{
+    flex:none;display:inline-flex;align-items:center;justify-content:center;
+    box-sizing:border-box;min-width:62px;height:28px;padding:0 10px;
+    font-style:normal;font-size:13.5px;line-height:1;white-space:nowrap;
+    color:var(--ink2);background:#f0f0f3;border-radius:8px;cursor:default;
+  }
   .pbn{
-    margin-top:6px;font-size:10.5px;line-height:1.35;color:var(--ink3);
+    margin-top:6px;font-size:13.5px;line-height:1.6;color:var(--ink2);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   /* ===== P2-① 拆解件「本身就是个词」：极轻标记 + 就地一行助记 ===== */
@@ -742,8 +836,8 @@
     border:1px solid var(--line);border-bottom:0;border-right:0;
   }
   .pchd{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;padding-right:14px}
-  .pchd b{font-family:"SF Mono",ui-monospace,Consolas,monospace;font-size:16px;font-weight:600}
-  .pcipa{font-family:"SF Mono",ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+  .pchd b{font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;font-size:16px;font-weight:600}
+  .pcipa{font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;font-size:11.5px;color:var(--ink2)}
   .pcmean{margin-top:3px;font-size:12.5px;color:var(--ink)}
   .pcrow{display:flex;gap:6px;margin-top:8px}
   .pcb{
@@ -768,12 +862,19 @@
   }
   .pbsec{margin-top:7px}
   .pblab{
-    display:block;font-size:11.5px;letter-spacing:.03em;color:var(--ink3);
-    margin-bottom:3px;
+    display:block;font-size:13.5px;letter-spacing:.02em;color:var(--ink);
+    margin-bottom:5px;
   }
-  .pblab .pedit{float:none;margin-left:7px;font-size:11.5px}
+  /* 图二：气泡里自己改「发音技巧 / 拼读规律」时，正文和提示都得看清 */
+  #pbEdit{
+    display:block;width:100%;box-sizing:border-box;
+    padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fbfbfd;
+    font-family:inherit;font-size:13.5px;line-height:1.65;color:var(--ink);
+    resize:vertical;
+  }
+  .pblab .pedit{float:none;margin-left:7px;font-size:12px}
   .pbmark{
-    font-style:normal;font-size:10.5px;color:var(--mem);
+    font-style:normal;font-size:11.5px;color:var(--mem);
     background:var(--mem-bg);border-radius:5px;padding:1px 5px;margin-left:6px;
   }
   .pbrow{
@@ -797,7 +898,7 @@
   .pbrow.on s{color:var(--blue)}
   /* 对比词后面的音标：不是当前这个音的那半截单独点亮，点它就听那个词 */
   .pbipa{
-    font-family:"SF Mono",ui-monospace,Consolas,monospace;
+    font-family:"Segoe UI","Lucida Sans Unicode","Arial Unicode MS",Calibri,Arial,sans-serif;
     font-size:12px;color:var(--ink3);white-space:nowrap;
   }
   .pbipa .pipa{
@@ -848,10 +949,10 @@
   }
   .tag{
     display:inline-block;
-    font-size:10px;
-    line-height:15px;
-    padding:0 5px;
-    border-radius:4px;
+    font-size:12.5px;
+    line-height:19px;
+    padding:0 6px;
+    border-radius:5px;
     font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
     font-weight:600;
     letter-spacing:.04em;
@@ -859,7 +960,7 @@
   }
   .tag.r{background:#eef0f3;color:var(--root)}
   .tag.m{background:var(--mem-bg);color:var(--mem)}
-  .segglos{font-size:14px;color:var(--ink2)}
+  .segglos{font-size:15.5px;color:var(--ink)}
   /* 构件行：点一下就地改（改释义 / 换根·记·我）；改过的行挂橙字「我」＋复原 */
   .seg[data-seg]{cursor:text;border-radius:6px;transition:background .12s}
   .seg[data-seg]:hover{background:#fafafc}
@@ -895,7 +996,7 @@
 
   .literal{
     margin-top:4px;
-    font-size:15px;
+    font-size:16.5px;
     color:var(--ink);
     padding-left:12px;
     border-left:2px solid var(--line);
@@ -912,19 +1013,19 @@
     margin-top:8px;
     padding-top:8px;
     border-top:1px dotted var(--line);
-    font-size:12.5px;
-    color:var(--ink3);
-    line-height:1.8;
+    font-size:15px;
+    color:var(--ink);
+    line-height:1.9;
   }
   .mph .mrow{display:block}
   .mph .mrow + .mrow{margin-top:3px}
   .mph .mtag{
     display:inline-block;
-    padding:0 5px;
+    padding:0 6px;
     margin-right:6px;
-    border-radius:4px;
-    font-size:11px;
-    line-height:17px;
+    border-radius:5px;
+    font-size:12.5px;
+    line-height:19px;
   }
   .mph .mtag.s{background:rgba(0,110,220,.10);color:#0a63b0}
   .mph .mtag.f{background:rgba(200,110,0,.13);color:#a15a00}
@@ -933,9 +1034,9 @@
   .mph .mtag.t{background:#eff1f5;color:#4a5266;vertical-align:baseline}
   .mph .famrow{
     display:block;
-    font-size:12px;
-    line-height:1.6;
-    color:var(--ink3);
+    font-size:14.5px;
+    line-height:1.7;
+    color:var(--ink);
   }
   .mph .famrow .fi{white-space:normal}
   /* 条与条之间用「·」分隔，横向留 3px+3px＝6px */
@@ -979,7 +1080,7 @@
   .mrowadd:hover{border-color:#c9d1dd;color:var(--ink2)}
   /* 窄屏（≤430px）：同族词略缩一号，尽量把行数压到 3 行内 */
   @media (max-width:430px){
-    .mph .famrow{font-size:11.5px}
+    .mph .famrow{font-size:14px}
     /* 五格还是那一排：缩字号、收间距，绝不折行、绝不横向溢出 */
     .audio{gap:6px}
     .abtn,.atog{font-size:12px;padding:0 3px;gap:4px}
@@ -1164,7 +1265,9 @@
 
   /* ---------- 词素账本面板：三栏清单，纯文字，不上图表 ---------- */
   .bktop{font-size:12px;color:var(--ink3);margin:0 0 16px;letter-spacing:.03em}
-  .bkcol{margin-bottom:20px}
+  .bkcol{margin-bottom:20px;border-radius:10px;transition:background .2s}
+  /* 从导出下拉点进来时，落到对应那一栏并亮一下，一眼看出看的是哪一栏 */
+  .bkcol.focus{background:rgba(0,110,220,.055);box-shadow:0 0 0 6px rgba(0,110,220,.055)}
   .bkcol:last-child{margin-bottom:2px}
   .bkh{font-size:13px;font-weight:600;color:var(--ink);padding-bottom:6px}
   .bkh span{font-size:11px;color:var(--ink3);font-weight:400;margin-left:8px}
@@ -1215,6 +1318,101 @@
   .bkfoot .bkcap.on{background:#e8e8ed;color:var(--ink)}
   .bkfoot .bkcapTip{font-size:11px;color:var(--ink3)}
 
+  /* ---------- 基础词表：顶栏入口细条 + 只读面板 ---------- */
+  /* 入口条要独占一行落在搜索框之下，所以顶栏允许换行；它自己吃满一行 */
+  header{flex-wrap:wrap}
+  .browbar{
+    flex:0 0 100%;width:100%;height:32px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:2px;padding:0 10px;
+    border:none;background:transparent;border-radius:9px;
+    font-family:inherit;font-size:13.5px;color:var(--ink);
+    text-align:left;cursor:pointer;transition:background .15s;
+  }
+  .browbar:hover{background:rgba(0,0,0,.045)}
+  .browbar:active{background:rgba(0,0,0,.08)}
+  .browbar .bren{font-size:12px;color:var(--ink3)}
+
+  .panel.bpanel{max-width:880px;max-height:88vh;padding:22px 24px 16px}
+  .bcats{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
+  .bcat{
+    height:30px;padding:0 11px;border-radius:15px;
+    border:1px solid var(--line);background:#fff;color:var(--ink2);
+    font-family:inherit;font-size:12.5px;line-height:28px;
+    display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .bcat:hover{border-color:#d6d6dc;background:#fafafc}
+  .bcat.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .bcat .bn{font-size:11px;opacity:.62}
+
+  .bgrp{border-top:1px solid var(--line)}
+  .bgh{
+    width:100%;height:38px;padding:0 2px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border:none;background:transparent;font-family:inherit;
+    font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left;
+  }
+  .bgh:hover{background:#fafafc}
+  .bgh .bgname{overflow-wrap:anywhere}
+  .bgh .bgc{font-size:11.5px;color:var(--ink3)}
+  /* 收起的组只是不显示，词条还在 DOM 里（验收要数得出来） */
+  .bgw{display:none}
+  .bgrp.open .bgw{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));
+    gap:6px;padding:2px 0 12px;
+  }
+  .bw{
+    min-width:0;padding:7px 9px;border:none;border-radius:9px;
+    background:#f7f7fa;font-family:inherit;text-align:left;cursor:pointer;
+    display:flex;flex-direction:column;gap:1px;
+    transition:background .15s;
+  }
+  .bw:hover{background:#edf1f7}
+  .bw .bww{
+    font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;
+    white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+  }
+  .bw .bwp{font-size:13px;color:var(--ink3);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .bw .bwn{font-size:11.5px;color:var(--ink2);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .bw .bwx{font-size:11px;color:var(--ink3);line-height:1.4}
+  /* 从卡里退回来时，刚才点的那条只做一层浅浅底色，不加边框 */
+  .bw.hit{background:#edf1f7}
+
+  /* 不是单词的说明条目：组内一行灰字，不可点、不占词条位 */
+  .bwnote{
+    grid-column:1/-1;padding:2px 9px 6px;
+    font-size:11.5px;color:var(--ink3);line-height:1.5;
+    white-space:normal;overflow-wrap:anywhere;cursor:default;
+  }
+
+  /* 卡内左上角那枚细返回：只是一行小字，不加边框、不加阴影 */
+  .cardback{
+    display:inline-flex;align-items:center;height:20px;
+    margin:-8px 0 8px -6px;padding:0 8px;
+    border:none;background:transparent;border-radius:7px;
+    font-family:inherit;font-size:13px;line-height:20px;
+    color:var(--ink2);cursor:pointer;transition:background .15s,color .15s;
+  }
+  .cardback:hover{background:rgba(0,0,0,.045);color:var(--ink)}
+  .cardback:active{background:rgba(0,0,0,.08)}
+
+  /* 面板底部那行口径开关：七个样词 ⇄ 1043 全量，只换数据，不动别处 */
+  .bscope{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+  .bscope .bsnow{font-size:11.5px;color:var(--ink3)}
+  .bscope .bsw{
+    height:26px;padding:0 10px;border:none;border-radius:13px;
+    background:#f2f2f5;font-family:inherit;font-size:11.5px;color:var(--ink2);
+    cursor:pointer;transition:background .15s,color .15s;
+  }
+  .bscope .bsw:hover{background:#e8e8ee;color:var(--ink)}
+
+  @media (max-width:520px){
+    .panel.bpanel{padding:18px 14px 12px;max-height:90vh}
+    .browbar{padding:0 6px;font-size:13px}
+    .bgrp.open .bgw{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  }
+
   @media (max-width:820px){
     /* 窄屏：词表改成右侧抽屉，点「词表」滑出，点遮罩/×/选词后收起 */
     aside{
@@ -1242,6 +1440,213 @@
     header{padding:10px 12px 8px}
     #rate{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
   }
+
+  /* ======================================================================
+     全量版4 · 拆解页（图三）整页可读性
+     规则只有四条：最小 13.5px、正文 #1d1d1f、次要最浅 #6e6e73、行高 ≥1.7。
+     不加边框、不加阴影、不加底色，层级只靠字重/字号/灰度区分。
+     这一段放在样式表最后，用来统一覆盖前面各块的小字；原有媒体查询里的
+     窄屏缩字号也一并在这里拉回，保证 1280 / 390 / 360 三档同一套字号。
+     ====================================================================== */
+  /* —— 词头：词性 / 中文义 / 语速音色 / 词库计数 —— */
+  .pos{font-size:16px;color:var(--ink2)}
+  .cn{font-size:20px;line-height:1.7;color:var(--ink)}
+  .ratecap{height:27px;line-height:27px;font-size:13.5px;padding:0 9px;color:var(--ink2)}
+  .ratecap.on{color:var(--ink)}
+  .ratecap.vcap{padding:0 8px}
+  .libbtn{font-size:13.5px;gap:5px;padding:0 5px}
+  .libbtn .libn{font-size:13.5px}
+  .libbtn.libzero .libn{font-size:13.5px;color:var(--ink2)}
+  .librec{font-size:13.5px;padding:0 5px}
+
+  /* —— 发音条：四个格子（单词/慢速/例句/跟读+复读）—— */
+  .abtn,.atog{font-size:13.5px;height:34px}
+  .abtn svg,.atog svg{width:13px;height:13px}
+  .egtop .egt{font-size:14.5px;line-height:1.7;color:var(--ink)}
+
+  /* —— 音节 / 音标 / 拼读：音节格与拆解格里的字母一起加大 —— */
+  .syl{font-size:24px;line-height:1.7}
+  .ipa,.ipa-sub{font-size:17px;line-height:1.7}
+  .read-main{font-size:21px;line-height:1.7;color:var(--ink)}
+  .read{font-size:16.5px;line-height:1.7;color:var(--ink)}
+  .pc{font-size:16.5px;line-height:1.7;padding:6px 8px}
+  .pc.empty{font-size:14px;color:var(--ink2)}
+  .pcd{font-size:16.5px}
+  .phtip{font-size:15.5px;line-height:1.75;color:var(--ink)}
+
+  /* —— 块标题与图例 —— */
+  .blabel{font-size:14px;line-height:1.7;color:var(--ink)}
+  .blg{font-size:13.5px;line-height:1.7;color:var(--ink)}
+  .blg i{opacity:1;color:var(--ink2)}
+
+  /* —— 结构块：分段 + 根/记/我标签 + 释义 —— */
+  .struct{gap:11px}
+  .seg{gap:11px}
+  .segtxt{font-size:18.5px;line-height:1.7}
+  .segglos{font-size:16px;line-height:1.7;color:var(--ink)}
+  .tag{font-size:13.5px;line-height:23px;padding:0 7px}
+  .segback,.mrowback{font-size:13.5px;line-height:23px;color:#8a4b00}
+
+  /* —— 一句话记法 / 字面义 —— */
+  .literal{font-size:17px;line-height:1.7;color:var(--ink)}
+  .memo{font-size:20px;line-height:1.7;color:var(--ink)}
+
+  /* —— 词源 / 词根账本：每行 15.5px、行距 1.9 —— */
+  .mph{font-size:15.5px;line-height:1.9;color:var(--ink)}
+  .mph .mrow + .mrow{margin-top:6px}
+  .mph .mtag{font-size:13.5px;line-height:23px;padding:0 7px}
+  .mph .famrow{font-size:15.5px;line-height:1.8}
+  .mph .famrow .fi + .fi::before{opacity:1;color:var(--ink2)}
+  .mrowadd{font-size:13.5px;line-height:23px;color:var(--ink2);opacity:1;padding:0 10px}
+  .mrowedit .mrowin{font-size:13.5px}
+  .mrowedit .mrowmk,.mrowedit .mrowbtn{font-size:13.5px}
+
+  /* —— 例句 & 底部评分 —— */
+  .pill{font-size:15.5px}
+  .rbtn{font-size:15px}
+
+  /* 窄屏不再压字号：只收间距，字号一律沿用上面这套 */
+  @media (max-width:430px){
+    .mph .famrow{font-size:15.5px}
+    .abtn,.atog{font-size:13.5px;padding:0 4px;gap:4px}
+    .libbtn{font-size:13.5px;padding:0 3px}
+    .libbtn .libn{font-size:13.5px}
+    .ratecap{height:27px;line-height:27px;font-size:13.5px;padding:0 7px}
+  }
+  @media (max-width:520px){
+    .ratecap{font-size:13.5px}
+  }
+
+  /* —— 词根词缀减负（2026-12-02）：被降级的构件收进折叠区，默认收起 —— */
+  .mph details.mmorebox{margin-top:8px;border-top:1px dashed rgba(0,0,0,.10);padding-top:6px}
+  .mph details.mmorebox>summary.mmore{
+    list-style:none;cursor:pointer;font-size:13.5px;line-height:1.7;color:var(--ink2);
+    padding:2px 0;user-select:none;
+  }
+  .mph details.mmorebox>summary.mmore::-webkit-details-marker{display:none}
+  .mph details.mmorebox>summary.mmore::before{content:'▸';margin-right:6px;color:var(--ink3, #6e6e73)}
+  .mph details.mmorebox[open]>summary.mmore::before{content:'▾'}
+  .mph details.mmorebox[open]>summary.mmore{margin-bottom:4px}
+  .mph details.mmorebox .mrow-low{color:var(--ink2)}
+/* ===== 2026-12-02 同音词 / 读音不同但都含这个音：两组分开看 ===== */
+/* 标题说人话；来源只在组标题右侧标一次，不逐词铺标签；词表里确实没有的，如实写空 */
+.pbgrp{margin-top:9px}
+.pbgrp + .pbgrp{margin-top:11px;padding-top:9px;border-top:1px solid rgba(0,0,0,.07)}
+.pbgrp .pbgt{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:5px}
+.pbgrp .pbgt b{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.5}
+.pbgrp .pbgt em{font-style:normal;font-size:13.5px;color:var(--ink3);line-height:1.5}
+.pbsrc{font-style:normal;font-size:13.5px;color:var(--ink3);background:rgba(0,0,0,.045);
+  border-radius:5px;padding:0 6px;line-height:20px;white-space:nowrap}
+.palab .pbsrc{margin-left:6px}
+.pbgap{font-size:13.5px;line-height:1.7;color:var(--ink3);margin:0;padding:1px 0 0}
+/* ===== 2026-12-03 气泡只说两件事：同音词、读音不同但都有这个音 =====
+   一行只有词和读音，中文义、听一下、收词、来源、小注一概不摆进来 */
+.pbgrp.mini{margin-top:8px}
+.pbgrp.mini + .pbgrp.mini{margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,.07)}
+.pbgrp.mini .pbgt{margin-bottom:2px}
+.pbgrp.mini .pbgt b{font-size:13px;color:var(--ink2)}
+.pbmini{display:flex;flex-direction:column;gap:2px;margin:0}
+.pbmini .pbmr{
+  display:flex;align-items:baseline;gap:7px;
+  padding:2px 6px;margin:0 -6px;border:0;border-radius:6px;background:none;
+  font-family:inherit;text-align:left;cursor:pointer;color:var(--ink);
+  font-size:14.5px;line-height:1.65;
+}
+.pbmini .pbmr:hover{background:#f0f4fb}
+.pbmini .pbmr i{font-style:normal;font-weight:600;white-space:nowrap}
+.pbmini .pbmr .pbipa{font-size:13px;color:var(--ink2);white-space:nowrap}
+.pbmini .pbmr .pbspk{align-self:center;display:inline-flex;align-items:center;flex:none;color:var(--ink3)}
+.pbmini .pbmr .pbspk svg{width:13px;height:13px}
+.pbmini .pbmr.on{background:#e6eefc}
+.pbmini .pbmr.on .pbspk{color:#2f6fd0}
+/* ===== 2026-12-03 字号整体再收一档、留白压紧 =====
+   只收字号与间距，不动层级：正文仍是 var(--ink)；次要文字从 #6e6e73 提到 #57575c，
+   小字不再靠浅灰撑"轻"，靠深一点的灰保证看得清。发音条（听写/复读）与上面的
+   词库入口合成一块，紧贴中文义，顶部更紧。 */
+:root{--ink2:#57575c;--ink3:#8a8a90}
+.card{padding:22px 26px 18px}
+.word{gap:10px}
+.word h1{font-size:34px}
+.pos{font-size:14.5px}
+.cn{margin-top:8px;font-size:17.5px;line-height:1.6;color:var(--ink)}
+.ratecap{height:25px;line-height:25px;font-size:12.5px;padding:0 8px}
+.librow{margin-top:5px;gap:5px}
+.libbtn{height:26px;font-size:12.5px;padding:0 10px}
+.libbtn .libn{font-size:12.5px}
+.librec{height:26px;font-size:12.5px;padding:0 10px}
+.librow + .audio{margin-top:4px}
+.audio{margin-top:4px;gap:6px}
+.abtn,.atog{height:28px;font-size:12.5px;padding:0 6px}
+.abtn svg,.atog svg{width:12px;height:12px}
+.egtop{margin:6px 0 0;padding:6px 11px;min-height:30px;font-size:13.5px;line-height:1.65}
+.egtop .egicon{width:12px;height:12px;margin-top:3px}
+.egtop .egicon svg{width:12px;height:12px}
+.egtop .egt{font-size:13.5px;line-height:1.65}
+.syl{font-size:22px}
+.ipa,.ipa-sub{font-size:16px}
+.read-main{font-size:19px}
+.read{font-size:15.5px}
+.pc{font-size:15.5px;padding:5px 7px}
+.pcd{font-size:15.5px}
+.phtip{font-size:14.5px}
+.blabel{font-size:13.5px}
+.blg{font-size:13px}
+.segtxt{font-size:17.5px}
+.segglos{font-size:15px}
+.memo{font-size:18.5px}
+.literal{font-size:16px}
+.mph{font-size:14.5px;line-height:1.85}
+.mph .famrow{font-size:14.5px;line-height:1.75}
+.mph .mtag{font-size:13px;line-height:21px;padding:0 6px}
+.mrowadd{font-size:13px;line-height:21px}
+.pill{font-size:14.5px}
+.rbtn{font-size:14.5px}
+.tag{font-size:13px;line-height:21px}
+.segback,.mrowback{font-size:13px;line-height:21px}
+.blocks{margin-top:10px}
+@media (max-width:430px){
+  .card{padding:18px 16px 14px}
+  .word h1{font-size:30px}
+  .abtn,.atog{font-size:12.5px;padding:0 4px}
+  .libbtn{font-size:12.5px;padding:0 8px}
+  .mph .famrow{font-size:14.5px}
+}
+
+/* ===== 2026-12-03 构件页 =====
+   一行一个词：点一行去看它的词卡。词库外的同族词（station 这类）也列一条，灰一点，
+   明说没有词卡，不当成可点的词骗人。 */
+.mphpanel h3{font-size:17.5px}
+.mphitem{
+  display:flex;align-items:baseline;gap:9px;width:100%;text-align:left;
+  padding:8px 2px;font-family:inherit;font-size:14.5px;line-height:1.65;
+  color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;
+}
+.mphitem .mh{font-size:14.5px}
+.mphitem .mc{font-size:13.5px}
+.mphitem.out{color:var(--ink2);cursor:default}
+.mphitem.out .mh{color:var(--ink2);cursor:default}
+.mphnone{font-size:13.5px;line-height:1.7;color:var(--ink2);padding:10px 2px}
+.mphrow .btn{font-size:13.5px;min-width:88px;height:34px}
+/* 2026-12-03 收口：收小一档不能把字收糊。侧栏统计、评分快捷键原来被压到
+   11-12px，是全页最小的两处，单独抬回 12.5px / 12px，其余尺寸不动。 */
+.ahead{font-size:12.5px}
+.ahead .ahr{font-size:12.5px}
+.rbtn small{font-size:12px}
+/* 「下一个」没得翻时置灰，不消失：按钮忽然不见最容易被当成坏了 */
+.mphrow .btn.dim{opacity:.45;cursor:default}
+.btn[disabled]{pointer-events:none}
+/* ===== 2026-12-03 本批：就地可编辑（口径同 v2：失焦即存 / Enter 提交 / 清空还原 / 改过米黄底 #FFF8E1） ===== */
+[contenteditable].edt{outline:none;cursor:text;border-radius:5px;-webkit-user-select:text;user-select:text}
+[contenteditable].edt:focus{background:#F7F7FA;box-shadow:0 0 0 2px rgba(0,122,255,.30) inset}
+.edt.ovr{background:#FFF8E1}
+/* 句卡这句汉语意思：括号是纸面，括号里那块才是可写的地方 */
+.egzh{display:inline}
+.egzh .egzt{padding:0 1px}
+.egzh .egzt:focus,.egzh .egzt.ovr{padding:0 4px}
+#pBub .pbline.edt{white-space:pre-wrap}
+#pBub .pbline.edt:focus,#pBub .pbline.edt.ovr{padding:1px 4px}
+/* 气泡第二层那行后面跟的中文：不抢词和音标的位，长了就省略 */
+.pbmini .pbmr .pbcntxt{font-size:13px;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1252,15 +1657,23 @@
     <input id="q" type="text" placeholder="搜英文或中文…" autocomplete="off" spellcheck="false">
   </div>
   <div class="revwrap">
-    <button class="iconbtn" id="btnReview" title="复习">复习 <span id="dueCount" style="opacity:.5"></span></button>
+    <button class="iconbtn" id="btnReview" title="复习 / 基础词表">复习 <span id="dueCount" style="opacity:.5"></span><i class="caret"></i></button>
     <div class="revmenu" id="revMenu">
       <button data-rev="due"><b>只看到期</b><small>到期的才过一遍</small></button>
       <button data-rev="all"><b>全部 48 个音素</b><small>整张音素表 · 对着听</small></button>
+      <button data-rev="base"><b>基础词表</b><small><span id="brenN">七类 · 1043</span> · 全部单词与音标</small></button>
     </div>
   </div>
   <button class="iconbtn" id="btnList" title="词表">词表</button>
-  <button class="iconbtn" id="btnBook" title="词素账本">账本</button>
-  <button class="iconbtn" id="btnIO" title="导入 / 导出">导入</button>
+  <div class="revwrap">
+    <button class="iconbtn" id="btnExp" title="导出我攒下来的东西">导出<i class="caret"></i></button>
+    <div class="revmenu" id="expMenu">
+      <button data-exp="lib"><b>收藏的例句与单词</b><small>背词时收进来的那些词</small></button>
+      <button data-exp="mine"><b>我改过的记忆方法</b><small>结构块里你写过的、划过的「我」</small></button>
+      <button data-exp="self"><b>自己造的词根词缀</b><small>没有词源依据、你自己攒的串</small></button>
+    </div>
+  </div>
+  <button class="iconbtn" id="btnIO" title="导入">导入</button>
 </header>
 
 <main>
@@ -1298,8 +1711,8 @@
 <!-- 词素账本面板 -->
 <div class="sheet" id="shBook">
   <div class="panel">
-    <h3>词素账本</h3>
-    <p class="hint">只记你真看过、真拆过的构件。真词源、自造、你自己划的「我」，三栏分开算，永远不合栏。右边的数字是权重：用到这个词的全部背记数据累加，背得越多、错得越多越靠前。</p>
+    <h3>导出 · 词素账本</h3>
+    <p class="hint">这里是你攒下来的东西：收藏的例句与单词在下拉里的「收藏的例句与单词」，这一页是真词源、自造、你自己划的「我」，三栏分开算，永远不合栏。右边的数字是权重：用到这个词的全部背记数据累加，背得越多、错得越多越靠前。</p>
     <div class="bktop" id="bkTop"></div>
     <div id="bkBody"></div>
     <div class="bkfoot">
@@ -1307,6 +1720,20 @@
       <span class="bkcapTip">男女轮换＝奇数个词女声、偶数个词男声；换音色只影响怎么念，账本里记的账一条不动。</span>
     </div>
     <div class="prow"><button class="btn gho" id="bkClose">关闭</button></div>
+  </div>
+</div>
+
+<!-- 构件页：一个词根/前缀/后缀/字母组合，单独一页看它的同族词 -->
+<div class="sheet" id="shMph">
+  <div class="panel mphpanel">
+    <h3 id="mphTitle">构件</h3>
+    <p class="hint" id="mphGloss"></p>
+    <div class="mphlist" id="mphList"></div>
+    <div class="prow mphrow">
+      <button class="btn gho" id="mphBack" title="回到刚才那个词">← 返回</button>
+      <button class="btn" id="mphNext" title="看下一个构件">下一个 →</button>
+      <button class="btn gho" id="mphClose">关闭</button>
+    </div>
   </div>
 </div>
 
@@ -1400,10 +1827,26 @@
   </div>
 </div>
 
+<!-- 基础词表：中高考真题七类 66 组 1043 项。点词进的就是平常用的那张
+     正式词卡，卡里没有内容的字段整块不出现；这里只读，不记档、不进词库。 -->
+<div class="sheet" id="shBase">
+  <div class="panel bpanel">
+    <h3>基础词表</h3>
+    <p class="hint">音标按美式。点一个词就进词卡，跟平时背的是同一张；卡里没有的东西不会留空。</p>
+    <div class="bcats" id="bCats"></div>
+    <div class="bgrps" id="bGrps"></div>
+    <div class="bscope" id="bScope"></div>
+    <div class="prow"><button class="btn gho" id="bClose">关闭</button></div>
+  </div>
+</div>
+
 <script src="data/phon.js"></script>
 <script src="data/phon2.js"></script>
 <script src="data/lexicon.js"></script>
+<script src="data/base.js"></script>
+<script src="data/base-demo.js"></script>
 <script src="data/morph.js"></script>
+<script src="data/homophone.js"></script>
 <script src="data/wordjudge.js"></script>
 <script>
 (function(){
@@ -1500,6 +1943,9 @@ function newCard(raw, opts){
 /* 谁盖谁：自录词（vm_custom_words）＜ 编辑面板的手改（overrides）。
    编辑面板里留空的字段不覆盖自录的那一栏，免得「改音标」把中文义冲成空。 */
 function merged(w){
+  /* 基础词表只读卡（带 bSrc 标记）：原样交出，既不掺自录词也不掺手改，
+     保证卡面上看到的就是 data 文件里那一份 */
+  if(w && w.bSrc) return w;
   const k = String((w && w.w) || '').toLowerCase();
   const c = (typeof CUSTOM === 'object' && CUSTOM) ? CUSTOM[k] : null;
   const o = overrides[k];
@@ -1533,6 +1979,8 @@ function dueOf(p){
   return new Date(st.due + 'T00:00:00').getTime();
 }
 function rate(w, k){
+  /* 基础词表的词只读：评分这一下不落进度、不进复习队列 */
+  if(cur && cur.bSrc) return;
   const id = w.toLowerCase();
   const st = progress[id] || { box:0, seen:0, due:null };
   st.seen = (st.seen||0) + 1;
@@ -1805,18 +2253,33 @@ const AU = (function(){
   /* 点发音键走这里：念的就是点的这一条 */
   function say(kind){
     if(!cur) return;
+    if(cur.bSrc) return roSay(kind);
     start(kind);
   }
 
   /* 只念这一条：听写时要的是这个词，不是词加句 */
   function play(kind){
     if(!cur) return;
+    if(cur.bSrc) return roSay(kind);
     start(kind, undefined, true);
+  }
+
+  /* 基础词表只读卡：这些词没有录音文件，直接走系统朗读，
+     免得本地 404 在控制台留一行红字 */
+  function roSay(kind){
+    const txt = kind === 's' ? String(merged(cur).eg || '') : String((cur && cur.w) || '');
+    const ok = speakWord(txt);
+    if(ok && kind !== 's'){
+      paint('w', true);
+      setTimeout(() => paint('w', false), 900);
+    }
+    return ok;
   }
 
   /* 复读点亮那一下的演示：眼前这条连念 REP_TIMES 遍 */
   function sample(){
     if(!cur) return;
+    if(cur.bSrc) return roSay(lastKind || 'w');
     start(lastKind, REP_TIMES, true);
   }
 
@@ -1851,7 +2314,26 @@ const AU = (function(){
     start(kind, undefined, true, w);
   }
 
-  return { say:say, play:play, of:of, sample:sample, once:once, stop:stop, setRate:setRate, lastKind:() => lastKind };
+  /* 基础词表里点词：只念这一条，不点亮卡片按钮、不占卡片的播放入口。
+     念之前先把卡片上正在念的那一条掐掉，同一时刻只出一条声。 */
+  function speakWord(text){
+    const s = String(text == null ? '' : text).trim();
+    const synth = window.speechSynthesis;
+    if(!s || !synth) return false;
+    token += 1;
+    clearGap();
+    job = null;
+    try{ if(el) el.pause(); }catch(e){}
+    try{ synth.cancel(); }catch(e){}
+    let u;
+    try{ u = new SpeechSynthesisUtterance(s); }catch(e){ return false; }
+    u.lang = 'en-US';
+    u.rate = Math.max(0.5, Math.min(1.6, Number(ASET.rate) || 1));
+    try{ synth.speak(u); }catch(e){ return false; }
+    return true;
+  }
+
+  return { say:say, play:play, of:of, sample:sample, once:once, stop:stop, setRate:setRate, speakWord:speakWord, lastKind:() => lastKind };
 })();
 
 /* 只刷发音条的标签与高亮，不重画整张卡（免得音素展开状态被清掉） */
@@ -1883,9 +2365,9 @@ function repToggle(){
 }
 
 function audioBarHTML(){
+  /* 听单词、听例句撤出这一条：词头那颗喇叭听词，例句行左侧小喇叭听句。
+     这里只剩听写与复读，一格一半摆平一行 */
   return `<div class="audio">
-    <button class="abtn" data-a="w" title="听单词（P）：只念这个单词">${SPK_ICON}单词</button>
-    <button class="abtn" data-a="s" title="听例句（O）：只念这个例句">${SPK_ICON}例句</button>
     <button class="abtn${DICT.on ? ' on' : ''}" data-a="dict" title="听写（D）：念一遍，把这个词拼出来">${PEN_ICON}听写</button>
     <button class="atog${ASET.rep ? ' on' : ''}" data-t="rep" title="复读：点亮后每条都连念 ${repTimes()} 遍（点亮这一下先演示一次）（L）">复读×${repTimes()}</button>
   </div>`;
@@ -2042,7 +2524,11 @@ function dictBegin(play){
   if(play !== false) AU.play('w');
 }
 
-function dictStart(){ dictBegin(true); }
+function dictStart(){
+  /* 基础词表只读卡不进听写：听写会写打字记录与错词统计 */
+  if(cur && cur.bSrc){ vmToast('基础词表只读：这里不进听写'); return; }
+  dictBegin(true);
+}
 
 function dictExit(){
   if(!DICT.on) return;
@@ -2215,13 +2701,23 @@ const PV = (function(){
     play(word){
       AU.stop();
       stop();
-      const urls = wordAudioURLs(word);
+      const w = String(word == null ? '' : word).trim();
+      if(!w) return;
+      const urls = wordAudioURLs(w);
       const my = seq;
       el = new Audio();
       el.preload = 'auto';
-      let k = 0;
+      let k = 0, dead = false;
+      /* 录音文件两个音色都没放出来（或者是只收进词库、没有录音的词）：
+         换系统朗读顶上，宁可机器念，也不能点了没声。 */
+      const fallback = () => {
+        if(my !== seq || dead) return;
+        dead = true;
+        AU.speakWord(w);
+      };
       const one = () => {
-        if(my !== seq || k >= urls.length) return;
+        if(my !== seq || dead) return;
+        if(k >= urls.length){ fallback(); return; }
         el.src = audioURL(urls[k++]);
         el.playbackRate = ASET.rate;
         const p = el.play();
@@ -2311,7 +2807,7 @@ function p2row(word, cn, ipa, mark){
     </button>
     <em class="pbkeep${inLib ? ' done' : ''}"${inLib ? '' : ' data-pb="keep"'} data-w="${esc(word)}"
       data-cn="${esc(c)}" data-ipa="${esc(String(ipa || ''))}"
-      title="${inLib ? '词库里已经有这个词' : '把这个词收进词库'}">${inLib ? '已在库' : '＋收'}</em>
+      title="${inLib ? '词库里已经有这个词' : '把这个词收进词库'}">${inLib ? '已在库' : '＋收词'}</em>
   </div>`;
 }
 
@@ -2329,6 +2825,13 @@ const ONELINE = {
   'ʌ':'松短的「啊」，不亮不响',
   'ə':'最省力的一声「呃」',
   'ɜː':'舌头摊平，「呃」拖长',
+  /* 2026-12-03 美式音标（基础词表用的那套）也配一句人话，否则这些音点开只剩一个符号 */
+  'ɝ':'卷起舌头的「呃」，拖长又重读',
+  'ɚ':'轻轻卷一下舌，「呃」一带而过',
+  'ɛ':'短促的「诶」，嘴比 e 张一点',
+  'ɑ':'张大嘴「啊」，短而亮',
+  'ɔ':'圆起嘴一声「哦」，马上收',
+  'oʊ':'「呃」滑到「乌」，就是「欧」',
   'uː':'撮圆往前顶，「乌」拖住',
   'ʊ':'短的「乌」，嘴唇松一点',
   'aɪ':'「啊」滑到「衣」，像「爱」',
@@ -2373,6 +2876,8 @@ function oneLineOf(sym){
   if(s) return s;
   const raw = (P2[sym] && P2[sym].tip) || (PHON[sym] ? PHON[sym].d : '') || '';
   const cut = String(raw).split(/[。；;，,]/)[0].trim();
+  /* 说明表里没有这个符号（如基础词表的美式 ɛ / ɚ / ɑ）时，走兜底文案，不留空行 */
+  if(!cut) return '这个词里出现的符号，还没收录说明，可以自己补。';
   return cut.length > 20 ? cut.slice(0, 20) : cut;
 }
 /* 第三层：一行极轻的小注——只说它在词里站哪儿，不写步位长文 */
@@ -2384,6 +2889,79 @@ function bubNote(w, idx, a, it){
   return `第 ${idx + 1}/${a.items.length} 个音 · ${onStress ? '在重读那节' : '不重读，轻带过'}`;
 }
 
+/* 一行对比词：词卡入口 + 音标 + 中文 + 点听 + 收词（两组与兜底共用，样式口径不变） */
+function pbwRow(x, sym){
+  const k = String(x.w).toLowerCase();
+  const inLib = !!(overrides[k] && overrides[k].custom);
+  const say = ``;
+  const row = `<button class="pbw" data-pb="open" data-w="${esc(x.w)}"` +
+    ` data-cn="${esc(x.cn || '')}" data-ipa="${esc(String(x.ipa || ''))}"` +
+    ` title="点一下看 ${esc(x.w)} 的词卡">` +
+    `<i>${esc(x.w)}</i>${ipaChip(x.w, x.ipa, x.d || sym)}` +
+    (x.cn ? `<u>${esc(x.cn)}</u>` : '') + `</button>` + say;
+  /* 已入库的就地留一颗灰「已在库」：按钮不消失，行内不重排，不会第二下点到旁边的词 */
+  if(inLib) return `<div class="pbwr">${row}<em class="pbkept" title="已经在词库里">已在库</em></div>`;
+  return `<div class="pbwr">${row}<em class="pbadd" data-pb="keep" data-w="${esc(x.w)}"` +
+    ` data-cn="${esc(x.cn || '')}" data-ipa="${esc(String(x.ipa || ''))}" title="把这个词收进词库">＋收词</em></div>`;
+}
+
+/* 一组：标题用大白话，右边只标一次来源；词表里确实没有的，如实写空，不硬凑。
+   note：这个词表本身就凑不出词的原因（如长短音写法合并），空组时优先显示它 */
+function pbGroupHTML(title, list, sym, hint, emptyTxt, note){
+  const arr = (Array.isArray(list) ? list : []).filter(x => x && x.w);
+  const HD = window.HOMO_DATA || {};
+  const set = {};
+  arr.forEach(x => { set[x.src || 'zt'] = 1; });
+  const ks = Object.keys(set);
+  const srcName = ks.length === 1 ? (((HD.srcName || {})[ks[0]]) || '') : '真题 / 课本混合';
+  const head = `<div class="pbgt"><b>${esc(title)}</b>` +
+    (hint ? `<em>${esc(hint)}</em>` : '') +
+    (arr.length && srcName ? `<i class="pbsrc">${esc(srcName)}</i>` : '') + `</div>`;
+  const body = arr.length
+    ? arr.map(x => pbwRow(x, sym)).join('')
+    : `<div class="pbgap">${esc(note || emptyTxt || '词库里暂时没有')}</div>`;
+  return `<div class="pbgrp">${head}${body}</div>`;
+}
+
+/* 第二层一行要凑齐三样：词、读音、中文。三样缺哪样都不摆——宁可这组少一行，
+   也不给人半条看不懂的。中文先看这条自带的，再查本页词表，最后查补充表 ZX；
+   读音同理。词本身还能点，点一下就念，路没堵死。 */
+function miniCn(x, w){
+  const k = String(w || '').toLowerCase();
+  let cn = String((x && x.cn) || '').trim();
+  if(cn) return cn;
+  const hit = BY_W[k];
+  if(hit){ cn = String(hit.cn || hit.read || '').trim(); if(cn) return cn; }
+  return String(ZX[k] || '').trim();
+}
+function miniIpa(w){
+  const hit = BY_W[String(w || '').toLowerCase()];
+  return hit ? String(hit.ipa || '') : '';
+}
+function pbMiniRow(x, sym){
+  const w = String(x.w || '');
+  const cn = miniCn(x, w);
+  const ipa = String(x.ipa || miniIpa(w));
+  if(!w || !cn || !ipa) return '';
+  /* 一行＝词 + 音标 + 中文 + 小喇叭；整行点一下＝直接出声
+     （优先 audio/w 真人录音，没录音走系统朗读，绝不点了没反应） */
+  return `<button class="pbmr" data-pb="sayw" data-w="${esc(w)}"` +
+    ` data-cn="${esc(cn)}" data-ipa="${esc(ipa)}"` +
+    ` title="点一下听 ${esc(w)} 怎么读">` +
+    `<i>${esc(w)}</i>${ipaChip(w, ipa, x.d || sym)}` +
+    `<span class="pbcntxt">${esc(cn)}</span><span class="pbspk">${SPK_ICON}</span></button>`;
+}
+/* 一组：标题一行，下面固定两条。先按「三样齐全」筛，筛完不够两条就如实说，
+   不拿别的词填空 */
+function pbMiniGroup(title, list, sym, emptyTxt){
+  const arr = (Array.isArray(list) ? list : [])
+    .filter(x => x && x.w && miniCn(x, String(x.w)) && String(x.ipa || miniIpa(String(x.w))))
+    .slice(0, 2);
+  const head = `<div class="pbgt"><b>${esc(title)}</b></div>`;
+  if(!arr.length) return `<div class="pbgrp mini">${head}<div class="pbgap">${esc(emptyTxt || '词表里暂时没有')}</div></div>`;
+  return `<div class="pbgrp mini">${head}<div class="pbmini">${arr.map(x => pbMiniRow(x, sym)).join('')}</div></div>`;
+}
+
 function bubHTML(w, idx){
   const a = analyzeIPA(w.ipa);
   const it = a.items[idx];
@@ -2391,42 +2969,38 @@ function bubHTML(w, idx){
   const sym = it.s;
   const d = P2[sym] || {};
 
-  /* 第一层：符号 + 一句人话结论（≤20 字），右上角只留一个收起 */
+  /* 第一层：符号 + 一句人话结论（≤20 字），右上角只留一个收起。
+     2026-12-03 这一行右侧的「听一下」已删除，不再有 的入口。 */
+  const pl = eGet('phd', sym, oneLineOf(sym));
   let h = `<div class="pbhd"><b>${esc(sym)}</b>` +
-    `<span class="pbline">${esc(oneLineOf(sym))}</span></div>` +
+    `<span class="pbline edt${pl.ovr ? ' ovr' : ''}" contenteditable="true" spellcheck="false"` +
+    ` data-e="phd" data-k="${esc(sym)}" title="点一下改这句人话结论；清空后点别处＝还原">${esc(pl.t)}</span></div>` +
     `<em class="pbclose" data-pb="close" title="收起">×</em>`;
 
-  /* 第二层：对比词优先、其次同类词，去重后最多 3 行，每行「词 + 音标 + 中文 + 点听」 */
-  const cmp = (Array.isArray(d.cmp) ? d.cmp : []).filter(x => x && x.w);
-  const same = (Array.isArray(d.same) ? d.same : []).map(x => {
-    if(typeof x === 'string'){
-      const hit = BY_W[String(x).toLowerCase()];
-      return { w: x, cn: hit ? (hit.cn || hit.read || '') : '', ipa: hit ? (hit.ipa || '') : '', ext: !hit };
-    }
-    return x;
-  }).filter(x => x && x.w);
-  const seen = {}, pick = [];
-  cmp.concat(same).forEach(x => {
-    const k = String(x.w).toLowerCase();
-    if(seen[k] || pick.length >= 3) return;
-    seen[k] = 1; pick.push(x);
-  });
-  if(pick.length){
-    h += `<div class="pbws">` + pick.map(x => {
+  /* 第二层只说两件事：①同音词 ②读音不同但都含这个音。每组两条，每行「词 + 音标 + 中文」 */
+  const HDI = (window.HOMO_DATA && window.HOMO_DATA.items) ? window.HOMO_DATA.items : {};
+  const hd = (it.kind === 'v' || it.kind === 'c') ? HDI[sym] : null;
+  if(hd){
+    h += pbMiniGroup('同音词', hd.homo, sym, hd.hn || '这个词暂无严格同音词');
+    h += pbMiniGroup(`读音不同，但都有 ${sym}`, hd.diff, sym, '词表里暂时没有别的词带这个音');
+  } else {
+    /* 重音符号（ˈ / ˌ）不是音素，谈不上同音：只把带它的词摆两条 */
+    const cmp = (Array.isArray(d.cmp) ? d.cmp : []).filter(x => x && x.w);
+    const same = (Array.isArray(d.same) ? d.same : []).map(x => {
+      if(typeof x === 'string'){
+        const hit = BY_W[String(x).toLowerCase()];
+        return { w: x, cn: hit ? (hit.cn || hit.read || '') : '', ipa: hit ? (hit.ipa || '') : '' };
+      }
+      return x;
+    }).filter(x => x && x.w);
+    const seen = {}, pick = [];
+    cmp.concat(same).forEach(x => {
       const k = String(x.w).toLowerCase();
-      const inLib = !!(overrides[k] && overrides[k].custom);
-      const row = `<button class="pbw" data-pb="say" data-w="${esc(x.w)}" title="点一下听 ${esc(x.w)}">` +
-        `<i>${esc(x.w)}</i>${ipaChip(x.w, x.ipa, x.d || sym)}` +
-        (x.cn ? `<u>${esc(x.cn)}</u>` : '') + `<s>点听</s></button>`;
-      if(inLib) return `<div class="pbwr">${row}</div>`;
-      return `<div class="pbwr">${row}<em class="pbadd" data-pb="keep" data-w="${esc(x.w)}"` +
-        ` data-cn="${esc(x.cn || '')}" data-ipa="${esc(String(x.ipa || ''))}" title="把这个词收进词库">＋</em></div>`;
-    }).join('') + `</div>`;
+      if(seen[k] || pick.length >= 2) return;
+      seen[k] = 1; pick.push(x);
+    });
+    h += pbMiniGroup(`带 ${sym} 的词`, pick, sym, '词表里暂时没有带这个符号的词');
   }
-
-  /* 第三层：一行极轻小字注，没有就不显示 */
-  const note = bubNote(w, idx, a, it);
-  if(note) h += `<div class="pbn">${esc(note)}</div>`;
   return h;
 }
 
@@ -2462,8 +3036,11 @@ function bubPlace(){
   const over = h.scrollHeight > h.offsetHeight + 7;
   h.style.overflowY = '';
   h.classList.toggle('tight', over);
-  let left = r.left + r.width / 2 - bw / 2;
-  /* 左右各留 16px：窄屏气泡收在视口内，不贴边、不铺满 */
+  /* 横向：气泡左边缘与被点的音素格左边缘对齐，从格子正下方展开；
+     不再以格子为轴左右居中——和示例页「贴在被点按钮下方」是同一套口径 */
+  let left = r.left;
+  /* 右边放不下就整块往左收（示例页同一套收边口径），收到贴住左边为止；
+     左右各留 16px：窄屏气泡收在视口内，不贴边、不铺满 */
   left = Math.max(16, Math.min(left, vw - bw - 16));
   let top = 0, above = false;
   /* 避让：别压在单词行、发音条上，更不能盖住所点的那个格子 */
@@ -2526,18 +3103,134 @@ function closeBub(){
   bub = { sym:'', idx:-1, word:null, timer:null, open2:false };
 }
 
+/* 点音素时先把它自己滚进视野：
+   格子缩在视口边角、或者干脆在屏幕外时，点下去只看到屏幕底下冒出一块东西，
+   观感上就是「点了没反应」。自己滚的那一下不算用户滚走，别让滚动监听当场收掉。 */
+let bubScrollGuard = 0;
+function bubBring(chip){
+  if(!chip || !chip.getBoundingClientRect) return;
+  const vh = window.innerHeight || 0;
+  const r = chip.getBoundingClientRect();
+  if(!(r.width || r.height)) return;
+  const lowGap = 132;                 /* 下面至少要留出气泡两行的位置 */
+  if(r.top >= 84 && r.bottom <= vh - lowGap) return;
+  bubScrollGuard = new Date().getTime() + 700;
+  try{ (chip.closest('.phons') || chip).scrollIntoView({ block: 'center', inline: 'nearest' }); }
+  catch(e){}
+}
+
 function openBub(w, idx, chip){
   const a = analyzeIPA(w.ipa);
   const it = a.items[idx];
   if(!it) return;
   if(bub.sym && bub.sym !== it.s) bub.open2 = false;
   bub.word = w; bub.idx = idx; bub.sym = it.s;
+  if(!chip) chip = document.querySelector('.phons .pc[data-p="' + idx + '"]');
   const h = bubHost();
   document.querySelectorAll('.pc.on').forEach(c => c.classList.remove('on'));
   if(chip) chip.classList.add('on');
+  bubBring(chip);            /* 先滚，再量：滚完再落位，箭头才不会指错格子 */
   h.innerHTML = bubHTML(w, idx);
   bubPlace();
   bubArm();
+}
+
+/* ============================================================
+ * 二级面板（音素气泡 / 全部音素面板）里点词进卡：面板只收起来、不销毁，
+ *   卡上挂一枚细返回，原路退回去——滚动位置、选中音素、展开状态都还在。
+ *   和基础词表那套只读卡是两条路，互不借用标记。
+ * ============================================================ */
+const PB = { on: false, snap: null };
+
+function pbOpen(word, src, cn, ipa){
+  const w = String(word || '').trim();
+  if(!w) return;
+  const k = w.toLowerCase();
+  const bubH = document.getElementById('pBub');
+  const fromBub = !!(bubH && bubH.classList.contains('on'));
+  const pallOn = !!(PALL && PALL.on);
+  const pallH = document.getElementById('pAll');
+  PB.snap = {
+    word: k,
+    prevCur: cur,
+    bub: fromBub,
+    sym: bub.sym,
+    idx: bub.idx,
+    open2: bub.open2,
+    pall: pallOn,
+    sel: pallOn ? PALL.sel : '',
+    scroll: pallH ? pallH.scrollTop : 0
+  };
+  PB.on = true;
+  const hit = src || BY_W[k] || null;
+  if(hit){
+    cur = Object.assign({}, hit);
+  }else{
+    /* 词表里没有的词（对比词里常见）：给一张只读底子，浏览用，不往词库里写 */
+    cur = { w: k, cn: cn || '', pos: '', ipa: String(ipa || ''), syl: '', read: '',
+            literal: '', memo: '', eg: '', fam: [], struct: [], etym: '' };
+    if(!cur.ipa && overrides[k] && overrides[k].ipa) cur.ipa = overrides[k].ipa;
+    if(!cur.cn && overrides[k] && overrides[k].cn) cur.cn = overrides[k].cn;
+  }
+  if(typeof dictExit === 'function' && DICT.on) dictExit();
+  if(fromBub) closeBub();        /* 气泡自己先收起，返回时按快照原样重开 */
+  if(pallOn) PALL.close();       /* 面板只收不销毁，scrollTop 由快照兜着 */
+  renderCard();
+  markCur();
+  const st = document.getElementById('stage');
+  if(st) st.scrollTop = 0;
+}
+
+function pbBack(){
+  if(!PB.on) return false;
+  const s = PB.snap || {};
+  PB.on = false;
+  PB.snap = null;
+  cur = s.prevCur || null;
+  window.__roMute = true;
+  renderCard();
+  window.__roMute = false;
+  markCur();
+  const st = document.getElementById('stage');
+  if(st) st.scrollTop = 0;
+  if(s.pall){
+    PALL.open();
+    if(s.sel && PALL.sel !== s.sel){ PALL.sel = s.sel; PALL.edit = null; PALL.render(); }
+    const b = document.getElementById('pAll');
+    if(b) b.scrollTop = s.scroll || 0;
+    const rows = document.querySelectorAll('#pAll .pawrow');
+    for(let i = 0; i < rows.length; i++){
+      if(String(rows[i].dataset.w || '').toLowerCase() === s.word){ rows[i].classList.add('hit'); break; }
+    }
+    return true;
+  }
+  if(s.bub && s.prevCur){
+    const a = analyzeIPA(s.prevCur.ipa);
+    const items = a.items || [];
+    let idx = -1;
+    items.forEach((it, i) => { if(it.s === s.sym) idx = i; });
+    if(idx < 0) idx = s.idx;
+    if(idx >= 0){
+      bub.open2 = !!s.open2;
+      openBub(s.prevCur, idx, document.querySelector('.phons .pc[data-p="' + idx + '"]'));
+      const d = document.querySelector('#pBub .pbdeep');
+      const m = document.querySelector('#pBub .pbmore');
+      if(d) d.classList.toggle('on', bub.open2);
+      if(m) m.classList.toggle('on', bub.open2);
+      bubPlace();
+    }
+    return true;
+  }
+  return true;
+}
+
+/* 翻到别的词、点侧栏、换词：面板就真走了，返回键跟着摘掉 */
+function pbExit(){
+  if(!PB.on) return false;
+  PB.on = false;
+  PB.snap = null;
+  if(PALL.on) PALL.close();
+  return true;
 }
 
 /* ============================================================
@@ -2616,18 +3309,23 @@ function pillKeyOf(tok){
   for(let i = 0; i < cands.length; i++){ if(BY_W[cands[i]]) return cands[i]; }
   return '';
 }
-function pillHTML(text, key){
+function pillHTML(text, key, miss){
   const k = String(key || text || '').toLowerCase();
-  return `<span class="pill" data-pill="${esc(k)}" title="点一下：听、收藏、进这个词">${esc(text)}</span>`;
+  return `<span class="pill${miss ? ' miss' : ''}" data-pill="${esc(k)}" title="${miss ? '点一下：听、收进词库' : '点一下：听、收藏、进这个词'}">${esc(text)}</span>`;
 }
-/* 例句整句扫一遍：词表/词库里有的才包成胶囊，中文括号里的译文一个字不动 */
+/* 例句整句扫一遍：每个英文词都包成胶囊，中文括号里的译文一个字不动。
+   词表/词库里本来就有的词照旧走 pillKeyOf（能认复数和 -ing）；
+   认不出来的原词直接用原形当键，点开是小卡，卡上有「收进词库」。 */
 function egPillHTML(text){
   const s = String(text || '');
   let out = '', last = 0;
   s.replace(/[A-Za-z][A-Za-z'’-]*/g, (m, off) => {
-    const k = pillKeyOf(m);
+    const hit = pillKeyOf(m);
+    const raw = String(m).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z'-]/g, '');
+    const k = hit || raw;
     if(k){
-      out += esc(s.slice(last, off)) + pillHTML(m, k);
+      const miss = !hit && !BY_W[k];
+      out += esc(s.slice(last, off)) + pillHTML(m, k, miss);
       last = off + m.length;
     }
     return m;
@@ -2646,18 +3344,24 @@ function pCardEl(){
     e.stopPropagation();
     const a = b.dataset.pc;
     const w = BY_W[PC.key];
-    if(a === 'say'){ if(w) AU.of('w', w); return; }         // 念小卡上的这个词
+    if(a === 'say'){                                    // 念小卡上的这个词
+      if(w){ AU.of('w', w); return; }
+      /* 还没收进词表的词没有词卡，直接用同一个发音通道念这个拼写 */
+      try{ AU.speakWord(PC.key); }catch(err){}
+      return;
+    }
     if(a === 'cpy'){
       /* 单颗词复制：成了一份就地改字，被浏览器拦下就地摊成可选中文本 */
-      if(!w) return;
-      copyText(w.w).then(ok => {
+      const txt = w ? w.w : PC.key;
+      if(!txt) return;
+      copyText(txt).then(ok => {
         if(ok){
           b.textContent = '已复制'; b.classList.add('done');
           setTimeout(() => { b.textContent = '复制这个词'; b.classList.remove('done'); }, 1600);
           return;
         }
         const box = document.createElement('input');
-        box.className = 'pcsel'; box.readOnly = true; box.value = w.w;
+        box.className = 'pcsel'; box.readOnly = true; box.value = txt;
         box.setAttribute('spellcheck', 'false');
         b.replaceWith(box);
         try{ box.focus(); box.select(); }catch(err){}
@@ -2714,7 +3418,17 @@ function openPillCard(key, el){
   const w = BY_W[k];
   const h = pCardEl();
   if(!w){
-    h.innerHTML = `<div class="pchd"><b>${esc(k)}</b></div><div class="pcmean">这个词已经不在词表里了</div>`;
+    /* 例句里点到的词大多不在当前词表里：不挡着门，就地给一条收进词库的路。
+       基础词表里查得到就顺手把音标、中文义摆出来，让人知道点的是哪个词 */
+    let bi = null;
+    try{ bi = (typeof bInfo === 'function') ? bInfo(k) : null; }catch(err){}
+    const ipa = bi ? String(bi.ipa || '').replace(/^\/+|\/+$/g, '').trim() : '';
+    const cn = bi ? String(bi.cn || '').trim() : '';
+    h.innerHTML = `<div class="pchd"><b>${esc(k)}</b>${ipa ? `<span class="pcipa">/${esc(ipa)}/</span>` : ''}</div>`
+      + (cn ? `<div class="pcmean">${esc(cn)}</div>` : `<div class="pcmean">这个词还不在你的词表里</div>`)
+      + `<div class="pcrow"><button class="pcb" data-pc="say">听一遍</button>`
+      + `<button class="pcb pri" data-pc="keep">收进词库</button></div>`
+      + `<button class="pcmini" data-pc="cpy" title="只复制这一个词，粘到别处就行">复制这个词</button>`;
   } else {
     const m = merged(w);
     const ipa = String(m.ipa || '').replace(/^\/+|\/+$/g, '').trim();
@@ -2750,6 +3464,20 @@ function pillKeep(k){
   if(overrides[key] && overrides[key].custom){ vmToast('词库里已经有 ' + key); return; }
   const made = BY_W[key] ? BY_W[key] : newCard(key);
   if(!made){ vmToast('这个词收不进来：' + key); return; }
+  /* 例句里的词多半是从基础词表点过来的：把它的音标、中文义一并抄进这张卡，
+     免得收进词库以后是一张只有拼写的空卡 */
+  if(!BY_W[key]){
+    try{
+      const bi = (typeof bInfo === 'function') ? bInfo(key) : null;
+      if(bi){
+        const oo = overrides[key] || (overrides[key] = {});
+        if(!oo.ipa && bi.ipa) oo.ipa = String(bi.ipa).replace(/^\/+|\/+$/g, '').trim();
+        if(!oo.cn && bi.cn) oo.cn = String(bi.cn).trim();
+        if(!oo.pos && bi.pos) oo.pos = String(bi.pos).trim();
+        saveO(); absorbCustom();
+      }
+    }catch(err){}
+  }
   const o = overrides[key] || (overrides[key] = {});
   o.custom = true; o.mine = true;
   o.pos = o.pos || '';
@@ -2868,25 +3596,39 @@ const PALL = {
     }).filter(x => x && x.w && !cmp.some(c => String(c.w).toLowerCase() === String(x.w).toLowerCase()));
     let h = `<div class="padet">
       <div class="padethd"><b>${esc(k)}</b><span>${this.VOWELS.includes(k) ? '元音' : (this.STRESS.includes(k) ? '重音符号' : '辅音')}</span></div>`;
-    if(cmp.length){
-      h += `<div class="pasec"><span class="palab">容易听错 · ${pairLab(cmp.length)}</span>` + cmp.map(x => `
-        <div class="pawrow" data-pa="say" data-w="${esc(x.w)}">
+    /* 两组分开看：同音词（去掉重音音标一模一样）/ 读音不同但都含这个音。
+       数据在 data/homophone.js，每组 2 个；词表里没有的就如实说没有。 */
+    const HDK = (window.HOMO_DATA && window.HOMO_DATA.items) ? window.HOMO_DATA.items[k] : null;
+    const hdOk = !!HDK;
+    const paRow = x => `
+        <div class="pawrow" data-pa="open" data-w="${esc(x.w)}" data-cn="${esc(x.cn || '')}" data-ipa="${esc(String(x.ipa || ''))}" title="点一下看 ${esc(x.w)} 的词卡">
           <span class="pw">${esc(x.w)}</span>
           <span class="pi">${this.hipa(x.ipa, k)}</span>
           <span class="pc2">${esc(x.cn || '')}</span>
-          <span class="spk">▸</span>
-        </div>`).join('') + `</div>`;
+          <em class="pasay" data-pa="say" data-w="${esc(x.w)}" title="听一下 ${esc(x.w)}">${SPK_ICON}<b>听一下</b></em>
+        </div>`;
+    const paGroup = (title, list, emptyTxt, note) => {
+      const arr = (Array.isArray(list) ? list : []).filter(x => x && x.w);
+      const set = {};
+      arr.forEach(x => { set[x.src || 'zt'] = 1; });
+      const ks = Object.keys(set);
+      const srcName = ks.length === 1 ? ((((window.HOMO_DATA || {}).srcName || {})[ks[0]]) || '') : '真题 / 课本混合';
+      return `<div class="pasec"><span class="palab">${esc(title)}` +
+        (arr.length && srcName ? `<i class="pbsrc">${esc(srcName)}</i>` : '') + `</span>` +
+        (arr.length ? arr.map(paRow).join('') : `<p class="paempty">${esc(note || emptyTxt)}</p>`) + `</div>`;
+    };
+    if(hdOk){
+      h += paGroup('同音词', HDK.homo, '这个词表里没有和它读音完全一样的词', HDK.hn || HDK.note);
+      h += paGroup(`读音不同，但都有 ${k}`, HDK.diff, '词表里暂时没有别的词带这个音', HDK.note);
+    } else if(cmp.length || same.length){
+      if(cmp.length){
+        h += `<div class="pasec"><span class="palab">容易听错 · ${pairLab(cmp.length)}</span>` + cmp.map(paRow).join('') + `</div>`;
+      }
+      if(same.length){
+        h += `<div class="pasec"><span class="palab">同一个音 · 同类词</span>` + same.map(paRow).join('') + `</div>`;
+      }
     }
-    if(same.length){
-      h += `<div class="pasec"><span class="palab">同一个音 · 同类词</span>` + same.map(x => `
-        <div class="pawrow" data-pa="say" data-w="${esc(x.w)}">
-          <span class="pw">${esc(x.w)}</span>
-          <span class="pi">${this.hipa(x.ipa, k)}</span>
-          <span class="pc2">${esc(x.cn || '')}</span>
-          <span class="spk">▸</span>
-        </div>`).join('') + `</div>`;
-    }
-    if(!cmp.length && !same.length){
+    if(!hdOk && !cmp.length && !same.length){
       h += `<p class="paempty">${this.STRESS.includes(k) ? '它只标重音落在哪一节，本身不发音，所以没有对比词。' : '这个音暂时没配对比词，先看下面的发音技巧和拼读规律。'}</p>`;
     }
     /* 发音技巧 / 拼读规律：标题旁边留一个「改」，就地换成输入框（手改功能从气泡搬到这里） */
@@ -2957,6 +3699,7 @@ const PALL = {
     if(a === 'close'){ this.close(); return; }
     if(a === 'pick'){ this.pick(el.dataset.s || ''); return; }
     if(a === 'say'){ this.say(el.dataset.w || ''); return; }
+    if(a === 'open'){ pbOpen(el.dataset.w || '', null, el.dataset.cn || '', el.dataset.ipa || ''); return; }
     if(a === 'editk'){
       this.edit = { k: this.sel, kind: el.dataset.k || 'tip' };
       this.render();
@@ -3172,31 +3915,46 @@ function bubRerender(){
 }
 
 function bubAct(act, el){
+  /* 基础词表只读卡：卡面本身不改（不存提示、不还原手改）。
+     「收进词库」必须放行——收词只往词库收藏夹里记一条 custom 标记，既不改写基础词表数据，
+     也不进要背的 32 词表；原来这里把 keep 一起拦掉，默认全量 1043 这条主路径上
+     点「＋收词」永远收不进词，看起来就是「点了没反应／跳走了」。 */
+  if(cur && cur.bSrc && (act === 'save' || act === 'reset')){
+    vmToast('基础词表只读：不改词库，也不存提示');
+    return;
+  }
   const h = document.getElementById('pBub');
   if(!h) return;
   if(act === 'close'){ closeBub(); return; }
-  if(act === 'sayw'){
-    const word = el.dataset.w || '';
+  if(act === 'say' || act === 'sayw'){
+    const word = String(el.dataset.w || '').trim();
     if(word){
       PV.play(word);
-      const row = el.closest('.pbrow');
-      if(row){
-        h.querySelectorAll('.pbrow.on').forEach(x => x.classList.remove('on'));
-        row.classList.add('on');
-      }
+      /* 点这一行的音标也算点这一行：整行亮一下，看得出点中了谁 */
+      h.querySelectorAll('.pbwr.on, .pbmr.on').forEach(x => x.classList.remove('on'));
+      const row = el.closest('.pbwr') || el.closest('.pbmr');
+      if(row) row.classList.add('on');
     }
     bubArm();
     return;
   }
-  if(act === 'say'){
-    const word = el.dataset.w || '';
-    if(word){
-      PV.play(word);
-      h.querySelectorAll('.pbrow.on').forEach(x => x.classList.remove('on'));
-      const row = el.closest('.pbrow');
-      (row || el).classList.add('on');
-    }
+  /* 音素自己的「听一下」：拿它最典型的例词发一遍，比机器念一个音标符号靠谱 */
+  if(act === 'sym'){
+    const sym = String(el.dataset.sym || bub.sym || '').trim();
+    const d = P2[sym] || {};
+    const c0 = (Array.isArray(d.cmp) ? d.cmp : [])[0];
+    const s0 = (Array.isArray(d.same) ? d.same : [])[0];
+    const ex = (c0 && c0.w) ? String(c0.w)
+             : ((typeof s0 === 'string') ? s0 : String((s0 && s0.w) || ''));
+    PV.play(ex || (cur && cur.w) || '');
+    el.classList.add('on');
+    setTimeout(() => el.classList.remove('on'), 420);
     bubArm();
+    return;
+  }
+  /* 点这一行的词＝进正式词卡；卡上留一枚细返回，原路退回这个气泡 */
+  if(act === 'open'){
+    pbOpen(el.dataset.w || '', null, el.dataset.cn || '', el.dataset.ipa || '');
     return;
   }
   /* 对比词 / 同类词直接收进词库：有中文和音标就一并带上，没有就留空待补 */
@@ -3264,12 +4022,15 @@ document.addEventListener('click', e => {
   const h = document.getElementById('pBub');
   if(!h || !h.classList.contains('on')) return;
   if(e.target.closest('.pc')) return;      // 换点另一个音素由音标那条分支接手
+  /* 气泡里那两处就地编辑（第一层人话结论、第二层中文）：点进去是改字，不是要收气泡。
+     少了这一行，一点编辑框气泡就关，光标也跟着丢，等于没法改 */
+  if(e.target.closest('[contenteditable]')) return;
   closeBub();
 });
 
 /* 点进编辑框就别让 8 秒到了强收：聚焦停表，离开重新计时 */
 document.addEventListener('focusin', e => {
-  if(e.target && e.target.id === 'pbEdit') bubDisarm();
+  if(e.target && (e.target.id === 'pbEdit' || e.target.isContentEditable)) bubDisarm();
 });
 document.addEventListener('focusout', e => {
   if(e.target && e.target.id === 'pbEdit' && bub.word) bubArm();
@@ -3279,6 +4040,8 @@ window.addEventListener('scroll', e => {
   const h = document.getElementById('pBub');
   if(!h || !h.classList.contains('on')) return;
   if(e.target && e.target.closest && e.target.closest('#pBub')) return;
+  /* 刚才是我们自己把音素格滚进视野：跟着重新落位，不算用户滚走 */
+  if(new Date().getTime() < bubScrollGuard){ bubPlace(); return; }
   closeBub();
 }, true);
 window.addEventListener('resize', () => {
@@ -3299,7 +4062,58 @@ window.VM_PHON2 = {
   state: () => ({ sym:bub.sym, idx:bub.idx, open2:bub.open2, word: bub.word && bub.word.w })
 };
 
-const IPA_KEYS = Object.keys(PHON).sort((a,b) => b.length - a.length);
+/* ============================================================
+ * 音素「切分字典」和「说明表」是两回事，这里彻底分开：
+ *   PHON（data/phon.js 那 48 条）只管「这个音怎么发」的人话解释
+ *   切分字典 = PHON 全部 key
+ *            ∪ 基础词表 BASE_PHON 里实际出现的符号（ɛ ɚ ɝ ɔ ɑ u o ʌ …全在内）
+ *            ∪ 重音符 ˈ ˌ ∪ 长音符 ː ∪ 音节点 ·
+ *   匹配按长度降序，双字符（tʃ dʒ eɪ aɪ aʊ oʊ ɔɪ …）永远先于单字符，
+ *   保证 tʃ 不会被拆成 t + ʃ。
+ * 说明表里没有的音素照样切得出来、照样可点，点开走兜底文案。
+ * ============================================================ */
+const IPA_SYM = [
+  /* 双字符：塞擦音 + 双元音 */
+  'tʃ','dʒ','eɪ','aɪ','ɔɪ','aʊ','oʊ','əʊ','ɪə','eə','ʊə',
+  /* 带长音符的元音 */
+  'iː','ɑː','ɔː','ɜː','uː',
+  /* 单字符元音（含美式的 ɛ ɚ ɝ） */
+  'i','ɪ','e','ɛ','æ','a','ɑ','ɒ','ɔ','o','ʊ','u','ʌ','ə','ɚ','ɝ','ɜ','ɐ',
+  /* 单字符辅音（g 与 ɡ 只是字形不同，两个都收） */
+  'p','b','t','d','k','g','ɡ','f','v','θ','ð','s','z','ʃ','ʒ','h','m','n','ŋ','l','r','j','w',
+  /* 记号 */
+  'ˈ','ˌ','ː','·'
+];
+/* 间隔符：不进音素格，也不算「认不出的符号」 */
+const IPA_GAP = new Set([' ', '\u00a0', '·', '/', '|', '(', ')', '（', '）', '-', '_']);
+/* 并列词之间的省略号：留在音素格里当间隔标记，不可点 */
+const IPA_DOTS = '…';
+/* 再从基础词音标表里把「实际出现过的符号」全捞一遍：换词表也不会漏符号 */
+function ipaBaseSyms(){
+  const out = [];
+  try{
+    const bp = window.BASE_PHON || {};
+    Object.keys(bp).forEach(k => {
+      const s = String(bp[k] || '');
+      for(let n = 0; n < s.length; n++){
+        const ch = s[n];
+        if(ch && !IPA_GAP.has(ch) && ch !== IPA_DOTS) out.push(ch);
+      }
+    });
+  }catch(e){}
+  return out;
+}
+const IPA_KEYS = Array.from(new Set([].concat(Object.keys(PHON), IPA_SYM, ipaBaseSyms())))
+  .filter(Boolean)
+  .sort((a,b) => (b.length - a.length) || (a < b ? -1 : 1));
+/* 元音单列一张表：重音落在第几节靠它判，不能借说明表的 t 字段 */
+const IPA_VOWEL = new Set([
+  'iː','i','ɪ','e','ɛ','æ','a','ɑ','ɒ','ɔ','o','ʊ','u','ʌ','ə','ɚ','ɝ','ɜ','ɐ',
+  'eɪ','aɪ','ɔɪ','aʊ','oʊ','əʊ','ɪə','eə','ʊə'
+]);
+/* 真认不出的符号记一笔，给自检和验收脚本看 */
+const IPA_UNKNOWN = Object.create(null);
+window.VM_IPA = { keys: IPA_KEYS, vowel: Array.from(IPA_VOWEL), unknown: IPA_UNKNOWN };
 
 /* 把音标切成一个个可点的音素，顺便算出每个音在第几个音节、重不重读 */
 function analyzeIPA(ipa){
@@ -3307,19 +4121,23 @@ function analyzeIPA(ipa){
   const syms = [];
   let i = 0;
   while(i < raw.length){
+    const c = raw[i];
+    if(IPA_GAP.has(c)){ i += 1; continue; }                 // 空格 / 音节点 / 斜杠：不进格子
+    if(c === IPA_DOTS){ syms.push(IPA_DOTS); i += 1; continue; }
     let hit = null;
     for(let n = 0; n < IPA_KEYS.length; n++){
       if(raw.startsWith(IPA_KEYS[n], i)){ hit = IPA_KEYS[n]; break; }
     }
     if(hit){ syms.push(hit); i += hit.length; }
-    else { i += 1; }   // 不认识的符号直接跳过，不让整张卡崩掉
+    else { IPA_UNKNOWN[c] = (IPA_UNKNOWN[c] || 0) + 1; i += 1; }   // 真认不出的才跳过，不让整张卡崩掉
   }
   let syl = 0, stressNext = false, mainSyl = 0;
   const items = [];
   syms.forEach(s => {
     if(s === 'ˈ'){ stressNext = true; items.push({ s:s, kind:'s', syl:syl+1 }); return; }
     if(s === 'ˌ'){ items.push({ s:s, kind:'s2', syl:syl+1 }); return; }
-    const isV = PHON[s] && PHON[s].t === 'v';
+    if(s === IPA_DOTS){ items.push({ s:s, kind:'sep', syl:Math.max(1, syl) }); return; }
+    const isV = IPA_VOWEL.has(s);
     if(isV){ syl += 1; if(stressNext){ mainSyl = syl; stressNext = false; } }
     items.push({ s:s, kind: isV ? 'v' : 'c', syl: Math.max(1, syl), stressed:false });
   });
@@ -3335,6 +4153,8 @@ function phonHTML(w){
     return '<span class="pc empty" data-p="-1">还没有音标，点这里手写补上</span>';
   }
   return a.items.map((it, idx) => {
+    /* 并列词之间的省略号：只当间隔标记，不可点 */
+    if(it.kind === 'sep') return `<span class="pcd" data-sep="1">${esc(it.s)}</span>`;
     const extra = it.kind === 's' ? ' st' : '';
     return `<span class="pc${extra}" data-p="${idx}">${esc(it.s)}</span>`;
   }).join('');
@@ -3344,7 +4164,7 @@ function phonHTML(w){
 function phonInfoHTML(w, idx){
   const a = analyzeIPA(w.ipa);
   const it = a.items[idx];
-  if(!it) return '';
+  if(!it || it.kind === 'sep') return '';
   const base = PHON[it.s] ? PHON[it.s].d : '这个词里出现的符号，还没收录说明，可以自己补。';
   const where = phonWhere(w, idx);
   const mine = Object.prototype.hasOwnProperty.call(MINE_PHON, it.s);
@@ -3416,6 +4236,8 @@ const MITEMS = (MDATA.items || []).map(it => ({
   key : String(it.key || '').toLowerCase(),
   kind: it.kind === 'self' ? 'self' : 'source',
   type: it.type || '',
+  /* 主/次分层：tier='more' 的条目只进「更多构件」备查，不占主位置（2026-12-02 减负口径） */
+  tier: (it.tier === 'more') ? 'more' : 'core',
   gloss: it.gloss || '',
   scope: it.scope || '',
   forms: (Array.isArray(it.forms) && it.forms.length ? it.forms : [it.key])
@@ -3488,6 +4310,10 @@ const saveM = () => ls.set(KEY.m, mbook);
 
 /* 看过就记账：构件次数 +1、词次数 +1、最近日期 = 今天（本机时区） */
 function morphRecord(word, hits){
+  /* 基础词表只读卡不记构件账：看一眼不算「真拆过」 */
+  if(cur && cur.bSrc) return;
+  /* 从只读卡退回原卡时的重绘也不算新的一次「翻到」 */
+  if(window.__roMute) return;
   if(!hits || !hits.length) return;
   const id = String(word || '').toLowerCase();
   if(!id) return;
@@ -3613,15 +4439,21 @@ function mineOthers(key, id){
   });
 }
 
-/* 卡片上那一行提示：最多 3 条构件，多的收尾一句，不堆按钮 */
+/* 卡片上那一行提示：主位置最多 3 条构件，多的收进「更多构件」，不堆按钮
+   分层口径（2026-12-02）：tier='core' 的才是主位置常考条目；
+   tier='more' 的（古写法、词源细节、单字母物象等）一律收进折叠区，只备查。 */
 const MPH_MAX = 3;
-/* 先按权重挑出要露的几条（背得多、错得多的先露），露出来之后仍按词里从左到右排，便于顺着读 */
 function morphPick(hits){
-  const scored = hits.map((h, i) => ({ h:h, i:i, w:morphWeight(h.it.key) }));
-  scored.sort((a, b) => (b.w - a.w) || (a.i - b.i));
-  const top = scored.slice(0, MPH_MAX);
+  const scored = hits.map((h, i) => ({ h:h, i:i, w:morphWeight(h.it.key), tier:(h.it.tier || 'core') }));
+  /* 自造家族不单独出行，位置让给同族词，所以两层都先剔掉 */
+  const core = scored.filter(x => x.tier !== 'more' && x.h.it.kind !== 'self');
+  const low  = scored.filter(x => x.tier === 'more' && x.h.it.kind !== 'self');
+  core.sort((a, b) => (b.w - a.w) || (a.i - b.i));
+  const top = core.slice(0, MPH_MAX);
+  const spill = core.slice(MPH_MAX);        // 主位置放不下的核心构件，也并入折叠区
   top.sort((a, b) => a.i - b.i);
-  return { top: top.map(x => x.h), extra: hits.length - top.length };
+  const rest = spill.concat(low).sort((a, b) => a.i - b.i);
+  return { top: top.map(x => x.h), more: rest.map(x => x.h), extra: rest.length };
 }
 
 /* 词库索引：构件 key → 词库里用到它的词（按词库顺序）。全部现算，不写死任何构件 */
@@ -3679,10 +4511,12 @@ function famHTML(w){
   const items = arr.map(famParse).filter(Boolean);
   if(!items.length) return '';
   const parts = items.map(it => {
-    const hit = BY_W[String(it.w || '').toLowerCase()];
+    const k = String(it.w || '').toLowerCase();
+    const hit = BY_W[k];
+    /* 在词库里 → 直接跳词卡；不在词库（station 这类）→ 进它所属的构件页，别再点了没反应 */
     const name = hit
       ? `<b class="jm" data-mph="${esc(hit.w.toLowerCase())}" title="点一下去看 ${esc(hit.w)}">${esc(it.w)}</b>`
-      : `<b>${esc(it.w)}</b>`;
+      : `<b class="jm out" data-mfamw="${esc(k)}" title="点一下看 ${esc(it.w)} 属于哪个构件">${esc(it.w)}</b>`;
     return `<span class="fi">${name}${it.d ? ' ' + esc(it.d) : ''}</span>`;
   });
   return `<span class="mrow famrow"><span class="mtag t">同族</span>${parts.join('')}</span>`;
@@ -3911,7 +4745,7 @@ function morphBookHTML(w){
   const rows = [];
   let famDone = false;
   const pushFam = () => { if(fam && !famDone){ rows.push(fam); famDone = true; } };
-  const pick = hits.length ? morphPick(hits) : { top:[], extra:0 };
+  const pick = hits.length ? morphPick(hits) : { top:[], more:[], extra:0 };
   pick.top.forEach(h => {
     const it = h.it;
     if(it.kind === 'self'){
@@ -3921,19 +4755,16 @@ function morphBookHTML(w){
     }
     const others = morphOthers(it.key, id);
     const shown = others.slice(0, 5);
-    /* 可点条件：词库里另有别的词也用到这个构件；落点＝最近背过的那个，没有就取词库顺序第一个 */
-    const jump = shown.length ? shown[0] : '';
-    const tok = jump
-      ? `<b class="jm" data-mph="${esc(jump)}" title="点一下去看 ${esc(jump)}">${esc(h.f)}</b>`
-      : `<b>${esc(h.f)}</b>`;
+    /* 构件行上那颗词形始终可点：点它进「构件页」，把这一族词摊开看（station、stadium 都在里面） */
+    const tok = `<b class="jm" data-mkey="${esc(it.key)}" data-mfrom="${esc(id)}" data-mform="${esc(h.f)}" title="点一下看这个构件带出的全部词">${esc(h.f)}</b>`;
     let tail;
     if(others.length){
       const links = shown.map(k => `<a class="mw" data-mph="${esc(k)}">${esc(k)}</a>`).join(' / ');
       tail = `，这个词库里另有 ${others.length} 个词用到它：${links}${others.length > shown.length ? `…（共 ${others.length} 个）` : ''}`;
     } else {
-      tail = '，目前只在这一个词里见过';
+      tail = '';      /* 只在这一个词里出现：不必提示，少一句噪音 */
     }
-    const g = it.gloss ? `在词源里是「${esc(it.gloss)}」` : '';
+    const g = it.gloss ? `就是「${esc(it.gloss)}」` : '';
     const live = mrowEdit(id, it.key);      // 这一行你改过没有
     if(live){
       const tipO = `你改过，原为：${esc(live.old || it.gloss || '（没写释义）')}`;
@@ -3945,8 +4776,21 @@ function morphBookHTML(w){
     }
     rows.push(`<span class="mrow" data-mrow="${esc(it.key)}" data-word="${esc(id)}" data-old="${esc(it.gloss || '')}" data-text="${esc(h.f)}" title="点这一行，就地写你自己看得懂的说法（只存本机，随时能复原）"><span class="mtag s">${esc(morphTypeLabel(it))}</span>这个 ${tok}${mtgHTML(h.f, id)} ${g}${tail}</span>`);
   });
-  const extra = pick.extra;
-  if(extra > 0) rows.push(`<span class="mrow mmore">…另有 ${extra} 个构件也记上了</span>`);
+  /* 被降级的构件收进「更多构件」折叠区：默认收起，只备查，不占注意力 */
+  const moreList = pick.more || [];
+  if(moreList.length){
+    const inner = moreList.map(h => {
+      const it = h.it;
+      const live = mrowEdit(id, it.key);
+      const g = it.gloss ? `就是「${esc(it.gloss)}」` : '';
+      const body = live
+        ? `<span class="mtag mine">我</span>这个 <b>${esc(h.f)}</b> 你写的是「${esc(live.val || '（空）')}」`
+          + `<button class="mrowback" data-restore="${esc(it.key)}" data-word="${esc(id)}" title="点一下恢复原写法">复原</button>`
+        : `<span class="mtag s">${esc(morphTypeLabel(it))}</span>这个 <b>${esc(h.f)}</b> ${g}`;
+      return `<span class="mrow mrow-low${live ? ' mrow-mine' : ''}" data-mrow="${esc(it.key)}" data-word="${esc(id)}" data-old="${esc(it.gloss || '')}" data-text="${esc(h.f)}" title="点这一行，就地写你自己看得懂的说法（只存本机，随时能复原）">${body}</span>`;
+    }).join('');
+    rows.push(`<details class="mmorebox"><summary class="mmore">更多构件（${moreList.length}）· 备查，不用背</summary>${inner}</details>`);
+  }
 
   /* 我改：你在编辑面板里用 w 划的片段，单独一段，样式和措辞都不跟词源栏混 */
   mseg.forEach(s => {
@@ -3973,6 +4817,151 @@ function morphBookHTML(w){
   pushFam();   // 没有自造件时，同族词落在末尾，不额外占块
   rows.push(`<span class="mrowaddwrap"><button class="mrowadd" data-mrowadd="1" title="没有词源构件的词，也能按你自己进度定一个词根">＋自己加一条</button></span>`);
   return `<div class="mph">${rows.join('')}</div>`;
+}
+
+/* ---------- 构件页：把一个构件带出的词摊开成一页 ----------
+   三个入口：构件行上那颗词形、同族词里不在词库的词（station 这类）、页内「下一个」。
+   「下一个」在同一個词的构件清单里循环，不跳出这个词。 */
+const MPHVIEW = { key:'', form:'', from:'', word:'', list:[], idx:0 };
+
+/* 这个词命中哪些构件（主位在前、备查在后），只取有实体构件的 */
+function mphKeysOf(word){
+  const id = String(word || '').toLowerCase();
+  const hits = morphHits(id);
+  if(!hits.length) return [];
+  const pick = morphPick(hits);
+  const out = [];
+  (pick.top || []).forEach(h => { if(h.it && h.it.kind !== 'self') out.push(h.it.key); });
+  (pick.more || []).forEach(h => { if(h.it && h.it.kind !== 'self') out.push(h.it.key); });
+  return out;
+}
+function mphItemOf(key){
+  for(let i = 0; i < MITEMS.length; i++){ if(MITEMS[i].key === key) return MITEMS[i]; }
+  return null;
+}
+/* 词库外的词（station）要显示读音：先看词库，再去基础词表借一次，都没有就留空 */
+function mphIpaOf(k){
+  const w = BY_W[k];
+  if(w && w.ipa) return w.ipa;
+  try{
+    const b = (typeof bInfo === 'function') ? bInfo(k) : null;
+    if(b && b.ipa) return b.ipa;
+  }catch(e){}
+  return '';
+}
+function mphRender(){
+  const listEl = document.getElementById('mphList');
+  const titleEl = document.getElementById('mphTitle');
+  const glossEl = document.getElementById('mphGloss');
+  if(!listEl) return;
+  const it = mphItemOf(MPHVIEW.key);
+  if(!it){
+    if(titleEl) titleEl.textContent = '构件';
+    if(glossEl) glossEl.textContent = '';
+    listEl.innerHTML = '<div class="mphnone">这个词没查到能对应的构件。</div>';
+    return;
+  }
+  /* 标题优先用这次真正命中的那串字母（stadium 里点的是 sta，就写 sta），
+     不要退回到 forms 里最长的那一串（stit），否则跟卡片上看到的对不上 */
+  let f0 = MPHVIEW.form || (it.forms && it.forms[0]) || MPHVIEW.key;
+  const fromTxt = MPHVIEW.word ? ('　从 ' + MPHVIEW.word + ' 点进来') : '';
+  if(titleEl) titleEl.textContent = f0 + ' · ' + morphTypeLabel(it) + fromTxt;
+  if(glossEl) glossEl.textContent = it.gloss ? ('就是「' + it.gloss + '」') : '这个词里的这一段';
+  const rows = [];
+  const wl = String(MPHVIEW.word || '').toLowerCase();
+  const inLib = (morphLexicon()[MPHVIEW.key] || []).filter(k => BY_W[k]);
+  /* 点进来的词若不在要背的词表里：也列一条，说清楚它只是同族、没有词卡 */
+  if(wl && inLib.indexOf(wl) < 0 && morphHits(wl).some(h => h.it && h.it.key === MPHVIEW.key)){
+    const ipa = mphIpaOf(wl);
+    rows.push(`<div class="mphitem out"><b class="mh">${esc(wl)}</b>`
+      + (ipa ? `<span class="mp">/${esc(ipa)}/</span>` : '')
+      + `<span class="mc">同族词，不在要背的 ${WORDS.length} 词里</span></div>`);
+  }
+  const curId = cur ? String(cur.w || '').toLowerCase() : '';
+  const fam = [];
+  if(wl) fam.push(wl);
+  inLib.forEach(k => { if(fam.indexOf(k) < 0) fam.push(k); });
+  MPHVIEW.fam = fam;
+  MPHVIEW.famIdx = Math.max(0, fam.indexOf(wl));
+  inLib.forEach(k => {
+    const w = merged(BY_W[k]) || BY_W[k] || {};
+    rows.push(`<button class="mphitem${(k === curId || k === wl) ? ' cur' : ''}" data-mphgo="${esc(k)}" title="点一下去看 ${esc(w.w || k)} 的词卡">`
+      + `<b class="mh">${esc(w.w || k)}</b>`
+      + (w.ipa ? `<span class="mp">/${esc(w.ipa)}/</span>` : '')
+      + `<span class="mc">${esc(w.cn || '')}</span>`
+      + `<span class="mj">去看 →</span></button>`);
+  });
+  if(!rows.length) rows.push('<div class="mphnone">要背的这批词里，暂时只有它自己用到这一段。</div>');
+  listEl.innerHTML = rows.join('');
+  const nextBtn = document.getElementById('mphNext');
+  if(nextBtn){
+    /* 「下一个」一直在：有多个构件就翻构件，只有一个构件就在这一族词里往后翻，
+       总之按钮永远点得动。按钮忽然消失或永远灰着，都会被当成坏了。 */
+    const multi = MPHVIEW.list.length > 1;
+    const famN = (MPHVIEW.fam || []).length;
+    nextBtn.style.display = '';
+    nextBtn.disabled = !multi && famN < 2;
+    nextBtn.title = multi ? ('看下一个构件（共 ' + MPHVIEW.list.length + ' 个）')
+                   : (famN > 1 ? ('看这一族的下一个词（共 ' + famN + ' 个）') : '这一段只有这一个词');
+    nextBtn.textContent = multi ? '下一个 →' : (famN > 1 ? '下一个词 →' : '下一个 →');
+    nextBtn.classList.toggle('dim', nextBtn.disabled);
+  }
+}
+function mphOpen(key, fromWord, word, form){
+  MPHVIEW.key = String(key || '');
+  MPHVIEW.from = String(fromWord || word || '').toLowerCase();
+  MPHVIEW.word = String(word || fromWord || '').toLowerCase();
+  const keys = mphKeysOf(MPHVIEW.from);
+  MPHVIEW.list = keys.length ? keys : (MPHVIEW.key ? [MPHVIEW.key] : []);
+  const at = MPHVIEW.list.indexOf(MPHVIEW.key);
+  MPHVIEW.idx = at < 0 ? 0 : at;
+  /* 这次是哪一串字母命中的：卡片上点的是 sta，标题就写 sta */
+  let fm = String(form || '');
+  if(!fm){
+    try{
+      const h = morphHits(MPHVIEW.from).filter(x => x.it && x.it.key === MPHVIEW.key)[0];
+      if(h) fm = h.f;
+    }catch(e){}
+  }
+  MPHVIEW.form = fm;
+  mphRender();
+  document.getElementById('shMph').classList.add('open');
+}
+/* 同族词里点到一个不在词库的词：先找它自己的构件，找到就开页，找不到就说清楚 */
+function mphOpenForWord(word){
+  const k = String(word || '').toLowerCase();
+  if(!k) return;
+  const keys = mphKeysOf(k);
+  if(!keys.length){ vmToast(k + ' 这一段没查到对应的构件'); return; }
+  mphOpen(keys[0], cur ? cur.w : '', k);
+}
+function mphShut(){ document.getElementById('shMph').classList.remove('open'); }
+function mphNext(){
+  /* ① 这个词有多个构件：翻构件；② 只有一个构件：在这一族词里往后翻一个，
+     翻到的词若也带这个构件就留在这个构件里，不然用它自己的主构件开页 */
+  if(MPHVIEW.list.length > 1){
+    MPHVIEW.idx = (MPHVIEW.idx + 1) % MPHVIEW.list.length;
+    MPHVIEW.key = MPHVIEW.list[MPHVIEW.idx];
+    mphRender();
+    const listEl = document.getElementById('mphList');
+    if(listEl) listEl.scrollTop = 0;
+    return;
+  }
+  const fam = MPHVIEW.fam || [];
+  if(fam.length < 2) return;
+  const nx = fam[(MPHVIEW.famIdx + 1) % fam.length];
+  if(!nx) return;
+  const keys = mphKeysOf(nx);
+  const keep = keys.indexOf(MPHVIEW.key) >= 0 ? MPHVIEW.key : (keys[0] || MPHVIEW.key);
+  mphOpen(keep, MPHVIEW.from, nx);
+}
+/* 返回＝回到点进来之前那个词，面板一并收起 */
+function mphBack(){
+  const f = MPHVIEW.from || MPHVIEW.word;
+  mphShut();
+  const w = BY_W[f];
+  if(w){ go(w); return; }
+  vmToast('已经回到刚才那个词');
 }
 
 /* 导入走合并：次数取大、日期取新、词表取并集 —— 手滑导回旧文件也不会丢账
@@ -4078,7 +5067,7 @@ function bookStatsHTML(){
     /* 「我」那一栏再往下，把在结构块里手改过的构件一条条列出来，能单条退回原值 */
     if(c.col === 'mine') body += mineEditsHTML();
     const n = list.length;   // 细目是这一栏的展开，不再另加，免得同一条数两遍
-    return `<div class="bkcol">
+    return `<div class="bkcol" data-col="${c.col}">
       <div class="bkh">${c.title}<span>${n} 条 · ${c.tip}</span></div>
       ${body}
     </div>`;
@@ -4295,6 +5284,28 @@ function mineEditsHTML(){
   return `<div class="bkeditwrap"><div class="bkedith">在结构块里手改过的 ${list.length} 条<span>改的是释义与根 / 记 / 我，词库文件没动过</span></div>${rows}</div>`;
 }
 
+/* 例句拆两半：英文那半进逐词胶囊，末尾括号里的汉语那半单独成一块，可改。
+   默认值就取括号里原来那句，清空后点别处照它还原，不会有空括号。 */
+function egSplitOf(txt){
+  const t = String(txt || '');
+  const m = t.match(/^([\s\S]*?)[（(]\s*([^（）()]*?)\s*[）)]\s*$/);
+  if(!m || !m[2]) return { en: t, zh: '' };
+  return { en: m[1].replace(/\s+$/, ''), zh: m[2] };
+}
+function egLineHTML(w){
+  const sp = egSplitOf(w.eg);
+  const key = String(w.w || '').toLowerCase();
+  let zhHTML = '';
+  if(sp.zh){
+    EDEF[key] = sp.zh;                    /* 登记这句的默认值，清空时照它还原 */
+    const g = eGet('zh', key, sp.zh);
+    zhHTML = `<span class="egzh">（<span class="egzt edt${g.ovr ? ' ovr' : ''}" contenteditable="true" spellcheck="false"` +
+      ` data-e="zh" data-k="${esc(key)}" title="点这里改这句的汉语意思；清空后点别处＝还原">${esc(g.t)}</span>）</span>`;
+  }
+  return `<p class="egline egtop" data-a="s" title="点这行听这句"><span class="egicon">${SPK_ICON}</span>` +
+    `<span class="egt">${egPillHTML(sp.en)}</span>${zhHTML}</p>`;
+}
+
 function renderCard(){
   const host = document.getElementById('cardHost');
   if(!cur){
@@ -4302,58 +5313,96 @@ function renderCard(){
     return;
   }
   const w = merged(cur);
-  const ed = isEdited(cur) ? '<span class="edited">我改的</span>' : '';
+  const ro = !!cur.bSrc;                 // 基础词表只读卡：同一张卡，只是不记账
+  const ed = (!ro && isEdited(cur)) ? '<span class="edited">我改的</span>' : '';
   const hasIPA = analyzeIPA(w.ipa).items.length > 0;
+
+  /* 空字段整块不渲染：先看这一块到底有没有东西，没有就连标题一起不出，
+     不留空标题、不写「待补」、不留空框 */
+  const posTxt  = String(w.pos     || '').trim();
+  const cnTxt   = String(w.cn      || '').trim();
+  const readTxt = String(w.read    || '').trim();
+  const sylTxt  = String(w.syl     || '').trim();
+  /* 有音节就给带点的分音节，没有音节（结构式、短语）就直接给整条音标，
+     免得这词的音标在卡上一个字都不出现 */
+  const ipaLine = sylTxt || String(w.ipa || '').trim();
+  const litTxt  = String(w.literal || '').trim();
+  const memoTxt = String(w.memo    || '').trim();
+  const egTxt   = String(w.eg      || '').trim();
+  const structTxt = structHTML(w);
+  const morphTxt  = ro ? '' : morphBookHTML(w);   // 只读卡不进词源簿，也不记构件账
+  const rootTxt   = cwRootHTML(w);
+  const hasStruct = !!(structTxt || litTxt || morphTxt || rootTxt);
+
+  const blocks = [];
+
+  /* 读音：读数 / 分音节 / 音素格，有一个就出这一块 */
+  let phonPart = '';
+  if(hasIPA){
+    phonPart = `<div class="phons">${phonHTML(w)}</div>
+          <div class="phtip"><span>点一个音，看它在这词里怎么念</span></div>
+          <div class="phoninfo" id="phonInfo"></div>`;
+  } else if(!ro){
+    phonPart = `<div class="phons">${phonHTML(w)}</div>
+          <div class="phtip"><span>这个词的音标暂时拆不开；整张音素表在顶栏「复习」里</span></div>
+          <div class="phoninfo" id="phonInfo"></div>`;
+  }
+  if(readTxt || ipaLine || phonPart){
+    blocks.push(`<div class="block">
+          <div class="blabel">读音</div>`
+      + (readTxt ? `<div class="read-main">${esc(readTxt)}</div>` : '')
+      + (ipaLine ? `<div class="ipa-sub">${esc(ipaLine)}</div>` : '')
+      + phonPart
+      + `</div>`);
+  }
+
+  if(hasStruct){
+    blocks.push(`<div class="block">
+          <div class="blabel">结构<span class="blg"><span class="tag r" title="可查证的词源：拼法和意思能追到前缀、词根">根</span>词源<i>·</i><span class="tag m" title="助记切分：按字母组合硬拆的，没有词源依据">记</span>助记<i>·</i><span class="tag w" title="我自己在编辑面板里划的片段">我</span>划的</span></div>`
+      + (structTxt ? `<div class="struct">${structTxt}</div>` : '')
+      + (litTxt ? `<div class="literal" style="margin-top:9px">${esc(litTxt)}</div>` : '')
+      + morphTxt + rootTxt
+      + `</div>`);
+  }
+
+  if(memoTxt){
+    blocks.push(`<div class="block">
+          <div class="blabel">记法</div>
+          <div class="memo">${esc(memoTxt)}</div>
+        </div>`);
+  }
+
+  const blocksHTML = blocks.length ? `<div class="blocks">${blocks.join('')}</div>` : '';
+
   host.innerHTML = `
     <div class="card${DICT.on ? ' dicting' : ''}">
+      ${ro ? '<button class="cardback" data-bback="1" title="回基础词表（Esc 也行）">‹ 基础词表</button>'
+        : (PB.on ? '<button class="cardback" data-bback="2" title="回刚才那个音素面板（Esc 也行）">‹ 回音素面板</button>' : '')}
       <div class="word">
-        <h1 class="play" data-a="w" title="点一下听发音">${esc(w.w)}</h1>
-        <span class="pos">${esc(w.pos||'')}</span>
+        <h1 class="play" data-a="w" title="点一下听这个单词（P）"><span class="wspk">${SPK_ICON}</span>${esc(w.w)}</h1>
+        ${posTxt ? `<span class="pos">${esc(posTxt)}</span>` : ''}
         <button class="ratecap vcap${ASET.voice !== 'alt' ? ' on' : ''}" data-t="voice" title="音色：点一下换一档（男女轮换 / 全女声 / 全男声）">${VOICE_SHORT[ASET.voice]}</button>
         <button class="ratecap${ASET.rate !== 1 ? ' on' : ''}" data-t="rate" title="语速：点一下换一档（0.7 / 0.85 / 1.0 / 1.2）">${rateLabel(ASET.rate)}</button>
       </div>
-      <div class="cn">${esc(w.cn||'')}${ed}</div>
-      ${cwBarHTML(w)}
+      ${(cnTxt || ed) ? `<div class="cn">${esc(cnTxt)}${ed}</div>` : ''}
+      ${ro ? '' : cwBarHTML(w)}
 
-      ${libBarHTML()}
+      ${ro ? '' : libBarHTML()}
 
       ${audioBarHTML()}
 
-      ${w.eg ? `<p class="egline egtop" data-a="s" title="点这行听这句"><span class="egicon">${SPK_ICON}</span><span class="egt">${egPillHTML(w.eg)}</span></p>` : ''}
+      ${egTxt ? egLineHTML(w) : ''}
 
       <div id="dictSlot"></div>
 
-      <div class="blocks">
-        <div class="block">
-          <div class="blabel">读音</div>
-          <div class="read-main">${esc(w.read||'')}</div>
-          <div class="ipa-sub">${esc(w.syl||'')}</div>
-          <div class="phons">${phonHTML(w)}</div>
-          <div class="phtip">
-        <span>${hasIPA ? '点一个音，看它在这词里怎么念' : '这个词的音标暂时拆不开；整张音素表在顶栏「复习」里'}</span>
-      </div>
-          <div class="phoninfo" id="phonInfo"></div>
-        </div>
-
-        <div class="block">
-          <div class="blabel">结构<span class="blg"><span class="tag r" title="可查证的词源：拼法和意思能追到前缀、词根">根</span>词源<i>·</i><span class="tag m" title="助记切分：按字母物象硬拆的，没有词源依据">记</span>助记<i>·</i><span class="tag w" title="我自己在编辑面板里划的片段">我</span>划的</span></div>
-          <div class="struct">${structHTML(w)}</div>
-          <div class="literal" style="margin-top:9px">${esc(w.literal||'')}</div>
-          ${morphBookHTML(w)}${cwRootHTML(w)}
-        </div>
-
-        <div class="block">
-          <div class="blabel">记法</div>
-          <div class="memo">${esc(w.memo||'')}</div>
-        </div>
-      </div>
+      ${blocksHTML}
 
     </div>`;
 
-  /* 听写开着：词头换成下划线，别把答案摆脸上 */
+  /* 听写开着：词头换成下划线，别把答案摆脸上；喇叭留着，听写时还能再听一遍 */
   if(DICT.on){
     const h = host.querySelector('.word h1');
-    if(h) h.textContent = maskWord(w.w);
+    if(h) h.innerHTML = `<span class="wspk">${SPK_ICON}</span>${esc(maskWord(w.w))}`;
     mountDict();
   }
 }
@@ -4428,13 +5477,13 @@ function libRender(){
       : (SRC_KEYS[k]
           ? `<span class="lact done" data-lib="impok" data-w="${esc(w.w)}" title="词表里本来就有这个词">已在词表</span>`
           : `<button class="lact" data-lib="imp" data-w="${esc(w.w)}" title="加进要背的词表：侧栏里能看到，也跟着一起背">导入</button>`);
-    return `<div class="libitem" data-lib="go" data-w="${esc(w.w)}">
-      <span class="lw">${pillHTML(w.w, k)}</span>
+    return `<div class="libitem" data-w="${esc(w.w)}">
+      <span class="lw" data-lib="go" data-w="${esc(w.w)}" title="点词名翻到这个词">${pillHTML(w.w, k)}</span>
       <span class="lc">${cn ? esc(cn) : '待补中文义'}</span>
       <span class="lops">${tag}<button class="lact" data-lib="cpy" data-w="${esc(w.w)}" title="把这一个词复制走">复制</button><button class="ldel" data-lib="del" data-w="${esc(w.w)}" title="从词库移出">移出</button></span>
     </div>`;
   }).join('');
-  libTip('点词听发音 · 点空白翻到这个词');
+  libTip('点词名翻到这个词 · 点「移出」只从词库撤掉');
 }
 
 /* 面板顶部那一行轻提示：复制 / 导入完就地回一句话，不弹窗、不占新行 */
@@ -4564,7 +5613,9 @@ function libRemove(k){
   saveO();
   WORDS = WORDS.filter(x => x.w.toLowerCase() !== k);
   delete BY_W[k];
-  if(cur && cur.w.toLowerCase() === k) cur = null;
+  /* 基础词只读卡（bSrc）不跟着词库一起作废：词本身还在基础词表里，卡留在原地，
+     免得「移出一个收藏」把正在看的词换掉、看起来像跳到下一个词。 */
+  if(cur && cur.w.toLowerCase() === k && !cur.bSrc) cur = null;
   renderList();
   libRender();
   if(!cur){
@@ -4579,6 +5630,11 @@ function libRemove(k){
 function handleLibAct(act, el){
   if(act === 'open'){ libOpen(); return; }
   if(act === 'close'){ libShut(); return; }
+  /* 基础词表只读卡上不往「要背的词表」里塞词；但「移出词库」只是撤掉收藏标记，放行 */
+  if(cur && cur.bSrc && (act === 'imp' || act === 'impall')){
+    vmToast('基础词表只读：不动要背的词表');
+    return;
+  }
   if(act === 'go'){
     if(!el) return;
     const k = String(el.dataset.w || '').toLowerCase();
@@ -4650,8 +5706,387 @@ function markCur(){
   }
 }
 
+/* ================= 基础词表（中高考真题七类） =================
+   data/base.js 是数据层，一份数据分几层放：
+     BASE_META  版本 / 总数 / 音标口径（美式 us）
+     BASE_WORDS 7 类 → 66 组 → 1043 个词形，顺序就是词表的顺序
+     BASE_PHON  词形 → 美式音标
+     BASE_SYL   词形 → 分音节
+     BASE_CN / BASE_NOTE  中文核心义与拆解笔记（可以先空着，空了就不渲染）
+   data/base-demo.js 是七词样张（七类各一），先把这条路走通用。
+
+   【口径开关只有下面这一行】
+     B_SCOPE = 'all'  → 直接上 1043 全量（当前，默认）
+     B_SCOPE = 'demo' → 面板只上七词样张（面板底部一键可切）
+   两种口径共用同一套面板、同一张正式词卡、同一套返回逻辑：
+   换口径只换数据来源，渲染与交互的代码一行都不用动。
+
+   这一层是只读的：不写词库、不写 progress、不进复习队列、不碰账本。
+======================================================== */
+const BW = window.BASE_WORDS || [];
+const BM = window.BASE_META || {};
+const BP = window.BASE_PHON || {};
+const BSYL = window.BASE_SYL || {};
+const BCN = window.BASE_CN || {};
+const BNOTE = window.BASE_NOTE || {};
+const BD = window.BASE_DEMO || [];
+const BDMETA = window.BASE_DEMO_META || {};
+
+let B_SCOPE = 'all';      // ← 一行开关：'all' 1043 全量（默认） / 'demo' 七词样张
+
+/* 样张按「类 → 组 → 词」重码一遍，形状跟 BASE_WORDS 完全一样，
+   所以下面所有渲染都不用为两种口径写两套分支 */
+const BDMAP = {};
+BD.forEach(e => { if(e && e.w) BDMAP[String(e.w).toLowerCase()] = e; });
+let bViewCache = null, bViewKey = '';
+function bView(){
+  if(B_SCOPE === 'all') return BW;
+  if(bViewCache && bViewKey === B_SCOPE) return bViewCache;
+  const out = [];
+  BD.forEach(e => {
+    const cname = String(e.cat || '其余'), gname = String(e.grp || '未分组');
+    let c = null, g = null;
+    for(let i = 0; i < out.length; i++) if(out[i].n === cname) c = out[i];
+    if(!c){ c = { n: cname, gs: [] }; out.push(c); }
+    for(let j = 0; j < c.gs.length; j++) if(c.gs[j].g === gname) g = c.gs[j];
+    if(!g){ g = { g: gname, ws: [] }; c.gs.push(g); }
+    g.ws.push(String(e.w));
+  });
+  bViewCache = out; bViewKey = B_SCOPE;
+  return out;
+}
+
+let bCat = 0;      // 当前看第几类
+const bOpen = {};  // 组的展开状态："类下标|组下标" → true
+
+function bCatCount(c){
+  const gs = (c && c.gs) || [];
+  let n = 0;
+  for(let i = 0; i < gs.length; i++) n += (gs[i].ws || []).length;
+  return n;
+}
+function bCatTotal(){ const v = bView(); let n = 0; for(let i = 0; i < v.length; i++) n += bCatCount(v[i]); return n; }
+function bGroupTotal(){ const v = bView(); let n = 0; for(let i = 0; i < v.length; i++) n += ((v[i].gs || []).length); return n; }
+function bPhonOf(w){
+  const k = String(w == null ? '' : w);
+  const d = BDMAP[k.toLowerCase()];
+  if(d && d.ipa) return String(d.ipa);
+  const v = BP[k];
+  if(v != null) return String(v);
+  const v2 = BP[k.toLowerCase()];
+  return v2 == null ? '' : String(v2);
+}
+function bSylOf(w){
+  const k = String(w == null ? '' : w);
+  const d = BDMAP[k.toLowerCase()];
+  if(d && d.syl) return String(d.syl);
+  const a = Array.isArray(BSYL[k]) ? BSYL[k] : (Array.isArray(BSYL[k.toLowerCase()]) ? BSYL[k.toLowerCase()] : null);
+  return a ? a.join('·') : '';
+}
+
+/* 一个词在词表里的全部可见信息：面板与卡片都从这一处取，不两边各写一套 */
+function bInfo(w){
+  const key = String(w == null ? '' : w);
+  const d = BDMAP[key.toLowerCase()] || {};
+  return {
+    w: key,
+    ipa: bPhonOf(key),
+    syl: bSylOf(key),
+    cn: String(d.cn || BCN[key] || BCN[key.toLowerCase()] || '').trim(),
+    note: String(d.note || BNOTE[key] || BNOTE[key.toLowerCase()] || '').trim(),
+    pos: String(d.pos || '').trim(),
+    cat: String(d.cat || ''),
+    grp: String(d.grp || '')
+  };
+}
+
+/* 结构式条目（no matter + wh-词、（= …）这种）先摘干净再交给语音，
+   不然念出来是中英混着念。 */
+function bSayText(w){
+  let s = String(w == null ? '' : w);
+  s = s.replace(/[（(][^）)]*[）)]/g, ' ');
+  s = s.replace(/[…]+|\.{2,}|[+·\/|｜]/g, ' ');
+  s = s.replace(/[^\x20-\x7E]/g, ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/* 词表里有一类条目不是单词，而是把几个短语并列的说明（"合并项"组）：
+   它只说明归类口径，点进去也没有卡可看，所以只当组内一行灰字。
+   数据一条不删、计数照旧，只是不给它词条按钮。 */
+function bIsNote(w){
+  const s = String(w == null ? '' : w);
+  if(s.indexOf('（by means of') >= 0) return true;
+  if(s.indexOf('(by means of') >= 0) return true;
+  return false;
+}
+
+function bWordHTML(w, cat, grp){
+  const it = bInfo(w);
+  if(bIsNote(it.w)){
+    return '<div class="bwnote" title="说明条目：几个短语并列的归类口径，不是单个词，不单独进卡">'
+      + esc(it.w) + '</div>';
+  }
+  const hit = (RO.on && RO.word === it.w) ? ' hit' : '';
+  const c0 = String(cat || it.cat || ''), g0 = String(grp || it.grp || '');
+  return '<button class="bw' + hit + '" data-bw="' + esc(it.w) + '" data-bc="' + esc(c0) + '" data-bg="' + esc(g0)
+    + '" title="点一下进词卡：跟平时背的是同一张，能听能看，不记账">'
+    + '<span class="bww">' + esc(it.w) + '</span>'
+    + (it.ipa ? '<span class="bwp">' + esc(it.ipa) + '</span>' : '')
+    + (it.cn ? '<span class="bwn">' + esc(it.cn) + '</span>' : '')
+    + (it.note ? '<span class="bwx">' + esc(it.note) + '</span>' : '')
+    + '</button>';
+}
+
+function bCatsHTML(){
+  return bView().map((c, i) =>
+    '<button class="bcat' + (i === bCat ? ' on' : '') + '" data-bcat="' + i + '" title="看这一类">'
+    + esc(c.n) + '<span class="bn">' + bCatCount(c) + '</span></button>'
+  ).join('');
+}
+
+function bGrpsHTML(){
+  const c = bView()[bCat];
+  if(!c) return '';
+  return (c.gs || []).map((g, gi) => {
+    const key = bCat + '|' + gi;
+    const ws = g.ws || [];
+    return '<div class="bgrp' + (bOpen[key] ? ' open' : '') + '">'
+      + '<button class="bgh" data-bgt="' + key + '" title="展开 / 收起这一组">'
+      + '<span class="bgname">' + esc(g.g) + '</span>'
+      + '<span class="bgc">' + ws.length + '</span></button>'
+      + '<div class="bgw">' + ws.map(w => bWordHTML(w, c.n, g.g)).join('') + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+/* 面板底部这一行：现在上的是什么口径，一键换过去（只换数据） */
+function bScopeHTML(){
+  const n = bCatTotal();
+  const demo = (B_SCOPE !== 'all');
+  const nowText = demo
+    ? ('样张 ' + n + ' 词 · 七类各一')
+    : ('全量 ' + n + ' 词 · 七类 ' + bGroupTotal() + ' 组');
+  return '<span class="bsnow">' + esc(nowText) + '</span>'
+    + '<button class="bsw" data-bscope="' + (demo ? 'all' : 'demo') + '" title="只换数据来源，面板与词卡不动">'
+    + (demo ? '切到 1043 全量' : '切回 7 词样张') + '</button>';
+}
+function bPaintScope(){
+  const box = document.getElementById('bScope');
+  if(box) box.innerHTML = bScopeHTML();
+  const el = document.getElementById('brenN');
+  if(el) el.textContent = (B_SCOPE === 'all') ? ('七类 · ' + bCatTotal()) : ('七类样张 · ' + bCatTotal());
+}
+function bScopeGo(s){
+  B_SCOPE = (String(s) === 'all') ? 'all' : 'demo';
+  bCat = 0;
+  Object.keys(bOpen).forEach(k => { delete bOpen[k]; });
+  bPaint();
+  bPaintScope();
+}
+
+function bPaint(){
+  const catBox = document.getElementById('bCats');
+  const grpBox = document.getElementById('bGrps');
+  if(!catBox || !grpBox) return;
+  catBox.innerHTML = bCatsHTML();
+  grpBox.innerHTML = bGrpsHTML();
+  bPaintScope();
+}
+
+/* 换类：默认只摊开第一组，其余收起（一上来别把 200 个词全糊在脸上） */
+function bCatGo(i){
+  const v = bView();
+  const n = Number(i) || 0;
+  bCat = (n >= 0 && n < v.length) ? n : 0;
+  const k = bCat + '|0';
+  if(!Object.prototype.hasOwnProperty.call(bOpen, k)) bOpen[k] = true;
+  bPaint();
+  const box = document.querySelector('#shBase .panel');
+  if(box) box.scrollTop = 0;
+}
+
+function bGrpToggle(key){
+  bOpen[key] = !bOpen[key];
+  const box = document.getElementById('bGrps');
+  if(box) box.innerHTML = bGrpsHTML();
+}
+
+function bOpenPanel(){
+  const sheet = document.getElementById('shBase');
+  if(!sheet) return;
+  bPaint();
+  sheet.classList.add('open');
+  const box = sheet.querySelector('.panel');
+  if(box) box.scrollTop = 0;
+}
+function bShutPanel(){
+  const sheet = document.getElementById('shBase');
+  if(sheet) sheet.classList.remove('open');
+}
+
+/* ================= 点词进卡：还是那张正式卡 =================
+   走的是平常用的 cur + renderCard()，所以样式、发音条、音标、
+   音素气泡、语速音色全跟 32 词那张卡一模一样；
+   只是 cur 上多挂一个 bSrc 标记，让记账那几处认得出来这是只读的。
+   进卡前存一份现场（类 / 展开的组 / 滚动位置 / 点的哪个词），
+   返回时照着摆回去，并把原词浅浅高亮一下。
+======================================================== */
+const RO = { on: false, word: '', snap: null };
+
+function roGo(it, cat, grp){
+  const box = document.querySelector('#shBase .panel');
+  RO.snap = {
+    cat: bCat,
+    open: Object.assign({}, bOpen),
+    scroll: box ? box.scrollTop : 0,
+    word: it.w,
+    prevCur: cur,
+    scope: B_SCOPE
+  };
+  RO.on = true;
+  RO.word = it.w;
+  bShutPanel();
+  cur = {
+    w: it.w,
+    cn: it.cn,
+    pos: it.pos,
+    ipa: it.ipa,
+    syl: it.syl,
+    read: '', literal: '', memo: '', eg: '', fam: [], struct: [], etym: '',
+    bSrc: { cat: cat || it.cat || '', grp: grp || it.grp || '', scope: B_SCOPE }
+  };
+  if(DICT.on) dictExit();          // 只读卡上不进听写
+  closeBub();
+  renderCard();
+  markCur();
+  const stage = document.getElementById('stage');
+  if(stage) stage.scrollTop = 0;
+  window.VM_BASE.card = { w: cur.w, cat: cur.bSrc.cat, grp: cur.bSrc.grp, scope: B_SCOPE };
+}
+
+/* 点词：先照旧念一遍，再进卡 */
+function bClickWord(w, cat, grp){
+  if(bIsNote(w)) return;      // 说明条目只做灰字，不进卡
+  const it = bInfo(w);
+  const t = bSayText(it.w);
+  const ok = AU.speakWord(t);
+  /* 留一条口供给验收看：点的哪个词、清完是什么、念没念出声 */
+  window.VM_BASE.said = { w: it.w, text: t, ok: !!ok, at: new Date().getTime() };
+  roGo(it, cat, grp);
+}
+
+/* 返回：面板按原样摆回去，原词浅高亮，卡面退回进卡前那张 */
+function roBack(){
+  if(!RO.on) return false;
+  const s = RO.snap || {};
+  const word = RO.word;
+  RO.on = false; RO.word = '';
+  const v = bView();
+  bCat = (typeof s.cat === 'number' && s.cat >= 0 && s.cat < v.length) ? s.cat : 0;
+  Object.keys(bOpen).forEach(k => { delete bOpen[k]; });
+  Object.assign(bOpen, s.open || {});
+  bPaint();
+  bOpenPanel();
+  const box = document.querySelector('#shBase .panel');
+  if(box) box.scrollTop = s.scroll || 0;
+  /* 原词浅高亮：回来一眼看见刚才点到哪儿。
+     位置优先照原样摆回去，只有原词真的不在视口里，才把它拉进来 */
+  const ws = document.querySelectorAll('#shBase .bw');
+  for(let i = 0; i < ws.length; i++){
+    const b = ws[i];
+    if(b.dataset.bw === word){
+      b.classList.add('hit');
+      const pr = box ? box.getBoundingClientRect() : null;
+      const br = b.getBoundingClientRect();
+      if(pr && (br.top < pr.top || br.bottom > pr.bottom)){
+        try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch(err){}
+      }
+      break;
+    }
+  }
+  cur = s.prevCur || null;
+  window.__roMute = true;        // 退回原卡只是把画面摆回去，不再记一次构件账
+  renderCard();
+  window.__roMute = false;
+  markCur();
+  const stage = document.getElementById('stage');
+  if(stage) stage.scrollTop = 0;
+  return true;
+}
+
+/* 翻到别的词（侧栏、上一词下一词、快捷键）就当作离开只读卡：
+   先按现场退回词表，再走正常的翻词，别让 bSrc 跟着跑 */
+function roExit(){
+  if(!RO.on) return false;
+  RO.on = false; RO.word = '';
+  bPaint();
+  return true;
+}
+
+/* 验收出口：只读，够核类数 / 组数 / 总词数 / 音标 / 渲染条数 / 进卡返回 */
+window.VM_BASE = {
+  meta: () => BM,
+  demoMeta: () => BDMETA,
+  scope: () => B_SCOPE,
+  setScope: s => { bScopeGo(s); return B_SCOPE; },
+  cats: () => bView().map(c => ({ n: c.n, groups: (c.gs || []).length, words: bCatCount(c) })),
+  groupTotal: () => bGroupTotal(),
+  total: () => bCatTotal(),
+  /* 把当前这一类所有组摊开，返回组数；词条本来就在 DOM 里。
+     展开状态记在 bOpen 上（这才是真相），否则重画一次又全收起来了 */
+  expandAll: () => {
+    const c = bView()[bCat];
+    const gn = c ? (c.gs || []).length : 0;
+    for(let i = 0; i < gn; i++) bOpen[bCat + '|' + i] = true;
+    const gs = document.querySelectorAll('#shBase .bgrp');
+    for(let i = 0; i < gs.length; i++) gs[i].classList.add('open');
+    return gs.length;
+  },
+  /* 切到第 i 类，数面板里真实的词条按钮数 */
+  countCat: i => { bCatGo(i); return document.querySelectorAll('#shBase .bw').length; },
+  wordsOf: i => {
+    const c = bView()[i];
+    if(!c) return [];
+    return [].concat.apply([], (c.gs || []).map(g => g.ws || []));
+  },
+  info: w => bInfo(w),
+  phonOf: w => bPhonOf(w),
+  sylOf: w => bSylOf(w),
+  sayText: w => bSayText(w),
+  said: null,
+  card: null,
+  state: () => ({ on: RO.on, word: RO.word, snap: RO.snap }),
+  openWord: (w, c, g) => bClickWord(w, c, g),
+  back: () => roBack(),
+  open: () => bOpenPanel(),
+  shut: () => bShutPanel()
+};
+
+/* 面板挂在 body 上，不经过 #cardHost 与 #alist 的委托，单独接一层 */
+/* 基础词表入口已经从顶栏收进「复习」下拉（data-rev="base"），这里只留面板自己的开关 */
+(function bindBase(){
+  const closeBtn = document.getElementById('bClose');
+  if(closeBtn) closeBtn.addEventListener('click', bShutPanel);
+  const sheet = document.getElementById('shBase');
+  if(!sheet) return;
+  bPaintScope();
+  sheet.addEventListener('click', e => {
+    if(e.target === sheet){ bShutPanel(); return; }     // 点遮罩收起来
+    const sc = e.target.closest('[data-bscope]');
+    if(sc){ bScopeGo(sc.dataset.bscope); return; }      // 一行开关：样张 ⇄ 全量
+    const cat = e.target.closest('[data-bcat]');
+    if(cat){ bCatGo(Number(cat.dataset.bcat)); return; }
+    const gt = e.target.closest('[data-bgt]');
+    if(gt){ bGrpToggle(gt.dataset.bgt); return; }
+    const bw = e.target.closest('[data-bw]');
+    if(bw){ e.stopPropagation(); bClickWord(bw.dataset.bw, bw.dataset.bc, bw.dataset.bg); return; }
+  });
+})();
+
 /* ================= 导航 ================= */
 function go(w){
+  roExit();
+  pbExit();             /* 从音素面板点进来的卡，一翻词就等于离开面板，别让返回键跟着跑 */             // 从只读卡翻到别的词＝离开只读卡，先把标记摘掉
   AU.stop();            // 换词就掐掉上一个音，不叠着放
   closeBub();           // 翻词顺手把音素气泡收掉
   cur = w;
@@ -4763,10 +6198,10 @@ function syncRevMenu(){
   }
 }
 
-/* 菜单挂在 fixed 上再算位置：窄屏也不会顶出左右边 */
-function placeRevMenu(){
-  const m = document.getElementById('revMenu');
-  const btn = document.getElementById('btnReview');
+/* 菜单挂在 fixed 上再算位置：窄屏也不会顶出左右边。两个下拉共用这一套 */
+function placeMenu(mid, bid){
+  const m = document.getElementById(mid);
+  const btn = document.getElementById(bid);
   if(!m || !btn || !m.classList.contains('on')) return;
   const r = btn.getBoundingClientRect();
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -4780,14 +6215,38 @@ function placeRevMenu(){
   m.style.top = top + 'px';
   m.style.visibility = '';
 }
+function placeRevMenu(){ placeMenu('revMenu', 'btnReview'); placeMenu('expMenu', 'btnExp'); }
+
+/* 同一时刻只开一个下拉；开了谁都把另一个收掉，按钮上的 caret 跟着转 */
+function closeMenus(except){
+  [['revMenu', 'btnReview'], ['expMenu', 'btnExp']].forEach(([mid, bid]) => {
+    if(mid === except) return;
+    const m = document.getElementById(mid);
+    if(m) m.classList.remove('on');
+    const b = document.getElementById(bid);
+    if(b) b.classList.remove('on');
+  });
+}
+function toggleMenu(mid, bid){
+  const m = document.getElementById(mid);
+  const b = document.getElementById(bid);
+  if(!m) return;
+  const willOpen = !m.classList.contains('on');
+  closeMenus(willOpen ? mid : null);
+  m.classList.toggle('on', willOpen);
+  if(b) b.classList.toggle('on', willOpen);
+  if(willOpen) placeMenu(mid, bid);
+}
 
 document.getElementById('btnReview').addEventListener('click', function(e){
   e.stopPropagation();
-  const m = document.getElementById('revMenu');
-  if(!m) return;
   syncRevMenu();
-  m.classList.toggle('on');
-  if(m.classList.contains('on')) placeRevMenu();
+  toggleMenu('revMenu', 'btnReview');
+});
+
+document.getElementById('btnExp').addEventListener('click', function(e){
+  e.stopPropagation();
+  toggleMenu('expMenu', 'btnExp');
 });
 
 window.addEventListener('resize', placeRevMenu);
@@ -4797,18 +6256,46 @@ document.getElementById('revMenu').addEventListener('click', e => {
   const b = e.target.closest('[data-rev]');
   if(!b) return;
   const m = document.getElementById('revMenu');
-  if(b.dataset.rev === 'due'){ setReview(!reviewMode); if(m) m.classList.remove('on'); return; }
-  if(b.dataset.rev === 'all'){ if(m) m.classList.remove('on'); PALL.open(); return; }
+  if(b.dataset.rev === 'due'){ setReview(!reviewMode); closeMenus(); return; }
+  if(b.dataset.rev === 'all'){ closeMenus(); PALL.open(); return; }
+  /* 基础词表挪进这个下拉了：和以前独占一行的那颗按钮是同一个面板 */
+  if(b.dataset.rev === 'base'){ closeMenus(); bOpenPanel(); return; }
 });
 
-/* 点空白处收菜单 */
-document.addEventListener('click', () => {
-  const m = document.getElementById('revMenu');
-  if(m) m.classList.remove('on');
+/* 导出下拉：收藏的词/例句 → 词库面板；我改过的、自己造的都落在账本对应那一栏 */
+document.getElementById('expMenu').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-exp]');
+  if(!b) return;
+  const kind = b.dataset.exp;
+  closeMenus();
+  if(kind === 'lib'){ libOpen(); return; }
+  if(kind === 'mine'){ shBookOpen('mine'); return; }
+  if(kind === 'self'){ shBookOpen('self'); return; }
 });
+
+/* 账本面板：col 传了就滚到那一栏并亮一下，不传就只看总账 */
+function shBookOpen(col){
+  renderBook();
+  if(typeof paintVoiceCap === 'function') paintVoiceCap();
+  document.getElementById('shBook').classList.add('open');
+  const body = document.getElementById('bkBody');
+  if(!body) return;
+  body.querySelectorAll('.bkcol').forEach(x => x.classList.remove('focus'));
+  if(!col) return;
+  const t = body.querySelector('.bkcol[data-col="' + col + '"]');
+  if(t){ t.classList.add('focus'); t.scrollIntoView({ block:'nearest' }); }
+}
+
+/* 点空白处收菜单 */
+document.addEventListener('click', () => closeMenus());
 
 /* 点音素：只有被点的那一个亮，说明只讲这一个音在本词里怎么用 */
 document.getElementById('cardHost').addEventListener('click', e => {
+  /* 就地可编辑的那几处：点进去是放光标、改字，不触发整行的「听这句 / 听这个单词」 */
+  if(e.target.closest && e.target.closest('[contenteditable]')) return;
+  /* 基础词表只读卡：左上角那枚细返回 */
+  if(e.target.closest('[data-bback]')){ e.stopPropagation(); if(PB.on) pbBack(); else roBack(); return; }
   /* 自录词：卡片行末的「改 / 删除」，和发音条上那颗「＋录词」 */
   const cwHit = e.target.closest('[data-cw]');
   if(cwHit){
@@ -4908,6 +6395,21 @@ document.getElementById('cardHost').addEventListener('click', e => {
   if(e.target.closest('[data-mrowaddcancel]')){ e.stopPropagation(); mrowCloseEdit(); return; }
   if(e.target.closest('[data-mrowadd]')){ e.stopPropagation(); mrowOpenAdd(); return; }
 
+  /* 构件行上那颗词形：进构件页，把这一族词摊开看（不再直接跳到别的词卡） */
+  const mkEl = e.target.closest('[data-mkey]');
+  if(mkEl){
+    e.stopPropagation();
+    mphOpen(mkEl.dataset.mkey, mkEl.dataset.mfrom || (cur ? cur.w : ''), mkEl.dataset.mfrom || (cur ? cur.w : ''), mkEl.dataset.mform || (mkEl.textContent || '').trim());
+    return;
+  }
+  /* 同族词里不在词库的词：按它自己的构件开页，别点了没反应 */
+  const mfEl = e.target.closest('[data-mfamw]');
+  if(mfEl){
+    e.stopPropagation();
+    mphOpenForWord(mfEl.dataset.mfamw);
+    return;
+  }
+
   /* 词素账本：点构件提示里的词名，直接跳到那个词 */
   const mw = e.target.closest('[data-mph]');
   if(mw){
@@ -4971,6 +6473,8 @@ document.getElementById('alist').addEventListener('click', e => {
 document.querySelectorAll('.rbtn').forEach(b => {
   b.addEventListener('click', () => {
     if(!cur) return;
+    /* 基础词表只读卡：评分既不落进度，也不往后翻词，就地不动 */
+    if(cur.bSrc){ vmToast('基础词表只读：这不计分，也不进复习'); return; }
     const id = cur.w.toLowerCase();
     rate(cur.w, +b.dataset.k);
     refreshRow(id);
@@ -4981,6 +6485,8 @@ document.querySelectorAll('.rbtn').forEach(b => {
 });
 
 document.addEventListener('keydown', e => {
+  /* 光标在就地可编辑的文字里：所有快捷键让路，只留编辑自己的 Enter / 失焦提交 */
+  if(e.target && e.target.isContentEditable) return;
   /* 全部音素面板开着时，只认 Esc，别的键不翻词、不改档 */
   if(PALL.on){
     if(e.key === 'Escape'){ e.preventDefault(); PALL.close(); }
@@ -4993,6 +6499,26 @@ document.addEventListener('keydown', e => {
       if(e.key === 'Enter'){ e.preventDefault(); dictSubmit(); }
       else if(e.key === 'Escape'){ e.preventDefault(); dictExit(); }
     }
+    return;
+  }
+
+  /* 从二级面板点进来的卡：Esc 跟卡上那枚返回等价，原路退回面板 */
+  if(PB.on && e.key === 'Escape'){ e.preventDefault(); pbBack(); return; }
+  /* 这张卡是面板里点进来的：先别评分、别翻词，免得把面板现场冲掉 */
+  if(PB.on && (e.key === '1' || e.key === '2' || e.key === '3'
+      || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ')){
+    e.preventDefault();
+    return;
+  }
+
+  /* 基础词表只读卡：Esc 跟点左上角那枚细返回完全等价，原路退回词表 */
+  if(RO.on && e.key === 'Escape'){ e.preventDefault(); roBack(); return; }
+
+  /* 只读卡上不评分、也不翻上下词：要回去只能走那枚细返回或 Esc，别把现场冲掉 */
+  if(RO.on && (e.key === '1' || e.key === '2' || e.key === '3'
+      || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ')){
+    e.preventDefault();
+    if(e.key === '1' || e.key === '2' || e.key === '3') vmToast('基础词表只读：这不计分，也不进复习');
     return;
   }
 
@@ -5031,6 +6557,8 @@ document.addEventListener('keydown', e => {
 /* ================= 编辑 ================= */
 function openEdit(){
   if(!cur) return;
+  /* 基础词表只读卡：卡上的字来自 data 文件，这里不给改 */
+  if(cur.bSrc){ vmToast('基础词表只读：释义与音标来自数据文件'); return; }
   const w = merged(cur);
   document.getElementById('eCn').value = w.cn || '';
   document.getElementById('eIpa').value = w.ipa || '';
@@ -5094,12 +6622,32 @@ document.getElementById('eSave').addEventListener('click', () => {
 });
 document.addEventListener('dblclick', e => { if(e.target.closest('.card')) openEdit(); });
 
+/* ================= 构件页 ================= */
+(function bindMph(){
+  const sh = document.getElementById('shMph');
+  if(!sh) return;
+  sh.addEventListener('click', e => {
+    if(e.target === sh){ mphShut(); return; }        // 点遮罩收起来
+    const b = e.target.closest('[data-mphgo]');
+    if(b){
+      e.stopPropagation();
+      const k = String(b.dataset.mphgo || '').toLowerCase();
+      const w = BY_W[k];
+      mphShut();
+      if(w) go(w);
+      return;
+    }
+  });
+  const back = document.getElementById('mphBack');
+  if(back) back.addEventListener('click', mphBack);
+  const next = document.getElementById('mphNext');
+  if(next) next.addEventListener('click', mphNext);
+  const closeBtn = document.getElementById('mphClose');
+  if(closeBtn) closeBtn.addEventListener('click', mphShut);
+})();
+
 /* ================= 词素账本面板 ================= */
-document.getElementById('btnBook').addEventListener('click', () => {
-  renderBook();
-  paintVoiceCap();
-  document.getElementById('shBook').classList.add('open');
-});
+/* 「账本」改名「导出」后不再有独立按钮：入口在导出下拉，走 shBookOpen('mine'/'self') */
 /* 音色换了只影响怎么念，账本里记的账一条不动 */
 document.getElementById('voiceCap').addEventListener('click', () => {
   ASET.voice = VOICE_ORDER[(VOICE_ORDER.indexOf(ASET.voice) + 1) % VOICE_ORDER.length];
@@ -5659,6 +7207,70 @@ window.__VM_CUSTOM__ = {
   api: w => CW_API + encodeURIComponent(cwKeyOf(w)),
   hasAudio: cwHasAudio,
   total: () => WORDS.length
+};
+
+/* ================= v2：文本就地可编辑（搬自 例句层-平铺-run-20261201v2.html 尾部那套自包含模块，
+   选择器与默认值改成这页的写法）
+   口径与 v2 完全一致：localStorage 覆盖 + 改过的显示米黄底 #FFF8E1 + 失焦即存 + Enter 提交
+                     + 清空后失焦＝还原默认 + 覆盖态可来回改
+   本批只接两处：句卡汉语意思 lm.zh.v1（一句一个键）、气泡里那句人话结论 lm.phd.v1（按音素符号存，改一次同音素全生效）
+   页头核义 lm.core.v1、落点解释 lm.exp.v1 本批不接，键位留着，以后要接不用再动结构
+   ================= */
+var EKEY = { zh: 'lm.zh.v1', core: 'lm.core.v1', exp: 'lm.exp.v1', phd: 'lm.phd.v1' };
+var EDEF = {};          /* 每句汉语意思的默认值：卡片画出来时按句登记，清空时照它还原 */
+var ZX = {"about": "关于；大约", "admire": "钦佩", "again": "再一次", "along": "沿着", "also": "也", "avoid": "避免", "be": "是", "bend": "弯曲", "bookshop": "书店", "both": "两个都", "boy": "男孩", "chair": "椅子", "coin": "硬币", "conflict": "冲突", "could": "能（can 的过去式）", "cow": "奶牛", "crash": "撞上", "dash": "猛冲", "desire": "渴望", "destroy": "毁掉", "diversity": "多样性", "do": "做", "dog": "狗", "down": "向下", "during": "在…期间", "enjoy": "喜欢", "few": "少数几个", "flash": "闪一下", "function": "起作用；功能", "goes": "去（go 的三单）", "gone": "去了（go 的过去分词）", "got": "得到（get 的过去式）", "hair": "头发", "he": "他", "here": "这里", "hire": "雇用", "indicate": "表明", "inspect": "检查", "inspire": "激发", "like": "喜欢", "me": "我（宾格）", "memory": "记忆", "near": "靠近", "nervous": "紧张的", "no": "不；没有", "not": "不", "now": "现在", "objective": "目标；客观的", "often": "经常", "only": "只有", "our": "我们的", "out": "出去", "path": "小路", "pleasure": "愉快", "praise": "表扬", "precisely": "精确地", "process": "过程；处理", "purchase": "购买", "really": "真的", "she": "她", "should": "应该", "smash": "砸碎", "so": "所以；这么", "source": "来源", "television": "电视", "their": "他们的", "them": "他们（宾格）", "then": "然后", "there": "那里", "they": "他们", "think": "想", "thought": "想法；think 的过去式", "through": "穿过", "to": "到（不定式符号）", "too": "也；太", "transport": "运输", "usual": "通常的", "usually": "通常", "wander": "闲逛", "was": "是（is 的过去式）", "we": "我们", "where": "哪里", "woman": "女人", "would": "会（will 的过去式）", "year": "年", "years": "年（复数）", "yes": "是", "you": "你", "your": "你的", "most": "最多的；最", "require": "需要；要求", "the": "这个 / 那个（定冠词）", "tourist": "游客", "sure": "确信的；当然", "poor": "贫穷的"};
+function eOv(type){
+  try{ return JSON.parse(localStorage.getItem(EKEY[type]) || '{}') || {}; }catch(err){ return {}; }
+}
+function eWrite(type, o){
+  try{
+    if(!o || !Object.keys(o).length) localStorage.removeItem(EKEY[type]);
+    else localStorage.setItem(EKEY[type], JSON.stringify(o));
+  }catch(err){}
+}
+function eGet(type, key, def){
+  const o = eOv(type), v = o[key];
+  if(typeof v === 'string' && v !== '') return { t: v, ovr: true };
+  return { t: def, ovr: false };
+}
+function eDefOf(type, key){
+  if(type === 'zh') return EDEF[key] || '';
+  if(type === 'phd') return oneLineOf(key);
+  return '';
+}
+function eCommit(el){
+  const type = el.dataset.e, key = el.dataset.k || '_', def = eDefOf(type, key);
+  if(!def) return;                                   /* 没有默认值就不收：免得清出一片空白没处还原 */
+  let txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+  if(!txt) txt = def;                                /* 清空＝要还原，不是要改成一字不剩 */
+  const o = eOv(type);
+  if(txt === def) delete o[key]; else o[key] = txt;
+  eWrite(type, o);
+  if(el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle('ovr', txt !== def);
+  /* 气泡顶上那句改长了，气泡得跟着重新摆一下，别顶到屏幕外 */
+  if(type === 'phd'){
+    const b = document.getElementById('pBub');
+    if(b && b.classList.contains('on')) bubPlace();
+  }
+  vmToast(txt === def ? '已还原成默认那句' : '已保存，下次打开还在');
+}
+document.addEventListener('focusout', function(e){
+  const el = e.target;
+  if(el && el.dataset && el.dataset.e) eCommit(el);
+});
+document.addEventListener('keydown', function(e){
+  const el = e.target;
+  if(!el || !el.dataset || !el.dataset.e) return;
+  /* Enter 交卷；换行会让这句变成一个段落，所以不留 Shift+Enter 的口子 */
+  if(e.key === 'Enter'){ e.preventDefault(); el.blur(); }
+});
+
+/* 自测出口：只读，给验收脚本核对用，界面上不露 */
+window.__VM_EDIT__ = {
+  keys: () => ({ zh: Object.keys(eOv('zh')), phd: Object.keys(eOv('phd')) }),
+  get: (t, k) => eGet(t, k, eDefOf(t, k)),
+  defOf: (t, k) => eDefOf(t, k)
 };
 
 /* ================= 启动 ================= */
