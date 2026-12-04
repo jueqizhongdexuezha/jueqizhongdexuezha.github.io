@@ -257,7 +257,7 @@
     border-left:3.5px solid transparent;border-right:3.5px solid transparent;
     border-top:4.5px solid currentColor;opacity:.55;vertical-align:middle;
   }
-  #btnReview.on .caret,#btnExp.on .caret{opacity:1;transform:rotate(180deg)}
+  #btnReview.on .caret,#btnExp.on .caret,#btnList.on .caret{opacity:1;transform:rotate(180deg)}
   /* 例句里点得动但词库还没有的词：不抢主线，只轻轻提示一下可点 */
   .egtop .pill.miss{color:inherit;background:transparent;border-bottom:1px dashed #d8d8de}
   .egtop .pill.miss:hover{color:var(--blue);border-bottom-color:var(--blue)}
@@ -436,6 +436,17 @@
   .pc.st{color:var(--mem);font-weight:700}
   .pc.st.on{color:#fff}
   .pc.empty{background:none;padding-left:0;font-family:inherit;font-size:13px;color:var(--ink3);cursor:pointer;text-decoration:none}
+  /* 2026-12-03 手机端点不开的修法之一：把每一格的「手指落点范围」撑大。
+     ::before 这一圈透明层算在这一格自己头上，纵向各 4.5px、横向各 1px，
+     不盖隔壁格子的字，点格子之间的缝也能落进最近的这一格。 */
+  .pc{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .pc::before{
+    content:"";position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    width:calc(100% + 2px);height:calc(100% + 9px);
+    border-radius:10px;
+  }
+  .pc.on{z-index:2}
   /* 并列词之间的省略号：只是间隔标记，点不动 */
   .pcd{
     font-family:"SF Mono",ui-monospace,Consolas,monospace;
@@ -1078,6 +1089,32 @@
     border:1px dashed #dfe3ea;background:#fff;color:var(--ink3);cursor:pointer;opacity:.85;
   }
   .mrowadd:hover{border-color:#c9d1dd;color:var(--ink2)}
+  /* ---------- 2026-12-03 拆解 / 词根：编辑条统一成「写一句人话」----------
+     跟音素气泡同一个套路：多行文本框 + 保存 / 还原原话 / 取消。
+     词根那行和单词拆解那行都走这套，手机上也是一整块竖排，不会挤成一条缝。 */
+  .mrowedit .mrowta{
+    flex:1 1 100%;width:100%;box-sizing:border-box;resize:vertical;
+    font-family:inherit;font-size:13.5px;line-height:1.55;padding:7px 10px;
+    border:1px solid #d9dee8;border-radius:8px;background:#fff;color:var(--ink);
+  }
+  .mrowedit .mrowta:focus{outline:none;border-color:var(--blue)}
+  .seg.editing{display:block}
+  .seg.editing .segin{display:block;width:100%;box-sizing:border-box;margin-top:2px}
+  .seg .segta{
+    display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:6px;
+    font-family:inherit;font-size:13.5px;line-height:1.55;padding:8px 10px;
+    border:1px solid #d9dee8;border-radius:8px;background:#fff;color:var(--ink);
+  }
+  .seg .segta:focus{outline:none;border-color:var(--blue)}
+  .segact{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
+  .segadd{
+    display:inline-block;margin-top:8px;font-family:inherit;font-size:13px;line-height:24px;
+    color:var(--ink2);background:none;border:1px dashed #dfe3ea;border-radius:7px;
+    padding:0 10px;cursor:pointer;
+  }
+  .segadd:hover{border-color:#c9d1dd;color:var(--ink)}
+  .segbtn.del{color:#b23b3b;border-color:#e6c7c7}
+  .segbtn.del:hover{border-color:#b23b3b}
   /* 窄屏（≤430px）：同族词略缩一号，尽量把行数压到 3 行内 */
   @media (max-width:430px){
     .mph .famrow{font-size:14px}
@@ -1647,6 +1684,20 @@
 #pBub .pbline.edt:focus,#pBub .pbline.edt.ovr{padding:1px 4px}
 /* 气泡第二层那行后面跟的中文：不抢词和音标的位，长了就省略 */
 .pbmini .pbmr .pbcntxt{font-size:13px;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ===== 2026-12-03 手机端音素格：把「手指落点」做够大 =====
+   原来一格的可见宽只有 19~27px（padding 5px 7px、字号 15.5px），手指偏 6px 就落到缝里，
+   点下去没有任何反应，看起来就是「有的音素点得开、有的点不开」。
+   这里放在样式表最末并加一级 .phons 限定，避免被上面的字号收口块（.pc{font-size:15.5px}）压掉。 */
+@media (max-width:820px){
+  .phons{gap:8px;margin-top:8px}
+  .phons .pc{padding:11px 10px;font-size:16.5px;line-height:1.1;border-radius:9px;min-width:34px;min-height:44px;
+    display:inline-flex;align-items:center;justify-content:center}
+  .phons .pc.empty{min-width:0;min-height:0;padding:6px 2px;font-size:14px}
+  .phons .pcd{padding:11px 2px}
+  /* 透明落点圈再往外放一圈：横向各 5px、纵向各 6px，正好在 8px 的缝中间与相邻格相接，
+     不互相抢点；min-width/min-height 兜住「至少 44×44」这条手指落点底线（视觉宽度不变） */
+  .phons .pc::before{width:calc(100% + 10px);height:calc(100% + 12px);min-width:44px;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -1661,10 +1712,16 @@
     <div class="revmenu" id="revMenu">
       <button data-rev="due"><b>只看到期</b><small>到期的才过一遍</small></button>
       <button data-rev="all"><b>全部 48 个音素</b><small>整张音素表 · 对着听</small></button>
-      <button data-rev="base"><b>基础词表</b><small><span id="brenN">七类 · 1043</span> · 全部单词与音标</small></button>
     </div>
   </div>
-  <button class="iconbtn" id="btnList" title="词表">词表</button>
+  <!-- 词表这一档：两个口子分开走 —— 一个是自己要背的新词，一个是只读的基础词表 -->
+  <div class="revwrap">
+    <button class="iconbtn" id="btnList" title="词表：要背的新词 / 基础词表">词表<i class="caret"></i></button>
+    <div class="revmenu" id="listMenu">
+      <button data-list="new"><b>要背的新词</b><small>你攒下的这份清单 · 点词就背</small></button>
+      <button data-list="base"><b>基础词表</b><small><span id="brenN">七类 · 1043</span> · 全部单词与音标（只读）</small></button>
+    </div>
+  </div>
   <div class="revwrap">
     <button class="iconbtn" id="btnExp" title="导出我攒下来的东西">导出<i class="caret"></i></button>
     <div class="revmenu" id="expMenu">
@@ -6010,14 +6067,15 @@ window.BASE_DEMO = [
      why   可选  scope: none 时写清为什么不自动匹配
      note  可选  备注
 
-   2026-12-02 全表整改口径（用户定的）：
-     · 一个构件要能用学生已经会的词一眼锚定，不为记一个词再记一套东西；
-     · 需要额外记古写法、拉丁词源、或解释本身还要再解释的 → tier: more，收进次要位置；
-     · 变体写法只在 forms 里保留最常见的，其余写进 note，不进学生的记忆负担。
+   2026-12-03 全表重写口径（用户定的，79 条全部过一遍）：
+     · 只写「一个读音 / 一个画面 + 一句人话」，像 most 里的 o ——「哦，这就是我能
+       挣到的最多的钱吗」，看完就记住，不写词源、不写术语、不写拉丁语怎么演变的；
+     · 每条只留一个记忆点，不贪多；同一个构件不再附带第二层解释；
+     · 变体写法只在 forms 里留着，note 里只写「跟谁容易混」，不写语源。
 ============================================================ */
 window.MORPH_DATA = {
-  version: '1.2.0',
-  updated: '2026-12-02',
+  version: '1.3.0',
+  updated: '2026-12-03',
 
   /* 类型的中文标签，卡片上显示用（自造件一律换成「自造」，不出现「根」字） */
   types: {
@@ -6036,120 +6094,114 @@ window.MORPH_DATA = {
   weights: { seen: 3, box: 4, wrong: 5 },
 
   items: [
-    /* ================= 一、字母串（原「字母物象」） =================
-       单字母物象要额外记 14 个「b 是房子、d 是大门……」，本身不是词素，
-       考试也不考，全部降级到次要位置，只作参考。
-       ar 是学生已经在 are / art 里认识的串，零负担，留在主位置。 */
-    { key: 'b',  kind: 'source', type: 'letter', forms: ['b'],  gloss: '房子（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'd',  kind: 'source', type: 'letter', forms: ['d'],  gloss: '大门（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'n',  kind: 'source', type: 'letter', forms: ['n'],  gloss: '小门（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'c',  kind: 'source', type: 'letter', forms: ['c'],  gloss: '嘴（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'f',  kind: 'source', type: 'letter', forms: ['f'],  gloss: '手（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'h',  kind: 'source', type: 'letter', forms: ['h'],  gloss: '高（high 的第一个字母）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'o',  kind: 'source', type: 'letter', forms: ['o'],  gloss: '圈（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 's',  kind: 'source', type: 'letter', forms: ['s'],  gloss: '蛇（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'm',  kind: 'source', type: 'letter', forms: ['m'],  gloss: '山（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'r',  kind: 'source', type: 'letter', forms: ['r'],  gloss: '苗（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'l',  kind: 'source', type: 'letter', forms: ['l'],  gloss: '棍（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'v',  kind: 'source', type: 'letter', forms: ['v'],  gloss: '剪刀（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'p',  kind: 'source', type: 'letter', forms: ['p'],  gloss: '平面（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'g',  kind: 'source', type: 'letter', forms: ['g'],  gloss: '哥（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    /* ar：不再讲「变成……的人」，直接用学生已经会的 are / art 锚定 */
-    { key: 'ar', kind: 'source', type: 'letter', forms: ['ar'], gloss: 'are、art 里都有的那串 ar（car、park、star 也是它）', note: '旧写法「……样的人（liar、scholar）」要另外记一层，已改掉' },
-    /* ow：不再讲抽象的「到处」，改讲 know / now 里这串字母的两种读音 */
-    { key: 'ow', kind: 'source', type: 'letter', forms: ['ow'], gloss: 'know 里读「欧」，now 里读「奥」——同一串 ow 两个读法', tier: 'more' },
+    /* ================= 一、字母串 =================
+       单字母不占位置（几乎词词都有），只作读音锚点：看到这个字母，心里先出那个音。 */
+    { key: 'b',  kind: 'source', type: 'letter', forms: ['b'],  gloss: '读「拨」——ball 一拨就滚了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'd',  kind: 'source', type: 'letter', forms: ['d'],  gloss: '读「得」——door 一推，得开', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'n',  kind: 'source', type: 'letter', forms: ['n'],  gloss: '读「嗯」——no 一声嗯，就是不行', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'c',  kind: 'source', type: 'letter', forms: ['c'],  gloss: '读「克」——cat 一开口就是克', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'f',  kind: 'source', type: 'letter', forms: ['f'],  gloss: '读「夫」——five 一吹气就成夫', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'h',  kind: 'source', type: 'letter', forms: ['h'],  gloss: '读「喝」——hot 哈一口气就是喝', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    /* o：用户点名要的那句，按这个写法当样板 */
+    { key: 'o',  kind: 'source', type: 'letter', forms: ['o'],  gloss: '读「哦」——哦，这就是我能挣到的最多的钱吗（most 里的 o 就这一声）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 's',  kind: 'source', type: 'letter', forms: ['s'],  gloss: '读「丝」——six 一出声就是丝', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'm',  kind: 'source', type: 'letter', forms: ['m'],  gloss: '闭上嘴的「嗯」——mom 一闭嘴就出来了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'r',  kind: 'source', type: 'letter', forms: ['r'],  gloss: '读「若」——red 舌尖一卷就是若', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'l',  kind: 'source', type: 'letter', forms: ['l'],  gloss: '读「了」——look 舌头顶上去就是了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'v',  kind: 'source', type: 'letter', forms: ['v'],  gloss: '咬住下唇的「乌」——very 一咬唇就出来', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'p',  kind: 'source', type: 'letter', forms: ['p'],  gloss: '读「泼」——pen 一喷气就是泼', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'g',  kind: 'source', type: 'letter', forms: ['g'],  gloss: '读「格」——go 一张口就是格', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'ar', kind: 'source', type: 'letter', forms: ['ar'], gloss: '一个「啊」带卷舌——car、park、star，都是这一声' },
+    { key: 'ow', kind: 'source', type: 'letter', forms: ['ow'], gloss: '两种读法：know 里读「欧」，now 里读「奥」——看后头有没有 k', tier: 'more' },
 
-    /* ================= 二、前缀（rules.md 第九节） =================
-       主位置只留 6 个：re / pre / con / ex / in / dis —— 都是学生一眼能对上已会词的。 */
-    { key: 'con',   kind: 'source', type: 'prefix', forms: ['con', 'com', 'cor', 'col'], gloss: '一起（connect 连在一起、combine 合到一起）',
-      note: 'cor-/col- 只是 con- 后面跟 r/l 时的写法，同一个意思，先不用记' },
-    { key: 're',    kind: 'source', type: 'prefix', forms: ['re'],   gloss: '再来一次、往回（return 回来、review 再看一遍）' },
-    { key: 'pre',   kind: 'source', type: 'prefix', forms: ['pre'],  gloss: '提前、在前面（prepare 提前准备、predict 提前说）' },
-    { key: 'ex',    kind: 'source', type: 'prefix', forms: ['ex', 'ec', 'ef', 'e'], gloss: '出来、往外（exit 出口、export 运出去）',
-      note: 'ec-/ef-/e- 是同一个「往外」，看到先按 ex 理解' },
-    { key: 'in',    kind: 'source', type: 'prefix', forms: ['in', 'im', 'il', 'ir'], gloss: '往里；也常表示「不」（include 装进去、impossible 不可能）',
-      note: 'im-/il-/ir- 是 in- 的写法变化，意思不变' },
-    { key: 'dis',   kind: 'source', type: 'prefix', forms: ['dis', 'di', 'dif'], gloss: '分开、不（disagree 不同意、disappear 不见）' },
-    /* 以下降到次要位置：要么两个前缀长得像容易混，要么古写法要额外记 */
-    { key: 'pro',   kind: 'source', type: 'prefix', forms: ['pro'],  gloss: '往前（progress 往前走、promote 往前推）', tier: 'more',
-      note: '和 pre- 长得像，两个一起记容易混，先放这儿' },
-    { key: 'de',    kind: 'source', type: 'prefix', forms: ['de'],   gloss: '往下、去掉（decrease 变少、destroy 毁掉）', tier: 'more' },
-    { key: 'ad',    kind: 'source', type: 'prefix', forms: ['ad', 'at', 'ap'], gloss: '朝向、加强（adapt 朝着……改）', tier: 'more',
-      note: '旧版把 ob- 也混进这条，ob- 其实是「挡住」，已拆开' },
-    { key: 'sub',   kind: 'source', type: 'prefix', forms: ['sub', 'suc', 'suf', 'sup', 'sus'], gloss: '在下面（subway 地下铁、submarine 水下的）', tier: 'more' },
-    { key: 'trans', kind: 'source', type: 'prefix', forms: ['trans', 'tran'], gloss: '穿过、从这边到那边（transport 运过去）', tier: 'more' },
-    { key: 'inter', kind: 'source', type: 'prefix', forms: ['inter', 'intel'], gloss: '在……之间（international 国家之间的）', tier: 'more' },
-    { key: 'auto',  kind: 'source', type: 'prefix', forms: ['auto'], gloss: '自己（automatic 自动的）', tier: 'more' },
-    { key: 'sym',   kind: 'source', type: 'prefix', forms: ['sym', 'syn'], gloss: '一起（sympathy 同感）', tier: 'more' },
-    { key: 'sur',   kind: 'source', type: 'prefix', forms: ['sur'],  gloss: '在上面、超出（surface 表面）', tier: 'more' },
-    { key: 'per',   kind: 'source', type: 'prefix', forms: ['per'],  gloss: '穿过、到底（perfect 做到底）', tier: 'more' },
-    /* pur 旧版写「pro- 的古写法」，要额外记一层古写法，而且 purchase 已归到 chase 那条，删掉不重复 */
+    /* ================= 二、前缀 =================
+       主位置只留 6 个最常考、一眼能对上已会词的；其余收进「更多构件」。 */
+    { key: 'con',   kind: 'source', type: 'prefix', forms: ['con', 'com', 'cor', 'col'], gloss: '一起——connect 连在一起、combine 合成一个',
+      note: 'com- / cor- / col- 是同一个「一起」，换个字母而已' },
+    { key: 're',    kind: 'source', type: 'prefix', forms: ['re'],   gloss: '再来一次——return 回来、review 再看一遍' },
+    { key: 'pre',   kind: 'source', type: 'prefix', forms: ['pre'],  gloss: '提前——prepare 先准备好、predict 提前说' },
+    { key: 'ex',    kind: 'source', type: 'prefix', forms: ['ex', 'ec', 'ef', 'e'], gloss: '往外——exit 出口、export 运出去',
+      note: 'ec- / ef- / e- 也都是「往外」' },
+    { key: 'in',    kind: 'source', type: 'prefix', forms: ['in', 'im', 'il', 'ir'], gloss: '往里；也常是「不」——include 装进去、impossible 不行',
+      note: 'im- / il- / ir- 换个字母，意思不变' },
+    { key: 'dis',   kind: 'source', type: 'prefix', forms: ['dis', 'di', 'dif'], gloss: '分开、不——disagree 不同意、disappear 不见了' },
+    { key: 'pro',   kind: 'source', type: 'prefix', forms: ['pro'],  gloss: '往前——progress 往前走、promote 往前推', tier: 'more',
+      note: '容易跟 pre-（提前）混，看后面是「往前」还是「提前」' },
+    { key: 'de',    kind: 'source', type: 'prefix', forms: ['de'],   gloss: '往下、去掉——decrease 变少、destroy 弄没了', tier: 'more' },
+    { key: 'ad',    kind: 'source', type: 'prefix', forms: ['ad', 'at', 'ap'], gloss: '朝着——adapt 朝着它改', tier: 'more',
+      note: '别跟 ob-（挡住）混' },
+    { key: 'sub',   kind: 'source', type: 'prefix', forms: ['sub', 'suc', 'suf', 'sup', 'sus'], gloss: '在下面——subway 地下铁、submarine 水下的', tier: 'more' },
+    { key: 'trans', kind: 'source', type: 'prefix', forms: ['trans', 'tran'], gloss: '从这边到那边——transport 运过去', tier: 'more' },
+    { key: 'inter', kind: 'source', type: 'prefix', forms: ['inter', 'intel'], gloss: '在中间——international 国家之间的', tier: 'more' },
+    { key: 'auto',  kind: 'source', type: 'prefix', forms: ['auto'], gloss: '自己——automatic 自己会动', tier: 'more' },
+    { key: 'sym',   kind: 'source', type: 'prefix', forms: ['sym', 'syn'], gloss: '一块儿——sympathy 一块儿感受', tier: 'more' },
+    { key: 'sur',   kind: 'source', type: 'prefix', forms: ['sur'],  gloss: '在上面——surface 表面', tier: 'more' },
+    { key: 'per',   kind: 'source', type: 'prefix', forms: ['per'],  gloss: '做到最底——perfect 做到最底了', tier: 'more' },
 
-    /* ================= 三、后缀（rules.md 第九节） =================
-       主位置只留 5 个：-tion / -ment / -ness / -able / -ly，都是「看到就知道词性」的。 */
-    { key: 'tion',   kind: 'source', type: 'suffix', forms: ['ation', 'ition', 'ction', 'tion', 'sion'], gloss: '名词尾：把动词变成事（educate → education、invent → invention）',
-      note: '-sion 是同一件事的另一种写法' },
-    { key: 'ment',   kind: 'source', type: 'suffix', forms: ['ment'], gloss: '名词尾：动作或结果（develop → development）' },
-    { key: 'ness',   kind: 'source', type: 'suffix', forms: ['ness'], gloss: '名词尾：……的状态（happy → happiness）' },
-    { key: 'able',   kind: 'source', type: 'suffix', forms: ['able', 'ible'], gloss: '能……的（read → readable、possible）' },
-    { key: 'ly',     kind: 'source', type: 'suffix', forms: ['ly'],   gloss: '副词尾：……地（quick → quickly）' },
-    { key: 'ity',    kind: 'source', type: 'suffix', forms: ['ity'],  gloss: '名词尾：性质（able → ability）', tier: 'more' },
-    { key: 'ive',    kind: 'source', type: 'suffix', forms: ['ive'],  gloss: '形容词尾（act → active）', tier: 'more' },
-    { key: 'ous',    kind: 'source', type: 'suffix', forms: ['ous'],  gloss: '形容词尾：多……的（danger → dangerous）', tier: 'more' },
-    { key: 'antent', kind: 'source', type: 'suffix', forms: ['ant', 'ent'], gloss: '形容词／名词尾（differ → different）', tier: 'more' },
-    { key: 'al',     kind: 'source', type: 'suffix', forms: ['al'],   gloss: '形容词尾（nation → national）', tier: 'more' },
-    { key: 'ify',    kind: 'source', type: 'suffix', forms: ['ify'],  gloss: '使……（simple → simplify）', tier: 'more' },
-    { key: 'ure',    kind: 'source', type: 'suffix', forms: ['ure'],  gloss: '名词尾（fail → failure）', tier: 'more' },
-    { key: 'er',     kind: 'source', type: 'suffix', forms: ['er'],   gloss: '……的人（teach → teacher）', tier: 'more', scope: 'none', why: '不是所有 -er 都指人（wander 就不是），自动匹配会误报，留人工判断' },
-    { key: 'ion',    kind: 'source', type: 'suffix', forms: ['ion'], gloss: '名词尾：动作或结果（act → action）', tier: 'more',
-      note: '拉丁 -io/-ionis 经法语 -ion 进英语（function、exception）' },
-    { key: 'ate',    kind: 'source', type: 'suffix', forms: ['ate'], gloss: '动词尾：使……（active → activate）', tier: 'more',
-      note: '拉丁 -atus 过去分词尾 → 英语动词 -ate（indicate、create）' },
+    /* ================= 三、后缀 =================
+       主位置只留 5 个：看到就知道是「一件事 / 什么什么的样子 / 能……的 / ……地」。 */
+    { key: 'tion',   kind: 'source', type: 'suffix', forms: ['ation', 'ition', 'ction', 'tion', 'sion'], gloss: '变成了「一件事」——educate 教 → education 教育这件事',
+      note: '-sion 也是同一件事，只是写法不同' },
+    { key: 'ment',   kind: 'source', type: 'suffix', forms: ['ment'], gloss: '做出来的结果——develop 发展 → development 发展出来的成果' },
+    { key: 'ness',   kind: 'source', type: 'suffix', forms: ['ness'], gloss: '什么什么的样子——happy 高兴 → happiness 高兴这种样子' },
+    { key: 'able',   kind: 'source', type: 'suffix', forms: ['able', 'ible'], gloss: '能……的——read → readable 读得下去' },
+    { key: 'ly',     kind: 'source', type: 'suffix', forms: ['ly'],   gloss: '……地——quick 快 → quickly 快快地' },
+    { key: 'ity',    kind: 'source', type: 'suffix', forms: ['ity'],  gloss: '……这种性质——able → ability 有本事这件事', tier: 'more' },
+    { key: 'ive',    kind: 'source', type: 'suffix', forms: ['ive'],  gloss: '爱……的——act 做 → active 爱动的', tier: 'more' },
+    { key: 'ous',    kind: 'source', type: 'suffix', forms: ['ous'],  gloss: '满身都是……——danger → dangerous 到处是危险', tier: 'more' },
+    { key: 'antent', kind: 'source', type: 'suffix', forms: ['ant', 'ent'], gloss: '……的（也可以是干这事的人）——differ → different 不一样的', tier: 'more' },
+    { key: 'al',     kind: 'source', type: 'suffix', forms: ['al'],   gloss: '……的——nation 国家 → national 国家的', tier: 'more' },
+    { key: 'ify',    kind: 'source', type: 'suffix', forms: ['ify'],  gloss: '弄成……——simple 简单 → simplify 弄简单', tier: 'more' },
+    { key: 'ure',    kind: 'source', type: 'suffix', forms: ['ure'],  gloss: '……这件事——fail 失败 → failure 失败这件事', tier: 'more' },
+    { key: 'er',     kind: 'source', type: 'suffix', forms: ['er'],   gloss: '干这事的「人」——teach 教 → teacher 教的人', tier: 'more', scope: 'none', why: '不是所有 -er 都指人（wander 就不是），自动匹配会误报，留人工判断' },
+    { key: 'ion',    kind: 'source', type: 'suffix', forms: ['ion'],  gloss: '一件事、一个结果——act 做 → action 动作', tier: 'more',
+      note: '跟 -tion 是一家人，看到读「神」就对了' },
+    { key: 'ate',    kind: 'source', type: 'suffix', forms: ['ate'],  gloss: '弄成……——active 活的 → activate 弄活', tier: 'more',
+      note: '读「诶特」，别跟名词尾 -tion 混' },
 
     /* ================= 四、核心词根 =================
-       主位置只留 7 条，每条都用学生已经会的词锚定，一句话讲完。 */
-    { key: 'spect', kind: 'source', type: 'root', forms: ['spect'], gloss: '看（inspect 往里面看、expect 往外看等着）' },
-    { key: 'port',  kind: 'source', type: 'root', forms: ['port'],  gloss: '搬、运（export 运出去、airport 运人的地方）' },
-    { key: 'ject',  kind: 'source', type: 'root', forms: ['ject'],  gloss: '扔（reject 扔回去、project 往前扔出去）' },
-    { key: 'tract', kind: 'source', type: 'root', forms: ['tract'], gloss: '拉（attract 拉过来、tractor 拖拉机）' },
-    { key: 'dic',   kind: 'source', type: 'root', forms: ['dic'],   gloss: '说（dictionary 说话的书、predict 提前说）' },
-    { key: 'form',  kind: 'source', type: 'root', forms: ['form'],  gloss: '形状（uniform 一个样子、information 形状→信息）' },
-    { key: 'vers',  kind: 'source', type: 'root', forms: ['vers', 'vert'], gloss: '转（turn）：reverse 转回来、convert 转过去' },
-    /* 以下词根仍然真实可查，但要先记一层才能用，降到次要位置 */
-    { key: 'cept',  kind: 'source', type: 'root', forms: ['cept'],  gloss: '拿（accept 拿过来、receive 拿到）', tier: 'more' },
-    { key: 'st',    kind: 'source', type: 'root', forms: ['st', 'sta', 'stit'], gloss: 'stand 里那串 st：站着的地方（station 等车的地方、stadium 看比赛的地方）' },
-    { key: 'miss',  kind: 'source', type: 'root', forms: ['miss', 'mit'], gloss: '送（submit 送上去、mission 派出去的事）', tier: 'more' },
-    { key: 'quire', kind: 'source', type: 'root', forms: ['quire'], gloss: '寻求（require 要求、inquire 打听）', tier: 'more' },
-    { key: 'tect',  kind: 'source', type: 'root', forms: ['tect'],  gloss: '盖住（protect 在前面盖住、detect 揭开盖子）', tier: 'more' },
-    { key: 'cis',   kind: 'source', type: 'root', forms: ['cis'],   gloss: '切（decide 切开→定下来、precise 切得准）', tier: 'more' },
-    { key: 'nom',   kind: 'source', type: 'root', forms: ['nom'],   gloss: '名字（name 的亲戚：economy 管家的名字→经济）', tier: 'more' },
+       主位置只留 7 条，每条一句人话，用已经会的词锚定。 */
+    { key: 'spect', kind: 'source', type: 'root', forms: ['spect'], gloss: '看——inspect 往里看、expect 往外看着等' },
+    { key: 'port',  kind: 'source', type: 'root', forms: ['port'],  gloss: '搬、运——export 运出去、airport 是运人上飞机的地方' },
+    { key: 'ject',  kind: 'source', type: 'root', forms: ['ject'],  gloss: '扔——reject 扔回去、project 往前扔出去' },
+    { key: 'tract', kind: 'source', type: 'root', forms: ['tract'], gloss: '拉——attract 拉过来、tractor 拖拉机' },
+    { key: 'dic',   kind: 'source', type: 'root', forms: ['dic'],   gloss: '说——dictionary 是说话的书、predict 提前说' },
+    { key: 'form',  kind: 'source', type: 'root', forms: ['form'],  gloss: '形状——uniform 一个样子、information 有了形状的东西' },
+    { key: 'vers',  kind: 'source', type: 'root', forms: ['vers', 'vert'], gloss: '转——reverse 转回来、convert 转过去' },
+    { key: 'cept',  kind: 'source', type: 'root', forms: ['cept'],  gloss: '拿——accept 拿过来', tier: 'more' },
+    { key: 'st',    kind: 'source', type: 'root', forms: ['st', 'sta', 'stit'], gloss: '站——station 站着等车的地方、stadium 站着看比赛的地方' },
+    { key: 'miss',  kind: 'source', type: 'root', forms: ['miss', 'mit'], gloss: '送——submit 送上去、mission 派出去办的事', tier: 'more' },
+    { key: 'quire', kind: 'source', type: 'root', forms: ['quire'], gloss: '要——require 要、inquire 打听（想要知道）', tier: 'more' },
+    { key: 'tect',  kind: 'source', type: 'root', forms: ['tect'],  gloss: '盖——protect 在前面盖住、detect 把盖子揭开', tier: 'more' },
+    { key: 'cis',   kind: 'source', type: 'root', forms: ['cis'],   gloss: '切——decide 切一刀定下来、precise 切得正好', tier: 'more' },
+    { key: 'nom',   kind: 'source', type: 'root', forms: ['nom'],   gloss: '名字——name 换了个写法，economy 是管家记账那摊事', tier: 'more' },
 
-    /* ============ 五、词根补充（碰上再查，全部收进次要位置，不占主位置） ============ */
-    { key: 'sour',  kind: 'source', type: 'root', forms: ['sour'],  gloss: '涌出、升起（source 涌出来的源头）', tier: 'more' },
-    { key: 'wand',  kind: 'source', type: 'root', forms: ['wand'],  gloss: '漫游（wander 到处走）', tier: 'more' },
-    { key: 'bend',  kind: 'source', type: 'root', forms: ['bend'],  gloss: '弯（bend 本身就是这个词）', tier: 'more' },
-    { key: 'funct', kind: 'source', type: 'root', forms: ['funct'], gloss: '履行、起作用（function）', tier: 'more' },
-    { key: 'flict', kind: 'source', type: 'root', forms: ['flict'], gloss: '打、撞（conflict 撞在一起→冲突）', tier: 'more' },
-    { key: 'nerv',  kind: 'source', type: 'root', forms: ['nerv'],  gloss: '神经（nerve、nervous）', tier: 'more' },
-    { key: 'memor', kind: 'source', type: 'root', forms: ['memor'], gloss: '记得（memory 本身就是这个词）', tier: 'more' },
-    { key: 'prais', kind: 'source', type: 'root', forms: ['prais'], gloss: '估价→后来变成「夸」（praise）', tier: 'more' },
-    { key: 'cess',  kind: 'source', type: 'root', forms: ['cess', 'ced'], gloss: '走、让（process 往前走、succeed 走到后面→成功）', tier: 'more' },
-    { key: 'pend',  kind: 'source', type: 'root', forms: ['pend', 'pens'], gloss: '挂着（depend 挂着别人→依赖）', tier: 'more' },
-    { key: 'text',  kind: 'source', type: 'root', forms: ['text'],  gloss: '编织（text 编出来的东西→文本）', tier: 'more' },
-    { key: 'vit',   kind: 'source', type: 'root', forms: ['vit', 'viv'], gloss: '生命（vitamin 生命需要的东西）', tier: 'more' },
-    { key: 'spir',  kind: 'source', type: 'root', forms: ['spir', 'spira', 'spire'], gloss: '呼吸（inspire 吹口气进去→启发）', tier: 'more',
-      note: '拉丁 spirare「呼吸」→ inspire / spirit / respiration' },
-    { key: 'mir',   kind: 'source', type: 'root', forms: ['mir', 'mira', 'mire'], gloss: '惊奇、望（mirror 对着看的东西、admire 看着惊叹）', tier: 'more',
-      note: '拉丁 mirari「惊奇」→ admire / miracle / mirror' },
-    { key: 'chase', kind: 'source', type: 'root', forms: ['chase'], gloss: '追、抓（purchase 追着去拿→购买）', tier: 'more',
-      note: '拉丁 captiare → 古法语 chacier「追猎」' },
+    /* ============ 五、词根补充（碰上再查，全部收进「更多构件」） ============ */
+    { key: 'sour',  kind: 'source', type: 'root', forms: ['sour'],  gloss: '冒出来——source 水冒出来的那个地方', tier: 'more' },
+    { key: 'wand',  kind: 'source', type: 'root', forms: ['wand'],  gloss: '到处走——wander 就是乱逛', tier: 'more' },
+    { key: 'bend',  kind: 'source', type: 'root', forms: ['bend'],  gloss: '弯——bend 本身就是弯', tier: 'more' },
+    { key: 'funct', kind: 'source', type: 'root', forms: ['funct'], gloss: '干活——function 就是它干的活', tier: 'more' },
+    { key: 'flict', kind: 'source', type: 'root', forms: ['flict'], gloss: '撞——conflict 撞到一块儿，就吵起来了', tier: 'more' },
+    { key: 'nerv',  kind: 'source', type: 'root', forms: ['nerv'],  gloss: '神经——nervous 是神经绷着', tier: 'more' },
+    { key: 'memor', kind: 'source', type: 'root', forms: ['memor'], gloss: '记——memory 就是记住的东西', tier: 'more' },
+    { key: 'prais', kind: 'source', type: 'root', forms: ['prais'], gloss: '夸——praise 一句好话', tier: 'more' },
+    { key: 'cess',  kind: 'source', type: 'root', forms: ['cess', 'ced'], gloss: '走——process 往前走、succeed 走到最后就成', tier: 'more' },
+    { key: 'pend',  kind: 'source', type: 'root', forms: ['pend', 'pens'], gloss: '挂着——depend 挂在别人身上', tier: 'more' },
+    { key: 'text',  kind: 'source', type: 'root', forms: ['text'],  gloss: '编出来——text 是编出来的东西，一段文章', tier: 'more' },
+    { key: 'vit',   kind: 'source', type: 'root', forms: ['vit', 'viv'], gloss: '活着——vitamin 是让人活着的那点东西', tier: 'more' },
+    { key: 'spir',  kind: 'source', type: 'root', forms: ['spir', 'spira', 'spire'], gloss: '喘气——inspire 是往你心里吹一口气', tier: 'more',
+      note: '跟 spirit（精神）一起记' },
+    { key: 'mir',   kind: 'source', type: 'root', forms: ['mir', 'mira', 'mire'], gloss: '看愣住——admire 看着发愣、mirror 天天对着看', tier: 'more',
+      note: '跟 miracle（奇事）一起记' },
+    { key: 'chase', kind: 'source', type: 'root', forms: ['chase'], gloss: '追——purchase 追着去拿到手，就是买', tier: 'more',
+      note: 'chase 本身就是追' },
 
-    /* ================= 六、自建家族（rules.md 第九节末尾，成串出现，继续扩） =================
-       这一类是我自己攒的，查不到词源依据，账本单独记在 self 栏，
+    /* ================= 六、自建家族（成串出现，继续扩） =================
+       这一类是自己攒的，查不到依据，账本单独记在 self 栏，
        卡片上一律标「自造」，措辞里也不许出现「根」字。 */
-    { key: 'ire', kind: 'self', type: 'family', forms: ['ire'], gloss: 'fire、hire 那条线上成串出现的一串', tier: 'more' },
-    { key: 'ash', kind: 'self', type: 'family', forms: ['ash'], gloss: 'crash、flash 那条线上成串出现的一串', tier: 'more' },
-    { key: 'ave', kind: 'self', type: 'family', forms: ['ave'], gloss: 'wave、cave 那条线上成串出现的一串', tier: 'more' }
+    { key: 'ire', kind: 'self', type: 'family', forms: ['ire'], gloss: 'fire、hire、tire 这一串里都有的 ire', tier: 'more' },
+    { key: 'ash', kind: 'self', type: 'family', forms: ['ash'], gloss: 'crash、flash、wash 这一串里都有的 ash', tier: 'more' },
+    { key: 'ave', kind: 'self', type: 'family', forms: ['ave'], gloss: 'wave、cave、save 这一串里都有的 ave', tier: 'more' }
   ]
 };
 
@@ -8885,6 +8937,17 @@ function bubBring(chip){
   catch(e){}
 }
 
+/* 2026-12-04 音素格子自己的例词：点开哪一格就念哪个音的代表词，比让机器念一个符号靠谱。
+   取词顺序与「全部音素面板」一致：先在对比词里挑，没有再取同类词，最后退到当前单词。 */
+function phExWord(sym){
+  const d = P2[String(sym || '').trim()] || {};
+  const c0 = (Array.isArray(d.cmp) ? d.cmp : [])[0];
+  const s0 = (Array.isArray(d.same) ? d.same : [])[0];
+  const ex = (c0 && c0.w) ? String(c0.w)
+           : ((typeof s0 === 'string') ? s0 : String((s0 && s0.w) || ''));
+  return String(ex || (cur && cur.w) || '').trim();
+}
+
 function openBub(w, idx, chip){
   const a = analyzeIPA(w.ipa);
   const it = a.items[idx];
@@ -8899,6 +8962,8 @@ function openBub(w, idx, chip){
   h.innerHTML = bubHTML(w, idx);
   bubPlace();
   bubArm();
+  /* 2026-12-04 点开即出声：点哪一格就念哪一格，不用再翻按钮 */
+  try{ const ex = phExWord(bub.sym); if(ex) PV.play(ex); }catch(e){}
 }
 
 /* ============================================================
@@ -9707,12 +9772,7 @@ function bubAct(act, el){
   /* 音素自己的「听一下」：拿它最典型的例词发一遍，比机器念一个音标符号靠谱 */
   if(act === 'sym'){
     const sym = String(el.dataset.sym || bub.sym || '').trim();
-    const d = P2[sym] || {};
-    const c0 = (Array.isArray(d.cmp) ? d.cmp : [])[0];
-    const s0 = (Array.isArray(d.same) ? d.same : [])[0];
-    const ex = (c0 && c0.w) ? String(c0.w)
-             : ((typeof s0 === 'string') ? s0 : String((s0 && s0.w) || ''));
-    PV.play(ex || (cur && cur.w) || '');
+    PV.play(phExWord(sym));
     el.classList.add('on');
     setTimeout(() => el.classList.remove('on'), 420);
     bubArm();
@@ -10413,19 +10473,22 @@ function mrowRestore(id, key, whole){
   else mineRecalc(e);
   saveM();
 }
-/* ---------- 那一行的编辑条：输入框预填释义 + 根/记/我 + 保存/取消 ---------- */
+/* ---------- 那一行的编辑条：多行文本框预填 + 根/记/我 + 保存 / 还原原话 / 取消 ----------
+   2026-12-03：从单行 input 换成 textarea，跟音素气泡同一个套路。
+   词根词缀要写的是「一句话怎么记」，单行输入框连一句完整的话都塞不下。 */
 function mrowEditHTML(id, key, val, text, mark, old){
   return '<div class="mrowedit" data-mrowed="' + esc(key) + '" data-word="' + esc(id) + '" data-text="' + esc(text) + '" data-old="' + esc(old) + '">'
-    + '<input class="mrowin" type="text" data-mrowin="1" value="' + esc(val) + '" placeholder="这一段的释义，比如「高处」">'
+    + '<textarea class="mrowin mrowta" rows="2" data-mrowin="1" spellcheck="false" placeholder="一句人话，比如：哦，这就是我能挣到的最多的钱吗">' + esc(val) + '</textarea>'
     + MROW_MARKS.map(m => '<button class="mrowmk' + (m === mark ? ' cur' : '') + '" data-mrowmk="' + m + '">' + segMarkLabel(m) + '</button>').join('')
     + '<button class="mrowbtn pri" data-mrowsave="1">保存</button>'
+    + '<button class="mrowbtn" data-mrowundo="1">还原原话</button>'
     + '<button class="mrowbtn" data-mrowcancel="1">取消</button>'
     + '</div>';
 }
 function mrowAddHTML(id){
   return '<div class="mrowedit mrowaddbox" data-mrowaddbox="1" data-word="' + esc(id) + '">'
-    + '<input class="mrowin" type="text" data-addtext="1" placeholder="片段，比如 re-">'
-    + '<input class="mrowin" type="text" data-addval="1" placeholder="你的含义，比如「再、回」">'
+    + '<input class="mrowin" type="text" data-addtext="1" placeholder="拆出来的那一小段，比如 most 里的 o">'
+    + '<textarea class="mrowin mrowta" rows="2" data-addval="1" spellcheck="false" placeholder="一句人话，比如「哦，这就是我能挣到的最多的钱吗」"></textarea>'
     + '<button class="mrowbtn pri" data-mrowaddsave="1">保存</button>'
     + '<button class="mrowbtn" data-mrowaddcancel="1">取消</button>'
     + '</div>';
@@ -10444,11 +10507,26 @@ function bindMrowKeys(box){
   if(!box) return;
   [box.querySelector('[data-mrowin]'), box.querySelector('[data-addtext]'), box.querySelector('[data-addval]')].forEach(inp => {
     if(!inp) return;
+    const isTa = inp.tagName === 'TEXTAREA';
     inp.addEventListener('keydown', ev => {
-      if(ev.key === 'Enter'){ ev.preventDefault(); ev.stopPropagation(); if(box.hasAttribute('data-mrowaddbox')) mrowAddBox(box); else mrowSaveBox(box); }
+      if(ev.key === 'Enter'){
+        /* 多行框：回车就是换行；要存按 Ctrl / ⌘ + 回车（也有「保存」按钮） */
+        if(isTa && !(ev.ctrlKey || ev.metaKey)) return;
+        ev.preventDefault(); ev.stopPropagation();
+        if(box.hasAttribute('data-mrowaddbox')) mrowAddBox(box); else mrowSaveBox(box);
+      }
       else if(ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); mrowCloseEdit(); }
     });
   });
+}
+/* 还原原话：这一条退回模板里的原话（自己加的那条直接撤掉） */
+function mrowUndoBox(box){
+  if(!box || !cur) return;
+  const id  = String(box.dataset.word || cur.w || '').toLowerCase();
+  const key = String(box.dataset.mrowed || '');
+  if(!key) return;
+  mrowRestore(id, key, false);
+  mrowAfter();
 }
 /* 点一行构件 → 就地开编辑条（再点同一行＝收起） */
 function mrowOpen(row){
@@ -10931,77 +11009,195 @@ function segRestore(id, t){
   ls.set(SEGKEY, o);
 }
 
-function structHTML(w){
+/* ---------- 单词拆解：一段一段都能自己改、自己加、自己删 ----------
+   存法：整条拆解写进 overrides[词].struct（原来那份仍在 data 文件里，一个字没动），
+   所以「还原原话」＝把这条覆盖直接删掉，退回的就是真正的原话，不是近似值。 */
+function structList(w){
   const st = Array.isArray(w.struct) ? w.struct : [];
+  return st.filter(s => s && String(s.t || '').trim()).map(s => ({
+    t: String(s.t || '').trim(),
+    g: String(s.g || '').trim(),
+    k: (s.k === 'm' || s.k === 'w') ? s.k : 'r'
+  }));
+}
+/* 这个词的拆解是不是被自己改过（整条覆盖在，就算改过） */
+function structDirty(){
+  if(!cur) return false;
+  const o = overrides[String(cur.w || '').toLowerCase()];
+  return !!(o && Array.isArray(o.struct));
+}
+function structSet(w, list){
+  const id = String((w && w.w) || '').toLowerCase();
+  if(!id) return;
+  const clean = (Array.isArray(list) ? list : [])
+    .map(s => ({
+      t: String((s && s.t) || '').trim(),
+      g: String((s && s.g) || '').trim(),
+      k: (s && (s.k === 'm' || s.k === 'w')) ? s.k : 'r'
+    }))
+    .filter(s => s.t);
+  const o = overrides[id] || (overrides[id] = {});
+  o.struct = clean;
+  saveO();
+  try{ if(typeof morphRecordMine === 'function') morphRecordMine(id, morphMineSegs(id)); }catch(err){}
+}
+function structHTML(w){
+  const st = structList(w);
   const id = String(w.w || '').toLowerCase();
-  return st.map((s, i) => {
-    const k = (s.k === 'm' || s.k === 'w') ? s.k : 'r';
+  const ro = !!(cur && cur.bSrc);
+  const whole = structDirty();
+  const rows = st.map((s, i) => {
+    const k = s.k;
     const ov = segEdit(id, segKeyOf(s.t));
-    const gloss = ov ? ov.val : (s.g || '');
+    const gloss = ov ? ov.val : s.g;
     const g = gloss ? `<span class="segglos">${esc(gloss)}</span>` : '';
     let tag, tip, back = '';
     if(ov){
       tag = `<span class="tag myed" title="你改过">我</span>`
           + (ov.mark !== 'w' ? `<span class="tag ${ov.mark}">${segMarkLabel(ov.mark)}</span>` : '');
       tip = ` title="你改过，原为：${esc(segMarkLabel(k))} · ${esc(s.g || '（没写释义）')}"`;
-      back = `<button class="segback" data-segback="${i}" title="这一条退回词源原值">复原</button>`;
+      back = `<button class="segback" data-segback="${i}" title="这一段退回原话">还原原话</button>`;
     } else {
       tag = `<span class="tag ${k}">${segMarkLabel(k)}</span>`;
-      tip = ' title="点这一行就地改：改释义、换根 / 记 / 我"';
+      tip = whole
+        ? ' title="点这一行接着改：拆出来的段、怎么记，都能重写"'
+        : ' title="点这一行就地改：拆出来的段、怎么记，都能重写"';
     }
     return `<div class="seg${ov ? ' myed-row' : ''}" data-seg="${i}"${tip}>`
          + `<span class="segtxt">${esc(s.t)}</span>${tag}${g}${back}</div>`;
-  }).join('');
+  });
+  /* 只读卡不给加；普通词无论原来有没有拆解，都给一个自己加的入口 */
+  if(!ro) rows.push(`<button class="segadd" data-segadd="1" title="自己加一段拆解：比如 most 只留一个 o，配一句人话">＋加一段拆解</button>`);
+  if(!rows.length) return '';
+  return rows.join('');
 }
 
-/* 点一行进编辑：释义就地改，标记就地换，不弹面板 */
+/* 一行编辑条：拆出来的那段（单行）＋ 怎么记（多行，写一句人话）＋ 保存 / 还原原话 / 取消 */
+function segEditInner(w, i){
+  const id = String(w.w || '').toLowerCase();
+  const list = structList(w);
+  const isNew = !(i >= 0 && i < list.length);
+  const s = isNew ? { t:'', g:'', k:'w' } : list[i];
+  const k = s.k;
+  const ov = isNew ? null : segEdit(id, segKeyOf(s.t));
+  const mark = ov ? ov.mark : (k === 'w' ? 'w' : 'r');   // 头一次改＝算你改的
+  return `<input class="segin" type="text" data-segin="${isNew ? -1 : i}" value="${esc(s.t)}" placeholder="拆出来的一段，比如 most 里的 o">`
+    + `<textarea class="segta" rows="2" data-seggin="1" spellcheck="false" placeholder="一句人话，比如：哦，这就是我能挣到的最多的钱吗">${esc(ov ? ov.val : s.g)}</textarea>`
+    + `<div class="segact">`
+    + ['r','m','w'].map(m => `<button class="segmk${m === mark ? ' cur' : ''}" data-segmk="${m}">${segMarkLabel(m)}</button>`).join('')
+    + `<button class="segbtn pri" data-segsave="${isNew ? -1 : i}">保存</button>`
+    + `<button class="segbtn" data-segundo="${isNew ? -1 : i}">还原原话</button>`
+    + `<button class="segbtn" data-segcancel="1">取消</button>`
+    + (isNew ? '' : `<button class="segbtn del" data-segdel="${i}">删掉这段</button>`)
+    + `</div>`;
+}
+
+/* 点一行进编辑：整块竖排，跟音素气泡一个套路，不弹面板 */
 function openSegEdit(row){
   if(!row || !cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
   const w = merged(cur);
-  const st = Array.isArray(w.struct) ? w.struct : [];
   const i = +row.dataset.seg;
-  const s = st[i];
-  if(!s) return;
-  const id = String(w.w || '').toLowerCase();
-  const k = (s.k === 'm' || s.k === 'w') ? s.k : 'r';
-  const ov = segEdit(id, segKeyOf(s.t));
-  const mark = ov ? ov.mark : (k === 'w' ? 'w' : 'r');   // 头一次改＝算你改的
+  if(!structList(w)[i]) return;
   row.dataset.segOpen = '1';
   row.classList.remove('myed-row');
   row.classList.add('editing');
   row.removeAttribute('data-seg');
-  row.innerHTML = `<span class="segtxt">${esc(s.t)}</span>`
-    + `<input class="segin" type="text" data-segin="${i}" value="${esc(ov ? ov.val : (s.g || ''))}" placeholder="这一段的释义，留空也成">`
-    + ['r','m','w'].map(m => `<button class="segmk${m === mark ? ' cur' : ''}" data-segmk="${m}">${segMarkLabel(m)}</button>`).join('')
-    + `<button class="segbtn pri" data-segsave="${i}">存下</button>`
-    + `<button class="segbtn" data-segcancel="1">算了</button>`;
+  row.innerHTML = segEditInner(w, i);
   const inp = row.querySelector('.segin');
   if(inp){ inp.focus(); inp.select(); }
 }
 
-/* 存下这一行：原值一直记着，所以随时能退回 */
+/* 加一段：模板里没拆过的词也能自己拆 */
+function segAddRow(){
+  if(!cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
+  const box = document.querySelector('#cardHost .struct');
+  if(!box) return;
+  if(box.querySelector('.seg.editing')) return;
+  const w = merged(cur);
+  const holder = document.createElement('div');
+  holder.className = 'seg editing';
+  holder.dataset.segOpen = '1';
+  holder.dataset.segNew = '1';
+  holder.innerHTML = segEditInner(w, -1);
+  const btn = box.querySelector('[data-segadd]');
+  if(btn) box.insertBefore(holder, btn); else box.appendChild(holder);
+  const ta = holder.querySelector('.segin');
+  if(ta) ta.focus();
+}
+
+/* 保存这一段：填了段就算改（新段直接追加） */
 function segSaveRow(i){
   const host = document.getElementById('cardHost');
   const row = host && host.querySelector('.seg.editing');
   if(!row || !cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
   const w = merged(cur);
-  const st = Array.isArray(w.struct) ? w.struct : [];
-  const s = st[i];
-  if(!s) return;
-  const inp = row.querySelector('.segin');
+  const list = structList(w);
+  const idx = +i;
+  const tIn = row.querySelector('.segin');
+  const gIn = row.querySelector('.segta');
   const mk = row.querySelector('.segmk.cur');
-  segSave(w.w, s.t, s.g, inp ? inp.value : '', mk ? mk.dataset.segmk : 'w');
+  const t = tIn ? String(tIn.value || '').trim() : '';
+  const g = gIn ? String(gIn.value || '').trim() : '';
+  const mark = mk ? mk.dataset.segmk : 'w';
+  if(idx >= 0 && idx < list.length){
+    list[idx] = { t: t || list[idx].t, g: g, k: mark };
+  }else{
+    if(!t){ vmToast('先写拆出来的那一段'); if(tIn) tIn.focus(); return; }
+    list.push({ t: t, g: g, k: mark });
+  }
+  structSet(w, list);
   renderCard();
   if(document.getElementById('shBook').classList.contains('open')) renderBook();
 }
 
+/* 还原原话：这一段退回模板里原本那句话；自己加的那段没有原话，就直接撤掉 */
+function segUndoRow(i){
+  if(!cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
+  const w = merged(cur);
+  const list = structList(w);
+  const orig = structList(cur);            // cur 是 data 文件里那份，没被覆盖过
+  const idx = +i;
+  if(!(idx >= 0 && idx < list.length)) return;
+  const removed = list[idx].t;
+  if(idx < orig.length && orig[idx]) {
+    list[idx] = { t: orig[idx].t, g: orig[idx].g, k: orig[idx].k };
+    segRestore(w.w, orig[idx].t);
+  }else{
+    list.splice(idx, 1);
+    segRestore(w.w, removed);
+  }
+  structSet(w, list);
+  renderCard();
+  if(document.getElementById('shBook').classList.contains('open')) renderBook();
+}
+
+/* 删掉这一段 */
+function segDelRow(i){
+  if(!cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
+  const w = merged(cur);
+  const list = structList(w);
+  const idx = +i;
+  if(!(idx >= 0 && idx < list.length)) return;
+  list.splice(idx, 1);
+  structSet(w, list);
+  renderCard();
+  if(document.getElementById('shBook').classList.contains('open')) renderBook();
+}
+
+/* 点旧样式的「复原」：这一段退回原话（兼容之前存下的单段覆盖） */
 function segRestoreRow(i){
   if(!cur) return;
+  if(cur.bSrc){ vmToast('基础词表只读：这里不能改'); return; }
   const w = merged(cur);
-  const st = Array.isArray(w.struct) ? w.struct : [];
-  const s = st[i];
-  if(!s) return;
-  segRestore(w.w, s.t);
+  const list = structList(w);
+  const idx = +i;
+  if(!(idx >= 0 && idx < list.length)) return;
+  segRestore(w.w, list[idx].t);
   renderCard();
   if(document.getElementById('shBook').classList.contains('open')) renderBook();
 }
@@ -11829,7 +12025,7 @@ window.VM_BASE = {
 };
 
 /* 面板挂在 body 上，不经过 #cardHost 与 #alist 的委托，单独接一层 */
-/* 基础词表入口已经从顶栏收进「复习」下拉（data-rev="base"），这里只留面板自己的开关 */
+/* 基础词表入口已经在「词表」下拉里（data-list="base"），这里只留面板自己的开关 */
 (function bindBase(){
   const closeBtn = document.getElementById('bClose');
   if(closeBtn) closeBtn.addEventListener('click', bShutPanel);
@@ -11927,8 +12123,19 @@ function sideSet(on){
     sideEl.classList.toggle('hide', !on);
   }
 }
-document.getElementById('btnList').addEventListener('click', () => {
-  sideSet(sideNarrow() ? !sideEl.classList.contains('show') : sideEl.classList.contains('hide'));
+/* 词表这颗按钮也做成下拉：两个口子分开走 —— 「要背的新词」就是原来那份自己攒的清单，
+   「基础词表」还是那张只读的七类全量表，两边不许混。 */
+document.getElementById('btnList').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMenu('listMenu', 'btnList');
+});
+document.getElementById('listMenu').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-list]');
+  if(!b) return;
+  closeMenus();
+  if(b.dataset.list === 'new'){ sideSet(true); return; }
+  if(b.dataset.list === 'base'){ bOpenPanel(); return; }
 });
 sideMask.addEventListener('click', () => sideSet(false));
 document.getElementById('sideX').addEventListener('click', () => sideSet(false));
@@ -11981,11 +12188,11 @@ function placeMenu(mid, bid){
   m.style.top = top + 'px';
   m.style.visibility = '';
 }
-function placeRevMenu(){ placeMenu('revMenu', 'btnReview'); placeMenu('expMenu', 'btnExp'); }
+function placeRevMenu(){ placeMenu('revMenu', 'btnReview'); placeMenu('listMenu', 'btnList'); placeMenu('expMenu', 'btnExp'); }
 
 /* 同一时刻只开一个下拉；开了谁都把另一个收掉，按钮上的 caret 跟着转 */
 function closeMenus(except){
-  [['revMenu', 'btnReview'], ['expMenu', 'btnExp']].forEach(([mid, bid]) => {
+  [['revMenu', 'btnReview'], ['listMenu', 'btnList'], ['expMenu', 'btnExp']].forEach(([mid, bid]) => {
     if(mid === except) return;
     const m = document.getElementById(mid);
     if(m) m.classList.remove('on');
@@ -12024,8 +12231,6 @@ document.getElementById('revMenu').addEventListener('click', e => {
   const m = document.getElementById('revMenu');
   if(b.dataset.rev === 'due'){ setReview(!reviewMode); closeMenus(); return; }
   if(b.dataset.rev === 'all'){ closeMenus(); PALL.open(); return; }
-  /* 基础词表挪进这个下拉了：和以前独占一行的那颗按钮是同一个面板 */
-  if(b.dataset.rev === 'base'){ closeMenus(); bOpenPanel(); return; }
 });
 
 /* 导出下拉：收藏的词/例句 → 词库面板；我改过的、自己造的都落在账本对应那一栏 */
@@ -12055,6 +12260,28 @@ function shBookOpen(col){
 
 /* 点空白处收菜单 */
 document.addEventListener('click', () => closeMenus());
+
+/* 按屏幕坐标找最近的那一枚音素格：只在音素行附近认账，不干扰卡片其它地方 */
+function pcNearest(x, y){
+  const hit = document.elementFromPoint(x, y);
+  const scope = (hit && hit.closest) ? hit.closest('.phons') : null;
+  const boxes = scope ? [scope] : Array.prototype.slice.call(document.querySelectorAll('.phons'));
+  if(!boxes.length) return null;
+  const limit = scope ? 16 : 6;
+  let best = null, bd = 1e9;
+  boxes.forEach(box => {
+    box.querySelectorAll('.pc').forEach(c => {
+      if(+c.dataset.p < 0) return;              /* 「还没有音标」那格本来就宽，不用兜底 */
+      const r = c.getBoundingClientRect();
+      if(!r.width || !r.height) return;
+      const dx = Math.max(r.left - x, 0, x - r.right);
+      const dy = Math.max(r.top - y, 0, y - r.bottom);
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if(d < bd){ bd = d; best = c; }
+    });
+  });
+  return (best && bd <= limit) ? best : null;
+}
 
 /* 点音素：只有被点的那一个亮，说明只讲这一个音在本词里怎么用 */
 document.getElementById('cardHost').addEventListener('click', e => {
@@ -12102,6 +12329,11 @@ document.getElementById('cardHost').addEventListener('click', e => {
   }
   const segSaveBtn = e.target.closest('[data-segsave]');
   if(segSaveBtn){ e.stopPropagation(); segSaveRow(+segSaveBtn.dataset.segsave); return; }
+  const segUndoBtn = e.target.closest('[data-segundo]');
+  if(segUndoBtn){ e.stopPropagation(); segUndoRow(+segUndoBtn.dataset.segundo); return; }
+  const segDelBtn = e.target.closest('[data-segdel]');
+  if(segDelBtn){ e.stopPropagation(); segDelRow(+segDelBtn.dataset.segdel); return; }
+  if(e.target.closest('[data-segadd]')){ e.stopPropagation(); segAddRow(); return; }
   if(e.target.closest('[data-segcancel]')){ e.stopPropagation(); renderCard(); return; }
   const segRow = e.target.closest('[data-seg]');
   if(segRow && !segRow.dataset.segOpen){ e.stopPropagation(); openSegEdit(segRow); return; }
@@ -12156,6 +12388,7 @@ document.getElementById('cardHost').addEventListener('click', e => {
     return;
   }
   if(e.target.closest('[data-mrowsave]')){ e.stopPropagation(); mrowSaveBox(e.target.closest('.mrowedit')); return; }
+  if(e.target.closest('[data-mrowundo]')){ e.stopPropagation(); mrowUndoBox(e.target.closest('.mrowedit')); return; }
   if(e.target.closest('[data-mrowcancel]')){ e.stopPropagation(); mrowCloseEdit(); return; }
   if(e.target.closest('[data-mrowaddsave]')){ e.stopPropagation(); mrowAddBox(e.target.closest('.mrowedit')); return; }
   if(e.target.closest('[data-mrowaddcancel]')){ e.stopPropagation(); mrowCloseEdit(); return; }
@@ -12198,7 +12431,14 @@ document.getElementById('cardHost').addEventListener('click', e => {
     handlePhonAct(actEl.dataset.act);
     return;
   }
-  const chip = e.target.closest('.pc');
+  let chip = e.target.closest('.pc');
+  /* 手机端兜底：格子只有二十来像素宽，手指一偏就落到两格之间的缝里、
+     或落到格的边框外沿（那里不算这一格），表现就是「点下去没反应」。
+     这时按点下去的坐标找最近的一格：在音素行里 16px 内算点到，行外 6px 内算点到。 */
+  if(!chip){
+    const pt = (e.changedTouches && e.changedTouches[0]) || e;
+    if(typeof pt.clientX === 'number') chip = pcNearest(pt.clientX, pt.clientY);
+  }
   if(!chip) return;
   /* 听写态：点音标既不开气泡也不动老面板，免得看答案、免得误判 */
   if(DICT.on) return;
@@ -12213,7 +12453,10 @@ document.getElementById('cardHost').addEventListener('click', e => {
   e.stopPropagation();
   const bh = document.getElementById('pBub');
   const on = !!(bh && bh.classList.contains('on'));
-  if(on && bub.sym === cit.s && bub.idx === idx){ closeBub(); return; }
+  /* 同一格再点一次＝收起来；换了词就一定是「开」，不能按「同一格」判成收起。
+     原来只比 sym 和 idx，两个词的首音素一样（month / many 的 m）时，
+     点第二个词的第一格会被当成「再点一次」，直接收掉，看着就是点不开。 */
+  if(on && bub.word && cw && bub.word.w === cw.w && bub.sym === cit.s && bub.idx === idx){ closeBub(); return; }
   closeBub();
   openBub(cw, idx, chip);
 });
@@ -12386,7 +12629,12 @@ document.getElementById('eSave').addEventListener('click', () => {
   document.getElementById('shEdit').classList.remove('open');
   renderCard(); renderList();
 });
-document.addEventListener('dblclick', e => { if(e.target.closest('.card')) openEdit(); });
+/* 双击卡片＝改这个词的解释。但音素格上永远不算：手机上想「再点一下把气泡收起来」时，
+   两下点得快点会被浏览器合成为双击，编辑面板整个盖上来，看着就是「音标点不开、点错」。 */
+document.addEventListener('dblclick', e => {
+  if(e.target.closest && e.target.closest('.pc')) return;
+  if(e.target.closest('.card')) openEdit();
+});
 
 /* ================= 构件页 ================= */
 (function bindMph(){
