@@ -21,14 +21,15 @@
      why   可选  scope: none 时写清为什么不自动匹配
      note  可选  备注
 
-   2026-12-02 全表整改口径（用户定的）：
-     · 一个构件要能用学生已经会的词一眼锚定，不为记一个词再记一套东西；
-     · 需要额外记古写法、拉丁词源、或解释本身还要再解释的 → tier: more，收进次要位置；
-     · 变体写法只在 forms 里保留最常见的，其余写进 note，不进学生的记忆负担。
+   2026-12-03 全表重写口径（用户定的，79 条全部过一遍）：
+     · 只写「一个读音 / 一个画面 + 一句人话」，像 most 里的 o ——「哦，这就是我能
+       挣到的最多的钱吗」，看完就记住，不写词源、不写术语、不写拉丁语怎么演变的；
+     · 每条只留一个记忆点，不贪多；同一个构件不再附带第二层解释；
+     · 变体写法只在 forms 里留着，note 里只写「跟谁容易混」，不写语源。
 ============================================================ */
 window.MORPH_DATA = {
-  version: '1.2.0',
-  updated: '2026-12-02',
+  version: '1.3.0',
+  updated: '2026-12-03',
 
   /* 类型的中文标签，卡片上显示用（自造件一律换成「自造」，不出现「根」字） */
   types: {
@@ -47,119 +48,113 @@ window.MORPH_DATA = {
   weights: { seen: 3, box: 4, wrong: 5 },
 
   items: [
-    /* ================= 一、字母串（原「字母物象」） =================
-       单字母物象要额外记 14 个「b 是房子、d 是大门……」，本身不是词素，
-       考试也不考，全部降级到次要位置，只作参考。
-       ar 是学生已经在 are / art 里认识的串，零负担，留在主位置。 */
-    { key: 'b',  kind: 'source', type: 'letter', forms: ['b'],  gloss: '房子（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'd',  kind: 'source', type: 'letter', forms: ['d'],  gloss: '大门（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'n',  kind: 'source', type: 'letter', forms: ['n'],  gloss: '小门（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'c',  kind: 'source', type: 'letter', forms: ['c'],  gloss: '嘴（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'f',  kind: 'source', type: 'letter', forms: ['f'],  gloss: '手（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'h',  kind: 'source', type: 'letter', forms: ['h'],  gloss: '高（high 的第一个字母）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'o',  kind: 'source', type: 'letter', forms: ['o'],  gloss: '圈（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 's',  kind: 'source', type: 'letter', forms: ['s'],  gloss: '蛇（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'm',  kind: 'source', type: 'letter', forms: ['m'],  gloss: '山（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'r',  kind: 'source', type: 'letter', forms: ['r'],  gloss: '苗（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'l',  kind: 'source', type: 'letter', forms: ['l'],  gloss: '棍（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'v',  kind: 'source', type: 'letter', forms: ['v'],  gloss: '剪刀（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'p',  kind: 'source', type: 'letter', forms: ['p'],  gloss: '平面（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    { key: 'g',  kind: 'source', type: 'letter', forms: ['g'],  gloss: '哥（联想用，不考）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
-    /* ar：不再讲「变成……的人」，直接用学生已经会的 are / art 锚定 */
-    { key: 'ar', kind: 'source', type: 'letter', forms: ['ar'], gloss: 'are、art 里都有的那串 ar（car、park、star 也是它）', note: '旧写法「……样的人（liar、scholar）」要另外记一层，已改掉' },
-    /* ow：不再讲抽象的「到处」，改讲 know / now 里这串字母的两种读音 */
-    { key: 'ow', kind: 'source', type: 'letter', forms: ['ow'], gloss: 'know 里读「欧」，now 里读「奥」——同一串 ow 两个读法', tier: 'more' },
+    /* ================= 一、字母串 =================
+       单字母不占位置（几乎词词都有），只作读音锚点：看到这个字母，心里先出那个音。 */
+    { key: 'b',  kind: 'source', type: 'letter', forms: ['b'],  gloss: '读「拨」——ball 一拨就滚了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'd',  kind: 'source', type: 'letter', forms: ['d'],  gloss: '读「得」——door 一推，得开', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'n',  kind: 'source', type: 'letter', forms: ['n'],  gloss: '读「嗯」——no 一声嗯，就是不行', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'c',  kind: 'source', type: 'letter', forms: ['c'],  gloss: '读「克」——cat 一开口就是克', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'f',  kind: 'source', type: 'letter', forms: ['f'],  gloss: '读「夫」——five 一吹气就成夫', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'h',  kind: 'source', type: 'letter', forms: ['h'],  gloss: '读「喝」——hot 哈一口气就是喝', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    /* o：用户点名要的那句，按这个写法当样板 */
+    { key: 'o',  kind: 'source', type: 'letter', forms: ['o'],  gloss: '读「哦」——哦，这就是我能挣到的最多的钱吗（most 里的 o 就这一声）', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 's',  kind: 'source', type: 'letter', forms: ['s'],  gloss: '读「丝」——six 一出声就是丝', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'm',  kind: 'source', type: 'letter', forms: ['m'],  gloss: '闭上嘴的「嗯」——mom 一闭嘴就出来了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'r',  kind: 'source', type: 'letter', forms: ['r'],  gloss: '读「若」——red 舌尖一卷就是若', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'l',  kind: 'source', type: 'letter', forms: ['l'],  gloss: '读「了」——look 舌头顶上去就是了', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'v',  kind: 'source', type: 'letter', forms: ['v'],  gloss: '咬住下唇的「乌」——very 一咬唇就出来', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'p',  kind: 'source', type: 'letter', forms: ['p'],  gloss: '读「泼」——pen 一喷气就是泼', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'g',  kind: 'source', type: 'letter', forms: ['g'],  gloss: '读「格」——go 一张口就是格', tier: 'more', scope: 'none', why: '单字母几乎词词都有，记账没有信号量' },
+    { key: 'ar', kind: 'source', type: 'letter', forms: ['ar'], gloss: '一个「啊」带卷舌——car、park、star，都是这一声' },
+    { key: 'ow', kind: 'source', type: 'letter', forms: ['ow'], gloss: '两种读法：know 里读「欧」，now 里读「奥」——看后头有没有 k', tier: 'more' },
 
-    /* ================= 二、前缀（rules.md 第九节） =================
-       主位置只留 6 个：re / pre / con / ex / in / dis —— 都是学生一眼能对上已会词的。 */
-    { key: 'con',   kind: 'source', type: 'prefix', forms: ['con', 'com', 'cor', 'col'], gloss: '一起（connect 连在一起、combine 合到一起）',
-      note: 'cor-/col- 只是 con- 后面跟 r/l 时的写法，同一个意思，先不用记' },
-    { key: 're',    kind: 'source', type: 'prefix', forms: ['re'],   gloss: '再来一次、往回（return 回来、review 再看一遍）' },
-    { key: 'pre',   kind: 'source', type: 'prefix', forms: ['pre'],  gloss: '提前、在前面（prepare 提前准备、predict 提前说）' },
-    { key: 'ex',    kind: 'source', type: 'prefix', forms: ['ex', 'ec', 'ef', 'e'], gloss: '出来、往外（exit 出口、export 运出去）',
-      note: 'ec-/ef-/e- 是同一个「往外」，看到先按 ex 理解' },
-    { key: 'in',    kind: 'source', type: 'prefix', forms: ['in', 'im', 'il', 'ir'], gloss: '往里；也常表示「不」（include 装进去、impossible 不可能）',
-      note: 'im-/il-/ir- 是 in- 的写法变化，意思不变' },
-    { key: 'dis',   kind: 'source', type: 'prefix', forms: ['dis', 'di', 'dif'], gloss: '分开、不（disagree 不同意、disappear 不见）' },
-    /* 以下降到次要位置：要么两个前缀长得像容易混，要么古写法要额外记 */
-    { key: 'pro',   kind: 'source', type: 'prefix', forms: ['pro'],  gloss: '往前（progress 往前走、promote 往前推）', tier: 'more',
-      note: '和 pre- 长得像，两个一起记容易混，先放这儿' },
-    { key: 'de',    kind: 'source', type: 'prefix', forms: ['de'],   gloss: '往下、去掉（decrease 变少、destroy 毁掉）', tier: 'more' },
-    { key: 'ad',    kind: 'source', type: 'prefix', forms: ['ad', 'at', 'ap'], gloss: '朝向、加强（adapt 朝着……改）', tier: 'more',
-      note: '旧版把 ob- 也混进这条，ob- 其实是「挡住」，已拆开' },
-    { key: 'sub',   kind: 'source', type: 'prefix', forms: ['sub', 'suc', 'suf', 'sup', 'sus'], gloss: '在下面（subway 地下铁、submarine 水下的）', tier: 'more' },
-    { key: 'trans', kind: 'source', type: 'prefix', forms: ['trans', 'tran'], gloss: '穿过、从这边到那边（transport 运过去）', tier: 'more' },
-    { key: 'inter', kind: 'source', type: 'prefix', forms: ['inter', 'intel'], gloss: '在……之间（international 国家之间的）', tier: 'more' },
-    { key: 'auto',  kind: 'source', type: 'prefix', forms: ['auto'], gloss: '自己（automatic 自动的）', tier: 'more' },
-    { key: 'sym',   kind: 'source', type: 'prefix', forms: ['sym', 'syn'], gloss: '一起（sympathy 同感）', tier: 'more' },
-    { key: 'sur',   kind: 'source', type: 'prefix', forms: ['sur'],  gloss: '在上面、超出（surface 表面）', tier: 'more' },
-    { key: 'per',   kind: 'source', type: 'prefix', forms: ['per'],  gloss: '穿过、到底（perfect 做到底）', tier: 'more' },
-    /* pur 旧版写「pro- 的古写法」，要额外记一层古写法，而且 purchase 已归到 chase 那条，删掉不重复 */
+    /* ================= 二、前缀 =================
+       主位置只留 6 个最常考、一眼能对上已会词的；其余收进「更多构件」。 */
+    { key: 'con',   kind: 'source', type: 'prefix', forms: ['con', 'com', 'cor', 'col'], gloss: '一起——connect 连在一起、combine 合成一个',
+      note: 'com- / cor- / col- 是同一个「一起」，换个字母而已' },
+    { key: 're',    kind: 'source', type: 'prefix', forms: ['re'],   gloss: '再来一次——return 回来、review 再看一遍' },
+    { key: 'pre',   kind: 'source', type: 'prefix', forms: ['pre'],  gloss: '提前——prepare 先准备好、predict 提前说' },
+    { key: 'ex',    kind: 'source', type: 'prefix', forms: ['ex', 'ec', 'ef', 'e'], gloss: '往外——exit 出口、export 运出去',
+      note: 'ec- / ef- / e- 也都是「往外」' },
+    { key: 'in',    kind: 'source', type: 'prefix', forms: ['in', 'im', 'il', 'ir'], gloss: '往里；也常是「不」——include 装进去、impossible 不行',
+      note: 'im- / il- / ir- 换个字母，意思不变' },
+    { key: 'dis',   kind: 'source', type: 'prefix', forms: ['dis', 'di', 'dif'], gloss: '分开、不——disagree 不同意、disappear 不见了' },
+    { key: 'pro',   kind: 'source', type: 'prefix', forms: ['pro'],  gloss: '往前——progress 往前走、promote 往前推', tier: 'more',
+      note: '容易跟 pre-（提前）混，看后面是「往前」还是「提前」' },
+    { key: 'de',    kind: 'source', type: 'prefix', forms: ['de'],   gloss: '往下、去掉——decrease 变少、destroy 弄没了', tier: 'more' },
+    { key: 'ad',    kind: 'source', type: 'prefix', forms: ['ad', 'at', 'ap'], gloss: '朝着——adapt 朝着它改', tier: 'more',
+      note: '别跟 ob-（挡住）混' },
+    { key: 'sub',   kind: 'source', type: 'prefix', forms: ['sub', 'suc', 'suf', 'sup', 'sus'], gloss: '在下面——subway 地下铁、submarine 水下的', tier: 'more' },
+    { key: 'trans', kind: 'source', type: 'prefix', forms: ['trans', 'tran'], gloss: '从这边到那边——transport 运过去', tier: 'more' },
+    { key: 'inter', kind: 'source', type: 'prefix', forms: ['inter', 'intel'], gloss: '在中间——international 国家之间的', tier: 'more' },
+    { key: 'auto',  kind: 'source', type: 'prefix', forms: ['auto'], gloss: '自己——automatic 自己会动', tier: 'more' },
+    { key: 'sym',   kind: 'source', type: 'prefix', forms: ['sym', 'syn'], gloss: '一块儿——sympathy 一块儿感受', tier: 'more' },
+    { key: 'sur',   kind: 'source', type: 'prefix', forms: ['sur'],  gloss: '在上面——surface 表面', tier: 'more' },
+    { key: 'per',   kind: 'source', type: 'prefix', forms: ['per'],  gloss: '做到最底——perfect 做到最底了', tier: 'more' },
 
-    /* ================= 三、后缀（rules.md 第九节） =================
-       主位置只留 5 个：-tion / -ment / -ness / -able / -ly，都是「看到就知道词性」的。 */
-    { key: 'tion',   kind: 'source', type: 'suffix', forms: ['ation', 'ition', 'ction', 'tion', 'sion'], gloss: '名词尾：把动词变成事（educate → education、invent → invention）',
-      note: '-sion 是同一件事的另一种写法' },
-    { key: 'ment',   kind: 'source', type: 'suffix', forms: ['ment'], gloss: '名词尾：动作或结果（develop → development）' },
-    { key: 'ness',   kind: 'source', type: 'suffix', forms: ['ness'], gloss: '名词尾：……的状态（happy → happiness）' },
-    { key: 'able',   kind: 'source', type: 'suffix', forms: ['able', 'ible'], gloss: '能……的（read → readable、possible）' },
-    { key: 'ly',     kind: 'source', type: 'suffix', forms: ['ly'],   gloss: '副词尾：……地（quick → quickly）' },
-    { key: 'ity',    kind: 'source', type: 'suffix', forms: ['ity'],  gloss: '名词尾：性质（able → ability）', tier: 'more' },
-    { key: 'ive',    kind: 'source', type: 'suffix', forms: ['ive'],  gloss: '形容词尾（act → active）', tier: 'more' },
-    { key: 'ous',    kind: 'source', type: 'suffix', forms: ['ous'],  gloss: '形容词尾：多……的（danger → dangerous）', tier: 'more' },
-    { key: 'antent', kind: 'source', type: 'suffix', forms: ['ant', 'ent'], gloss: '形容词／名词尾（differ → different）', tier: 'more' },
-    { key: 'al',     kind: 'source', type: 'suffix', forms: ['al'],   gloss: '形容词尾（nation → national）', tier: 'more' },
-    { key: 'ify',    kind: 'source', type: 'suffix', forms: ['ify'],  gloss: '使……（simple → simplify）', tier: 'more' },
-    { key: 'ure',    kind: 'source', type: 'suffix', forms: ['ure'],  gloss: '名词尾（fail → failure）', tier: 'more' },
-    { key: 'er',     kind: 'source', type: 'suffix', forms: ['er'],   gloss: '……的人（teach → teacher）', tier: 'more', scope: 'none', why: '不是所有 -er 都指人（wander 就不是），自动匹配会误报，留人工判断' },
-    { key: 'ion',    kind: 'source', type: 'suffix', forms: ['ion'], gloss: '名词尾：动作或结果（act → action）', tier: 'more',
-      note: '拉丁 -io/-ionis 经法语 -ion 进英语（function、exception）' },
-    { key: 'ate',    kind: 'source', type: 'suffix', forms: ['ate'], gloss: '动词尾：使……（active → activate）', tier: 'more',
-      note: '拉丁 -atus 过去分词尾 → 英语动词 -ate（indicate、create）' },
+    /* ================= 三、后缀 =================
+       主位置只留 5 个：看到就知道是「一件事 / 什么什么的样子 / 能……的 / ……地」。 */
+    { key: 'tion',   kind: 'source', type: 'suffix', forms: ['ation', 'ition', 'ction', 'tion', 'sion'], gloss: '变成了「一件事」——educate 教 → education 教育这件事',
+      note: '-sion 也是同一件事，只是写法不同' },
+    { key: 'ment',   kind: 'source', type: 'suffix', forms: ['ment'], gloss: '做出来的结果——develop 发展 → development 发展出来的成果' },
+    { key: 'ness',   kind: 'source', type: 'suffix', forms: ['ness'], gloss: '什么什么的样子——happy 高兴 → happiness 高兴这种样子' },
+    { key: 'able',   kind: 'source', type: 'suffix', forms: ['able', 'ible'], gloss: '能……的——read → readable 读得下去' },
+    { key: 'ly',     kind: 'source', type: 'suffix', forms: ['ly'],   gloss: '……地——quick 快 → quickly 快快地' },
+    { key: 'ity',    kind: 'source', type: 'suffix', forms: ['ity'],  gloss: '……这种性质——able → ability 有本事这件事', tier: 'more' },
+    { key: 'ive',    kind: 'source', type: 'suffix', forms: ['ive'],  gloss: '爱……的——act 做 → active 爱动的', tier: 'more' },
+    { key: 'ous',    kind: 'source', type: 'suffix', forms: ['ous'],  gloss: '满身都是……——danger → dangerous 到处是危险', tier: 'more' },
+    { key: 'antent', kind: 'source', type: 'suffix', forms: ['ant', 'ent'], gloss: '……的（也可以是干这事的人）——differ → different 不一样的', tier: 'more' },
+    { key: 'al',     kind: 'source', type: 'suffix', forms: ['al'],   gloss: '……的——nation 国家 → national 国家的', tier: 'more' },
+    { key: 'ify',    kind: 'source', type: 'suffix', forms: ['ify'],  gloss: '弄成……——simple 简单 → simplify 弄简单', tier: 'more' },
+    { key: 'ure',    kind: 'source', type: 'suffix', forms: ['ure'],  gloss: '……这件事——fail 失败 → failure 失败这件事', tier: 'more' },
+    { key: 'er',     kind: 'source', type: 'suffix', forms: ['er'],   gloss: '干这事的「人」——teach 教 → teacher 教的人', tier: 'more', scope: 'none', why: '不是所有 -er 都指人（wander 就不是），自动匹配会误报，留人工判断' },
+    { key: 'ion',    kind: 'source', type: 'suffix', forms: ['ion'],  gloss: '一件事、一个结果——act 做 → action 动作', tier: 'more',
+      note: '跟 -tion 是一家人，看到读「神」就对了' },
+    { key: 'ate',    kind: 'source', type: 'suffix', forms: ['ate'],  gloss: '弄成……——active 活的 → activate 弄活', tier: 'more',
+      note: '读「诶特」，别跟名词尾 -tion 混' },
 
     /* ================= 四、核心词根 =================
-       主位置只留 7 条，每条都用学生已经会的词锚定，一句话讲完。 */
-    { key: 'spect', kind: 'source', type: 'root', forms: ['spect'], gloss: '看（inspect 往里面看、expect 往外看等着）' },
-    { key: 'port',  kind: 'source', type: 'root', forms: ['port'],  gloss: '搬、运（export 运出去、airport 运人的地方）' },
-    { key: 'ject',  kind: 'source', type: 'root', forms: ['ject'],  gloss: '扔（reject 扔回去、project 往前扔出去）' },
-    { key: 'tract', kind: 'source', type: 'root', forms: ['tract'], gloss: '拉（attract 拉过来、tractor 拖拉机）' },
-    { key: 'dic',   kind: 'source', type: 'root', forms: ['dic'],   gloss: '说（dictionary 说话的书、predict 提前说）' },
-    { key: 'form',  kind: 'source', type: 'root', forms: ['form'],  gloss: '形状（uniform 一个样子、information 形状→信息）' },
-    { key: 'vers',  kind: 'source', type: 'root', forms: ['vers', 'vert'], gloss: '转（turn）：reverse 转回来、convert 转过去' },
-    /* 以下词根仍然真实可查，但要先记一层才能用，降到次要位置 */
-    { key: 'cept',  kind: 'source', type: 'root', forms: ['cept'],  gloss: '拿（accept 拿过来、receive 拿到）', tier: 'more' },
-    { key: 'st',    kind: 'source', type: 'root', forms: ['st', 'sta', 'stit'], gloss: 'stand 里那串 st：站着的地方（station 等车的地方、stadium 看比赛的地方）' },
-    { key: 'miss',  kind: 'source', type: 'root', forms: ['miss', 'mit'], gloss: '送（submit 送上去、mission 派出去的事）', tier: 'more' },
-    { key: 'quire', kind: 'source', type: 'root', forms: ['quire'], gloss: '寻求（require 要求、inquire 打听）', tier: 'more' },
-    { key: 'tect',  kind: 'source', type: 'root', forms: ['tect'],  gloss: '盖住（protect 在前面盖住、detect 揭开盖子）', tier: 'more' },
-    { key: 'cis',   kind: 'source', type: 'root', forms: ['cis'],   gloss: '切（decide 切开→定下来、precise 切得准）', tier: 'more' },
-    { key: 'nom',   kind: 'source', type: 'root', forms: ['nom'],   gloss: '名字（name 的亲戚：economy 管家的名字→经济）', tier: 'more' },
+       主位置只留 7 条，每条一句人话，用已经会的词锚定。 */
+    { key: 'spect', kind: 'source', type: 'root', forms: ['spect'], gloss: '看——inspect 往里看、expect 往外看着等' },
+    { key: 'port',  kind: 'source', type: 'root', forms: ['port'],  gloss: '搬、运——export 运出去、airport 是运人上飞机的地方' },
+    { key: 'ject',  kind: 'source', type: 'root', forms: ['ject'],  gloss: '扔——reject 扔回去、project 往前扔出去' },
+    { key: 'tract', kind: 'source', type: 'root', forms: ['tract'], gloss: '拉——attract 拉过来、tractor 拖拉机' },
+    { key: 'dic',   kind: 'source', type: 'root', forms: ['dic'],   gloss: '说——dictionary 是说话的书、predict 提前说' },
+    { key: 'form',  kind: 'source', type: 'root', forms: ['form'],  gloss: '形状——uniform 一个样子、information 有了形状的东西' },
+    { key: 'vers',  kind: 'source', type: 'root', forms: ['vers', 'vert'], gloss: '转——reverse 转回来、convert 转过去' },
+    { key: 'cept',  kind: 'source', type: 'root', forms: ['cept'],  gloss: '拿——accept 拿过来', tier: 'more' },
+    { key: 'st',    kind: 'source', type: 'root', forms: ['st', 'sta', 'stit'], gloss: '站——station 站着等车的地方、stadium 站着看比赛的地方' },
+    { key: 'miss',  kind: 'source', type: 'root', forms: ['miss', 'mit'], gloss: '送——submit 送上去、mission 派出去办的事', tier: 'more' },
+    { key: 'quire', kind: 'source', type: 'root', forms: ['quire'], gloss: '要——require 要、inquire 打听（想要知道）', tier: 'more' },
+    { key: 'tect',  kind: 'source', type: 'root', forms: ['tect'],  gloss: '盖——protect 在前面盖住、detect 把盖子揭开', tier: 'more' },
+    { key: 'cis',   kind: 'source', type: 'root', forms: ['cis'],   gloss: '切——decide 切一刀定下来、precise 切得正好', tier: 'more' },
+    { key: 'nom',   kind: 'source', type: 'root', forms: ['nom'],   gloss: '名字——name 换了个写法，economy 是管家记账那摊事', tier: 'more' },
 
-    /* ============ 五、词根补充（碰上再查，全部收进次要位置，不占主位置） ============ */
-    { key: 'sour',  kind: 'source', type: 'root', forms: ['sour'],  gloss: '涌出、升起（source 涌出来的源头）', tier: 'more' },
-    { key: 'wand',  kind: 'source', type: 'root', forms: ['wand'],  gloss: '漫游（wander 到处走）', tier: 'more' },
-    { key: 'bend',  kind: 'source', type: 'root', forms: ['bend'],  gloss: '弯（bend 本身就是这个词）', tier: 'more' },
-    { key: 'funct', kind: 'source', type: 'root', forms: ['funct'], gloss: '履行、起作用（function）', tier: 'more' },
-    { key: 'flict', kind: 'source', type: 'root', forms: ['flict'], gloss: '打、撞（conflict 撞在一起→冲突）', tier: 'more' },
-    { key: 'nerv',  kind: 'source', type: 'root', forms: ['nerv'],  gloss: '神经（nerve、nervous）', tier: 'more' },
-    { key: 'memor', kind: 'source', type: 'root', forms: ['memor'], gloss: '记得（memory 本身就是这个词）', tier: 'more' },
-    { key: 'prais', kind: 'source', type: 'root', forms: ['prais'], gloss: '估价→后来变成「夸」（praise）', tier: 'more' },
-    { key: 'cess',  kind: 'source', type: 'root', forms: ['cess', 'ced'], gloss: '走、让（process 往前走、succeed 走到后面→成功）', tier: 'more' },
-    { key: 'pend',  kind: 'source', type: 'root', forms: ['pend', 'pens'], gloss: '挂着（depend 挂着别人→依赖）', tier: 'more' },
-    { key: 'text',  kind: 'source', type: 'root', forms: ['text'],  gloss: '编织（text 编出来的东西→文本）', tier: 'more' },
-    { key: 'vit',   kind: 'source', type: 'root', forms: ['vit', 'viv'], gloss: '生命（vitamin 生命需要的东西）', tier: 'more' },
-    { key: 'spir',  kind: 'source', type: 'root', forms: ['spir', 'spira', 'spire'], gloss: '呼吸（inspire 吹口气进去→启发）', tier: 'more',
-      note: '拉丁 spirare「呼吸」→ inspire / spirit / respiration' },
-    { key: 'mir',   kind: 'source', type: 'root', forms: ['mir', 'mira', 'mire'], gloss: '惊奇、望（mirror 对着看的东西、admire 看着惊叹）', tier: 'more',
-      note: '拉丁 mirari「惊奇」→ admire / miracle / mirror' },
-    { key: 'chase', kind: 'source', type: 'root', forms: ['chase'], gloss: '追、抓（purchase 追着去拿→购买）', tier: 'more',
-      note: '拉丁 captiare → 古法语 chacier「追猎」' },
+    /* ============ 五、词根补充（碰上再查，全部收进「更多构件」） ============ */
+    { key: 'sour',  kind: 'source', type: 'root', forms: ['sour'],  gloss: '冒出来——source 水冒出来的那个地方', tier: 'more' },
+    { key: 'wand',  kind: 'source', type: 'root', forms: ['wand'],  gloss: '到处走——wander 就是乱逛', tier: 'more' },
+    { key: 'bend',  kind: 'source', type: 'root', forms: ['bend'],  gloss: '弯——bend 本身就是弯', tier: 'more' },
+    { key: 'funct', kind: 'source', type: 'root', forms: ['funct'], gloss: '干活——function 就是它干的活', tier: 'more' },
+    { key: 'flict', kind: 'source', type: 'root', forms: ['flict'], gloss: '撞——conflict 撞到一块儿，就吵起来了', tier: 'more' },
+    { key: 'nerv',  kind: 'source', type: 'root', forms: ['nerv'],  gloss: '神经——nervous 是神经绷着', tier: 'more' },
+    { key: 'memor', kind: 'source', type: 'root', forms: ['memor'], gloss: '记——memory 就是记住的东西', tier: 'more' },
+    { key: 'prais', kind: 'source', type: 'root', forms: ['prais'], gloss: '夸——praise 一句好话', tier: 'more' },
+    { key: 'cess',  kind: 'source', type: 'root', forms: ['cess', 'ced'], gloss: '走——process 往前走、succeed 走到最后就成', tier: 'more' },
+    { key: 'pend',  kind: 'source', type: 'root', forms: ['pend', 'pens'], gloss: '挂着——depend 挂在别人身上', tier: 'more' },
+    { key: 'text',  kind: 'source', type: 'root', forms: ['text'],  gloss: '编出来——text 是编出来的东西，一段文章', tier: 'more' },
+    { key: 'vit',   kind: 'source', type: 'root', forms: ['vit', 'viv'], gloss: '活着——vitamin 是让人活着的那点东西', tier: 'more' },
+    { key: 'spir',  kind: 'source', type: 'root', forms: ['spir', 'spira', 'spire'], gloss: '喘气——inspire 是往你心里吹一口气', tier: 'more',
+      note: '跟 spirit（精神）一起记' },
+    { key: 'mir',   kind: 'source', type: 'root', forms: ['mir', 'mira', 'mire'], gloss: '看愣住——admire 看着发愣、mirror 天天对着看', tier: 'more',
+      note: '跟 miracle（奇事）一起记' },
+    { key: 'chase', kind: 'source', type: 'root', forms: ['chase'], gloss: '追——purchase 追着去拿到手，就是买', tier: 'more',
+      note: 'chase 本身就是追' },
 
-    /* ================= 六、自建家族（rules.md 第九节末尾，成串出现，继续扩） =================
-       这一类是我自己攒的，查不到词源依据，账本单独记在 self 栏，
+    /* ================= 六、自建家族（成串出现，继续扩） =================
+       这一类是自己攒的，查不到依据，账本单独记在 self 栏，
        卡片上一律标「自造」，措辞里也不许出现「根」字。 */
-    { key: 'ire', kind: 'self', type: 'family', forms: ['ire'], gloss: 'fire、hire 那条线上成串出现的一串', tier: 'more' },
-    { key: 'ash', kind: 'self', type: 'family', forms: ['ash'], gloss: 'crash、flash 那条线上成串出现的一串', tier: 'more' },
-    { key: 'ave', kind: 'self', type: 'family', forms: ['ave'], gloss: 'wave、cave 那条线上成串出现的一串', tier: 'more' }
+    { key: 'ire', kind: 'self', type: 'family', forms: ['ire'], gloss: 'fire、hire、tire 这一串里都有的 ire', tier: 'more' },
+    { key: 'ash', kind: 'self', type: 'family', forms: ['ash'], gloss: 'crash、flash、wash 这一串里都有的 ash', tier: 'more' },
+    { key: 'ave', kind: 'self', type: 'family', forms: ['ave'], gloss: 'wave、cave、save 这一串里都有的 ave', tier: 'more' }
   ]
 };
