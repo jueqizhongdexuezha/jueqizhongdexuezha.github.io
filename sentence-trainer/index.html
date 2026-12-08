@@ -1,0 +1,2869 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小松鼠 · 投喂与造句</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #fbf6ef; color: #4a3a2c;
+    min-height: 100vh; display: flex; justify-content: center;
+  }
+  #app {
+    width: 100%; max-width: 430px; min-height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 12px 16px 18px; overflow-x: hidden;
+  }
+
+  /* ===== 顶部 ===== */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    padding: 5px 12px; border-radius: 999px; font-size: 13px;
+    background: #efe6d9; color: #8a7663; border: none; cursor: pointer;
+    transition: all .15s; font-family: inherit;
+  }
+  .tab.on { background: #7a5c3e; color: #fff; font-weight: 600; }
+  .energy { font-size: 13px; color: #a8834f; white-space: nowrap; }
+
+  .bar { margin: 10px 0 2px; height: 4px; border-radius: 4px; background: #ece1d2; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: #c98a4b; width: 0; transition: width .3s; }
+  .step { font-size: 12px; color: #a89684; margin-top: 5px; }
+
+  /* ===== 松鼠舞台 ===== */
+  .sqStage {
+    position: relative; margin: 10px 0 0; padding: 12px 12px 14px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff8ec 0%, #fdf3e2 60%, #f9ecda 100%);
+    border: 1px solid #f0e0c8;
+    box-shadow: 0 2px 10px rgba(180,145,100,.10);
+  }
+  .sqRow { display: flex; align-items: center; gap: 12px; }
+  .sqBox {
+    position: relative; flex: 0 0 118px; width: 118px; height: 118px;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .sqBox::after {
+    content: ""; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 84px; height: 13px; border-radius: 50%;
+    background: rgba(170,130,80,.18); filter: blur(2px);
+  }
+  .sqSvg { width: 118px; height: 118px; display: block; position: relative; z-index: 1;
+    filter: drop-shadow(0 2px 3px rgba(150,110,60,.22));
+    transition: transform .32s cubic-bezier(.3,.8,.3,1); }
+  .sqSvg.tiltR { transform: rotate(4.5deg); }
+  .sqSvg.tiltL { transform: rotate(-4.5deg); }
+  #sqEyes { transition: transform .38s ease-out; }
+
+  /* ===== v6 体态：瞌睡 / 伸懒腰 / 转圈 / 噎住 / 翻肚皮 ===== */
+  #sqBody.sleepy { animation: sqSleep 4.6s ease-in-out infinite; }
+  @keyframes sqSleep {
+    0%,100% { transform: translateY(1.5px) rotate(0deg) scale(1); }
+    50% { transform: translateY(3.5px) rotate(1.2deg) scale(.995); }
+  }
+  #sqBody.sleepy #sqTail { animation-duration: 4.4s; }
+  #sqBody.sleepy .sqEye { animation: none; transform: scaleY(.14); }
+  #sqBody.stretch { animation: sqStretch .9s ease-in-out 1; }
+  @keyframes sqStretch {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-2px) scale(1.06,.94); }
+    70% { transform: translateY(1px) scale(.97,1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  #sqBody.spin { animation: sqSpin .8s cubic-bezier(.4,0,.3,1) 1; }
+  @keyframes sqSpin { 0% { transform: rotate(0) scale(1); } 100% { transform: rotate(360deg) scale(1); } }
+  #sqBody.choke { animation: sqChoke .16s linear 8; }
+  @keyframes sqChoke { 0%,100% { transform: translateX(0) scale(1); } 50% { transform: translateX(2px) scale(1.02,.98); } }
+  #sqBody.flipBelly { animation: sqFlip .7s ease-in-out 1; }
+  @keyframes sqFlip { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(-1) translateY(6px); } }
+
+  .zzz {
+    position: fixed; z-index: 97; pointer-events: none;
+    font-size: 13px; font-weight: 700; color: #b49b82; opacity: 0;
+    animation: zzzUp 2.6s ease-out infinite;
+  }
+  @keyframes zzzUp {
+    0% { opacity: 0; transform: translate(0,0) scale(.8); }
+    25% { opacity: .9; }
+    100% { opacity: 0; transform: translate(10px,-26px) scale(1.1); }
+  }
+
+  /* ===== 窝：松果堆 ===== */
+  .hoard {
+    position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
+    width: 104px; display: flex; flex-wrap: wrap-reverse; justify-content: center;
+    align-items: flex-end; gap: 1px; z-index: 0; pointer-events: none;
+  }
+  .hoard i {
+    font-style: normal; font-size: 9px; line-height: 9px; opacity: 0;
+    animation: hoardHop 3.4s ease-in-out infinite;
+  }
+  @keyframes hoardHop { 0%,100% { transform: translateY(0); opacity: .92; } 50% { transform: translateY(-1.2px); opacity: .92; } }
+  .sqBox.lv3::after, .sqBox.lv4::after { background: rgba(160,120,70,.26); width: 92px; }
+  .sqBox.lv5::after, .sqBox.lv6::after { background: rgba(150,110,60,.30); width: 100px; height: 15px; }
+
+  .sndBtn {
+    border: none; background: #f6efe4; color: #a8834f; font-size: 13px;
+    width: 28px; height: 28px; border-radius: 9px; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .sndBtn.off { opacity: .42; }
+  .topRight { display: flex; align-items: center; gap: 7px; }
+
+  .wcard {
+    position: fixed; left: 50%; top: 30%; z-index: 130;
+    transform: translate(-50%,-6px) scale(.96);
+    width: 150px; padding: 12px 12px 11px; border-radius: 16px; text-align: center;
+    background: #fffdf8; border: 1.5px solid #efdcbe;
+    box-shadow: 0 14px 34px rgba(120,90,50,.22); opacity: 0;
+    transition: opacity .3s ease, transform .42s cubic-bezier(.2,.8,.25,1);
+  }
+  .wcard.on { opacity: 1; transform: translate(-50%,0) scale(1); }
+  .wcard .wk { font-size: 10px; letter-spacing: .12em; color: #c2a98d; }
+  .wcard .ww { font-size: 20px; font-weight: 800; color: #6b543c; margin: 3px 0 2px; word-break: break-word; }
+  .wcard .wp { font-size: 11px; color: #b5713a; }
+  .wcard .wc { font-size: 12.5px; color: #8c7a66; margin-top: 5px; line-height: 1.45; }
+  .wcard .wn { font-size: 10px; color: #c2a98d; margin-top: 7px; }
+
+  .fruitBox { cursor: pointer; }
+  .fruitBox.ready { color: #b5713a; font-weight: 700; }
+  .fruitBox.ready b { display: inline-block; animation: fruitBeat 1.6s ease-in-out infinite; }
+  @keyframes fruitBeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    .hoard i { opacity: .92 !important; }
+    .sqEye { animation: none !important; }
+    .flyer, .spark, .floatNum, .sqSay, .zzz { display: none !important; }
+  }
+
+  @keyframes sqIdle { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.015); } }
+  #sqBody { animation: sqIdle 2.6s ease-in-out infinite; transform-origin: 50% 92%; }
+  @keyframes tailWag { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
+  #sqTail { animation: tailWag 1.9s ease-in-out infinite; transform-origin: 88% 78%; }
+  @keyframes cheekPuff { 0%,100% { transform: scale(1); } 45% { transform: scale(1.55); } }
+  #sqCheeks { transform-origin: 50% 62%; }
+  @keyframes sqChew { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(2.6); } }
+  #sqMouth { transform-origin: 50% 20%; }
+  @keyframes sqBlink { 0%,92%,100% { transform: scaleY(1); } 96% { transform: scaleY(.15); } }
+  .sqEye { animation: sqBlink 4.2s infinite; transform-origin: center; }
+  #sqBody.eat #sqMouth { animation: sqChew .28s ease-in-out 3; }
+  #sqBody.eat #sqCheeks { animation: cheekPuff .42s ease-in-out 2; }
+  #sqBody.eat { animation: sqEatNudge .3s ease-in-out 6; }
+  @keyframes sqEatNudge { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.04); } }
+  #sqBody.happy #sqTail { animation-duration: .55s; }
+  #sqBody.happy { animation: sqHop .5s ease-in-out 3; }
+  @keyframes sqHop { 0%,40%,100% { transform: translateY(0) scale(1); } 60% { transform: translateY(-9px) scale(1.03); } }
+  #sqBody.sad { animation: sqSink .6s ease-out forwards; }
+  @keyframes sqSink { to { transform: translateY(4px) scale(.96); } }
+
+  .bubble {
+    flex: 1 1 auto; min-width: 0; background: #fff; border-radius: 14px;
+    padding: 10px 13px; font-size: 14px; line-height: 1.68;
+    box-shadow: 0 1px 3px rgba(160,130,90,.13);
+    min-height: 44px; color: #5a4735; position: relative;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .bubble b { color: #b5713a; }
+  .bubble.pop { animation: bubblePop .3s ease-out; }
+  @keyframes bubblePop { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+  .sqSay {
+    position: fixed; z-index: 120; pointer-events: none;
+    font-size: 15px; font-weight: 700; color: #b5713a;
+    text-shadow: 0 1px 0 #fff, 0 0 6px #fff;
+    transition: transform 1s cubic-bezier(.2,.7,.3,1), opacity 1s;
+  }
+
+  .sqBelly { margin-top: 9px; }
+  .sqBelly .lb { display: flex; justify-content: space-between; font-size: 11.5px; color: #b09a84; margin-bottom: 4px; }
+  .sqBelly .track { height: 7px; border-radius: 6px; background: #f0e3d0; overflow: hidden; }
+  .sqBelly .track > i { display: block; height: 100%; width: 0; border-radius: 6px;
+    background: linear-gradient(90deg, #f0b96a, #d99150); transition: width .5s ease; }
+
+  /* ===== 词源配比 ===== */
+  .mixCard { margin: 12px 0 2px; background: #fffdf9; border: 1.5px solid #f0e4d3; border-radius: 14px; overflow: hidden; }
+  .mixHead { display: flex; align-items: center; gap: 7px; padding: 11px 13px; cursor: pointer; }
+  .mixHead .ttl { font-size: 13px; font-weight: 700; color: #6b5643; }
+  .mixHead .sum { flex: 1; text-align: right; font-size: 11.5px; color: #b09a84;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mixHead .dtag { flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9px;
+    background: #eef5ec; color: #5a8a5c; }
+  .mixHead .dtag.mid { background: #fbf1e1; color: #ab7f34; }
+  .mixHead .dtag.hard { background: #fceceb; color: #b3564f; }
+  .mixHead .cv { flex: 0 0 auto; font-size: 11px; color: #c4b3a2; transition: transform .2s; }
+  .mixCard.open .mixHead .cv { transform: rotate(180deg); }
+  .mixBody { display: none; padding: 0 13px 13px; }
+  .mixCard.open .mixBody { display: block; }
+  .mixLock { display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; color: #6b5643; background: #f8f1e6; border-radius: 10px; padding: 9px 11px; }
+  .mixLock b { font-size: 16px; color: #c98a4b; font-weight: 700; }
+  .mixLock em { font-style: normal; font-size: 11px; color: #b09a84; }
+  .mixRng { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 8px 0 0; background: transparent; }
+  .mixRng::-webkit-slider-runnable-track { height: 6px; border-radius: 6px;
+    background: linear-gradient(90deg, #d6e8d2, #f1dcc2); }
+  .mixRng::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px;
+    border-radius: 50%; background: #fff; border: 2px solid #c98a4b; box-shadow: 0 1px 4px rgba(120,95,60,.18); }
+  .mixLb { display: flex; justify-content: space-between; font-size: 11.5px; color: #8a7563; }
+  .mixLb b { color: #4a3f35; font-weight: 600; }
+  .mixNote { margin-top: 6px; font-size: 10.5px; color: #b3a08c; }
+  .mixTip { margin-top: 8px; font-size: 11px; line-height: 1.55; color: #a89580; }
+
+  /* ===== 粘贴投喂 ===== */
+  .meta { display: flex; gap: 14px; font-size: 13px; color: #a8834f; margin: 12px 0 0; align-items: baseline; }
+  .meta b { color: #b5713a; font-weight: 600; }
+  .meta .sp { margin-left: auto; font-size: 12px; color: #b09a84; }
+
+  .pasteBox {
+    margin-top: 16px; padding: 15px 14px 13px;
+    background: #fff; border: 1.5px solid #ecdfcc; border-radius: 15px;
+    box-shadow: 0 2px 8px rgba(180,145,100,.07);
+  }
+  .pTtl { font-size: 14px; font-weight: 700; color: #6b5643; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .pTtl span { font-size: 11px; font-weight: 400; color: #b09a84; }
+  #taInput {
+    width: 100%; margin-top: 10px; padding: 11px 12px; min-height: 128px; flex: 1 1 auto;
+    border-radius: 11px; border: 1px solid #e8dac6; background: #fdfaf5;
+    font-size: 15px; line-height: 1.6; color: #4a3a2c; outline: none;
+    font-family: inherit; resize: vertical;
+  }
+  #taInput:focus { border-color: #d9b27f; background: #fff; }
+  #taInput::placeholder { color: #c4b3a2; font-size: 14px; }
+
+  .pasteBar { display: flex; align-items: center; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+  .pasteBar .hint { flex: 1; font-size: 11.5px; color: #b09a84; line-height: 1.4; }
+  .btn.tiny { flex: 0 0 auto; padding: 11px 16px; font-size: 14.5px; border-radius: 11px; }
+
+  .pvWrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 34vh; overflow-y: auto; }
+  .pv {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    padding: 5px 9px; border-radius: 8px; font-size: 13.5px;
+    background: #f6efe3; color: #6b5643; border: 1px solid #ecdfcc;
+  }
+  .pv em { font-style: normal; font-size: 9.5px; color: #b09a84; }
+  .pv.ext { background: #fdf3e8; border-color: #f0dcc0; color: #a8703a; }
+  .pv.fed { background: #f2f6ec; border-color: #dbe6cd; color: #93a982; text-decoration: line-through; }
+  .pv.fed em { color: #afbf9f; }
+
+  #feedPage .pasteBox { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #feedPage #coreProg { display: none; }
+  .secTitle {
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    font-size: 13.5px; font-weight: 600; color: #6b5643; margin: 20px 0 2px;
+  }
+  .secTitle b { color: #b5713a; font-size: 15px; }
+  .secTitle span { font-size: 11px; font-weight: 400; color: #b09a84; }
+
+  /* ===== 词块 ===== */
+  .pickWrap { flex: 1 1 auto; margin-top: 4px; padding-bottom: 6px; }
+  .grpTitle { font-size: 12.5px; color: #a89684; margin: 15px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .grpTitle i { font-style: normal; color: #b9a690; }
+  .grpTitle .more {
+    margin-left: auto; font-size: 11px; color: #a8834f; background: #f6ecdd;
+    border: none; padding: 3px 9px; border-radius: 999px; font-family: inherit; cursor: pointer;
+  }
+  .grpTitle::after { display: none; }
+  .catDone {
+    font-size: 11.5px; color: #8ea37c; background: #f4f8ef; border: 1px dashed #dbe6cd;
+    border-radius: 10px; padding: 9px 10px; text-align: center; line-height: 1.5;
+  }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
+  .chip {
+    position: relative; width: 100%;
+    padding: 8px 5px 7px; border-radius: 10px; font-size: 13.5px; line-height: 1.25;
+    background: #fff; color: #4a3a2c; border: 1px solid #e8dac6;
+    box-shadow: 0 1.5px 0 #ece1d2; cursor: pointer; user-select: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .1s, background .15s, border-color .15s, box-shadow .15s;
+  }
+  .chip > span:first-child { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+  .chip.long > span:first-child { font-size: 12px; letter-spacing: -.2px; }
+  .chip.narrow > span:first-child { font-size: 11px; letter-spacing: -.3px; }
+  .chip .cn {
+    display: block; width: 100%; text-align: center;
+    font-size: 9.5px; color: #b7a48e; margin-top: 3px; font-weight: 400;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chip:active { transform: translateY(1px); box-shadow: none; }
+  .chip.sel { background: #fdf1e0; border-color: #d99b56; box-shadow: 0 1.5px 0 #e9c79c; color: #a85f22; }
+  .chip.sel .cn { color: #c08850; }
+  .chip.sel::before {
+    content: "✓"; position: absolute; top: -5px; right: -4px;
+    width: 15px; height: 15px; line-height: 15px; text-align: center;
+    background: #d99b56; color: #fff; border-radius: 50%; font-size: 10px;
+  }
+  .chip.done { background: #f2f6ec; border-color: #dbe6cd; box-shadow: none; color: #94a982; }
+  .chip.done .cn { color: #afbf9f; }
+  .chip.done::before {
+    content: "✓"; position: absolute; top: -5px; right: -4px;
+    width: 15px; height: 15px; line-height: 15px; text-align: center;
+    background: #a8bd8d; color: #fff; border-radius: 50%; font-size: 10px;
+  }
+  @keyframes chipGone { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(.4); opacity: 0; } }
+  .chip.gone { animation: chipGone .3s ease-in forwards; pointer-events: none; }
+
+  /* ===== v14 P2：松果生熟三态（词块左上角那颗小松果） ===== */
+  .chip .cone {
+    position: absolute; left: -5px; top: -6px;
+    width: 13px; height: 15px; display: block; pointer-events: none;
+    border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+    border: 1px solid #c3ad8d;
+    background:
+      repeating-linear-gradient(180deg, rgba(255,255,255,.72) 0 1.5px, rgba(255,255,255,0) 1.5px 3.5px),
+      #ded0b8;
+    box-shadow: 0 1px 0 rgba(122,96,64,.10);
+    transition: background .2s, border-color .2s, box-shadow .2s, transform .2s;
+  }
+  .chip .cone::after {
+    content: ""; position: absolute; left: 50%; top: -4px; margin-left: -2.5px;
+    width: 0; height: 0;
+    border-left: 2.5px solid transparent; border-right: 2.5px solid transparent;
+    border-bottom: 4px solid #c3ad8d;
+    transition: border-bottom-color .2s;
+  }
+  .chip.cone-ripe .cone {
+    border-color: #c4823a;
+    background:
+      repeating-linear-gradient(180deg, rgba(255,255,255,.62) 0 1.5px, rgba(255,255,255,0) 1.5px 3.5px),
+      #e0a04d;
+  }
+  .chip.cone-ripe .cone::after { border-bottom-color: #c4823a; }
+  .chip.cone-gold .cone {
+    border-color: #b8860b; transform: scale(1.1);
+    background:
+      repeating-linear-gradient(180deg, rgba(255,255,255,.72) 0 1.5px, rgba(255,255,255,0) 1.5px 3.5px),
+      #f0c445;
+    box-shadow: 0 0 0 2.5px rgba(240,196,69,.32), 0 0 8px rgba(240,196,69,.55);
+  }
+  .chip.cone-gold .cone::after { border-bottom-color: #b8860b; }
+  @keyframes conePop {
+    0% { transform: scale(1); } 40% { transform: scale(1.55) rotate(-8deg); } 100% { transform: scale(1); }
+  }
+  .chip.cone-pop .cone { animation: conePop .42s ease-out; }
+  /* v14 P2b：升到「熟」的时候，松果真的翻一个面（不是原地弹一下） */
+  @keyframes coneFlip {
+    0% { transform: rotateY(0deg) scale(1); }
+    45% { transform: rotateY(88deg) scale(1.14); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+  .chip.cone-flip .cone { animation: coneFlip .5s ease-in-out; }
+  /* v14 P2b：气泡里那句「更熟了」补一个小松果图示 + 旁白口吻 */
+  .ripeTip { display: block; margin: 3px 0 1px; color: #8f7346; font-size: 11.5px; line-height: 1.5; }
+  .ripeTip .ic { display: inline-block; width: 13px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+  .ripeTip .sub { display: block; margin-top: 1px; color: #a9854a; }
+  @keyframes slotLit {
+    0% { background: #fff; } 35% { background: #eef7e2; border-color: #8dbf6a; box-shadow: 0 0 0 3px rgba(141,191,106,.20); }
+    100% { background: #fff; }
+  }
+  .slot.lit { animation: slotLit .5s ease-out both; }
+
+  .pickBar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 6;
+    width: 100%; max-width: 430px;
+    display: flex; gap: 9px; align-items: center;
+    padding: 22px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, rgba(251,246,239,0) 0%, #fbf6ef 42%, #fbf6ef 100%);
+  }
+  #stationPage { padding-bottom: 92px; }
+  .pickBar .cnt { font-size: 12.5px; color: #8a7663; white-space: nowrap; }
+  .pickBar .cnt b { color: #b5713a; font-size: 18px; font-weight: 600; }
+  .btn.small { flex: 1; padding: 12px 0; font-size: 15px; }
+  .btn.mini { flex: 0 0 auto; padding: 12px 13px; font-size: 13px; }
+
+  .flyer {
+    position: fixed; z-index: 99; pointer-events: none;
+    font-size: 15px; font-weight: 700; color: #b5713a;
+    background: #fff; border: 2px solid #f0d7b0; border-radius: 10px;
+    padding: 3px 9px; box-shadow: 0 3px 12px rgba(170,135,90,.3);
+    transition: transform .62s cubic-bezier(.34,.06,.4,1), opacity .62s;
+  }
+  .flyer .dot {
+    position: absolute; inset: -3px; border-radius: 12px;
+    box-shadow: 0 0 0 0 rgba(240,190,120,.85);
+    animation: dotPulse .62s ease-out;
+  }
+  @keyframes dotPulse {
+    0% { box-shadow: 0 0 0 0 rgba(240,190,120,.9); }
+    100% { box-shadow: 0 0 0 14px rgba(240,190,120,0); }
+  }
+  .spark { position: fixed; z-index: 98; pointer-events: none; font-size: 16px; transition: transform .9s ease-out, opacity .9s; }
+  .floatNum {
+    position: fixed; z-index: 121; pointer-events: none;
+    font-size: 17px; font-weight: 800; color: #d9822b;
+    transition: transform 1.1s cubic-bezier(.2,.7,.3,1), opacity 1.1s;
+    text-shadow: 0 1px 0 #fff;
+  }
+
+  /* ===== 补给站 ===== */
+  .layers { display: flex; gap: 7px; margin-top: 12px; }
+  .layerCard {
+    flex: 1; text-align: left; padding: 11px 12px; border-radius: 14px;
+    background: #fff; border: 1.5px solid #ecdfcc; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px; transition: all .15s;
+    font-family: inherit;
+  }
+  .layerCard .ln { font-size: 14.5px; font-weight: 700; color: #6b5643; display: flex; align-items: baseline; gap: 4px; }
+  .layerCard .num { font-size: 21px; font-weight: 800; color: #c07f38; line-height: 1; letter-spacing: -.5px; }
+  .layerCard.on .num { color: #a85f22; }
+  .layerCard .lc { font-size: 11.5px; color: #b09a84; line-height: 1.45; }
+  .layerCard .lbar { height: 5px; border-radius: 4px; background: #f2e7d7; overflow: hidden; margin-top: 4px; }
+  .layerCard .lbar > i { display: block; height: 100%; background: #c98a4b; width: 0; }
+  .layerCard.on { border-color: #d99b56; background: #fffaf2; box-shadow: 0 2px 10px rgba(200,150,90,.14); }
+  .layerCard.on .ln { color: #a85f22; }
+
+  /* ===== A线：四层卡 + 分册 ===== */
+  .layers { flex-wrap: wrap; }
+  .layerCard { flex: 1 1 calc(50% - 4px); min-width: 45%; }
+  .layerCard.lock { opacity: .52; cursor: not-allowed; filter: grayscale(.6); }
+  .layerCard.lock .num { color: #b0a396; }
+  .layerCard .ln { flex-wrap: wrap; }
+  .bkBar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+  .bkBtn {
+    font-family: inherit; font-size: 12px; padding: 5px 10px; border-radius: 9px;
+    background: #fff; border: 1.5px solid #ecdfcc; color: #8a7563; cursor: pointer;
+  }
+  .bkBtn i { font-style: normal; color: #b9a690; font-size: 10.5px; }
+  .bkBtn.on { background: #fffaf2; border-color: #d99b56; color: #a85f22; font-weight: 700; }
+  .bkBtn.on i { color: #c08850; }
+  .chip i.bk {
+    font-style: normal; font-size: 9px; font-weight: 700; line-height: 1.35;
+    padding: 0 3px; border-radius: 4px; background: #eaf1e4; color: #6b8a55;
+    margin-left: 1px; vertical-align: super; letter-spacing: 0;
+  }
+  .chip.done i.bk { background: #eef3e8; color: #9db38a; }
+  .pv i.bk {
+    font-style: normal; font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 4px;
+    background: #eaf1e4; color: #6b8a55; margin-left: 2px; vertical-align: super;
+  }
+  /* A线：造句词块上的册次角标，不能跟着词块的大字号走 */
+  .chunk i.bk {
+    font-style: normal; font-size: 9px; font-weight: 700; line-height: 1.3; letter-spacing: 0;
+    padding: 0 3px; border-radius: 4px; background: #eaf1e4; color: #6b8a55;
+    margin-left: 3px; vertical-align: super;
+  }
+  .chunk.used i.bk { opacity: .55; }
+
+  .search {
+    width: 100%; margin-top: 11px; padding: 10px 13px; border-radius: 11px;
+    border: 1px solid #e8dac6; background: #fff; color: #4a3a2c;
+    font-size: 14px; outline: none; font-family: inherit;
+  }
+  .search:focus { border-color: #d9b27f; }
+  .search::placeholder { color: #c4b3a2; }
+  .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 13px; color: #b09a84; text-align: center; padding: 26px 0; line-height: 2; }
+
+  /* ===== 造句页 ===== */
+  .selRow { display: flex; gap: 8px; margin-top: 10px; }
+  .selBox { flex: 1; position: relative; }
+  .selBox .cap { font-size: 11px; color: #b09a84; margin-bottom: 4px; padding-left: 3px; }
+  .selBox select {
+    width: 100%; appearance: none; -webkit-appearance: none;
+    padding: 11px 26px 11px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 600;
+    color: #5a4735; background: #fff; border: 1.5px solid #ecdfcc;
+    font-family: inherit; outline: none;
+  }
+  .selBox select:focus { border-color: #d99b56; }
+  .selBox::after { content: "▾"; position: absolute; right: 11px; bottom: 11px; font-size: 13px; color: #b09a84; pointer-events: none; }
+  .kpInfo { font-size: 11.5px; color: #b09a84; margin-top: 7px; line-height: 1.6; display: flex; gap: 8px; align-items: center; }
+  .shuf { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; border: 1px solid #e8dac6; background: #fff;
+          color: #a8834f; font-size: 11.5px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .shuf:active { background: #f6ecdd; }
+
+  .cn2 { font-size: 21px; font-weight: 600; line-height: 1.5; margin: 14px 0 4px; color: #3f3024; }
+  .pat { font-size: 12px; color: #b09a84; margin-bottom: 10px; line-height: 1.9; }
+  .pat span { background: #f1e7d8; padding: 2px 7px; border-radius: 5px; margin-right: 6px; }
+  .pat span.fed { background: #e8f0dc; color: #6f8f47; }
+
+  .slots {
+    display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+    min-height: 46px; padding: 11px 12px;
+    background: #f5ede1; border-radius: 13px;
+    border: 1.5px dashed #e0cfb8; margin-bottom: 8px;
+  }
+  .slots.ok  { border-color: #8dbf6a; background: #f0f7e9; border-style: solid; }
+  .slots.bad { border-color: #e0a0a0; background: #fbf0f0; border-style: solid; }
+  .slot {
+    min-width: 38px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 9px; font-size: 16px;
+    background: #fff; color: #4a3a2c; font-weight: 500;
+    border: 1px solid #e6d8c4;
+  }
+  .slot.empty { background: transparent; border: none; }
+  .slot.empty::after { content: ""; display: block; width: 30px; height: 2px; background: #d8c6ae; border-radius: 2px; margin-top: 22px; }
+  .slot.filled { cursor: pointer; box-shadow: 0 1px 2px rgba(160,130,90,.18); }
+  .slot.err { background: #ffe9e9; border-color: #e8a3a3; color: #b74a4a; }
+
+  /* ===== v12 P1：判错分级 —— 松鼠指格 ===== */
+  /* 一级：轻柔提示，不判罪，暖色描边 */
+  .slot.soft { background: #fff7e8; border-color: #e9c48d; color: #8a6a3c; }
+  @keyframes slotShake {
+    0%,100% { transform: translateX(0); }
+    18% { transform: translateX(-3px) rotate(-1deg); }
+    36% { transform: translateX(3px) rotate(1deg); }
+    54% { transform: translateX(-2px); }
+    72% { transform: translateX(2px); }
+  }
+  .slot.shake { animation: slotShake .42s ease-in-out 1; }
+  @keyframes slotPushBack {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(5px) scale(.97); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .slot.pushback { animation: slotPushBack .5s ease-out 1; }
+
+  /* v12 P1b 版本A：视觉推回 —— 词块沉下去又回来，实际没离开这一格 */
+  .slot.dropback { animation: dropBack 1.5s ease-in-out; }
+  @keyframes dropBack {
+    0%   { transform: none; }
+    30%  { transform: translateY(15px) scale(.93); opacity: .45; }
+    68%  { transform: translateY(15px) scale(.93); opacity: .45; }
+    100% { transform: none; opacity: 1; }
+  }
+  /* v12 P1b 版本B：真推回后，词池里回来的那一块闪一下 */
+  .chunk.backin { animation: backIn .8s ease-out; }
+  @keyframes backIn {
+    0%   { transform: scale(.85); background: #f6dfc0; }
+    100% { transform: none; }
+  }
+
+  /* 迷你松鼠：从本体位置飞到错格跟前的"它自己" */
+  #sqFly {
+    position: fixed; left: 0; top: 0; width: 46px; height: 46px;
+    pointer-events: none; z-index: 60; opacity: 0;
+    transform: translate(-999px, -999px);
+    transition: transform .36s cubic-bezier(.34,.86,.36,1), opacity .22s ease;
+    will-change: transform, opacity;
+  }
+  /* v12 P1b：白底圆盘 + 描边，让迷你松鼠从卡片上"立"出来 */
+  #sqFly::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    background: #fffdf8; border: 2px solid #e0a868;
+    box-shadow: 0 3px 9px rgba(150,105,55,.32);
+  }
+  #sqFly svg { position: relative; display: block; }
+  #sqFly.on { opacity: 1; }
+  #sqFly .flyArrow {
+    position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+    border-top: 8px solid #a8641f;
+  }
+  #sqFly.bob { animation: flyBob 1.05s ease-in-out infinite; }
+  @keyframes flyBob { 0%,100% { margin-top: 0; } 50% { margin-top: -3px; } }
+  /* 三级：可怜巴巴，眼睛下垂 */
+  #sqFly .flyEye { transform-box: fill-box; transform-origin: center; }
+  #sqFly.poor .flyEye { transform: scaleY(.5); }
+
+  .pool { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .chunk {
+    padding: 9px 14px; border-radius: 10px; font-size: 16px; font-weight: 500;
+    background: #fff; color: #4a3a2c; border: 1px solid #e6d8c4;
+    box-shadow: 0 1.5px 0 #e6d8c4; cursor: pointer;
+    transition: transform .1s, opacity .15s;
+  }
+  .chunk:active { transform: translateY(1px); box-shadow: none; }
+  .chunk.used { opacity: .26; pointer-events: none; }
+
+  .actions { display: flex; gap: 10px; margin-top: auto; padding-top: 16px; }
+  .btn { flex: 1; padding: 13px 0; border-radius: 12px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform .1s; font-family: inherit; }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { flex: 0 0 34%; background: #efe6d9; color: #8a7663; }
+  .btn.main  { background: #c98a4b; color: #fff; box-shadow: 0 2px 0 #ab7038; }
+  .btn.next  { background: #7fa855; color: #fff; box-shadow: 0 2px 0 #67893f; }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+
+  /* ===== v12 P1b：窄屏防出格（390 及以下气泡不再被挤） ===== */
+  @media (max-width: 400px) {
+    #app { padding: 12px 11px 16px; }
+    .sqStage { padding: 10px 10px 12px; }
+    .sqRow { gap: 9px; }
+    .bubble { font-size: 13.5px; line-height: 1.62; padding: 9px 11px; max-width: 100%; }
+    .slot { font-size: 15px; padding: 0 7px; min-width: 34px; }
+    .mixHead .sum { font-size: 11px; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+  }
+
+  .answer {
+    margin-top: 12px; padding: 12px 13px; border-radius: 12px;
+    background: #fff8ea; border: 1px solid #f0dfc0; font-size: 14px; line-height: 1.7; display: none;
+  }
+  .answer.show { display: block; }
+  .answer .en { font-size: 17px; font-weight: 600; color: #3f3024; margin-bottom: 4px; }
+  .answer .pt { color: #8a7663; font-size: 13px; }
+
+  /* ===== 品牌位（页眉署名 / 微信） ===== */
+  .brand {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; margin: 0 0 7px;
+    font-size: 11px; line-height: 1.4; letter-spacing: .3px;
+    color: #b2a190;
+    -webkit-user-select: none; user-select: none;
+  }
+  .brand .bd { color: #d5c7b6; }
+  .brand .bn { color: #a8917a; font-weight: 600; }
+  .brand .bw { color: #b5713a; }
+  .brand .bw.tap { opacity: .5; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="brand" id="brandBar">
+    <span class="bn" id="brandName">__老师整理</span>
+    <span class="bd">&middot;</span>
+    <span class="bw" id="brandWx" data-wx="">微信：__</span>
+  </div>
+
+<div class="top">
+    <div class="tabs">
+      <button class="tab on" data-tab="feed">投喂</button>
+      <button class="tab" data-tab="train">造句</button>
+      <button class="tab" data-tab="station">补给站</button>
+    </div>
+    <div class="topRight">
+      <button class="sndBtn" id="btnVoice" title="台词朗读开关" aria-label="台词朗读开关" aria-pressed="true">🗣</button>
+      <button class="sndBtn" id="btnSound" title="音效开关" aria-label="音效开关">🔊</button>
+      <div class="energy" id="energy">🌰 0</div>
+    </div>
+  </div>
+
+  <!-- ================= 松鼠舞台 ================= -->
+  <div class="sqStage" id="sqStage">
+    <div class="sqRow">
+      <div class="sqBox">
+        <svg class="sqSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <g id="sqBody">
+            <g id="sqTail">
+              <path d="M88 96 C112 92 116 62 102 46 C92 34 78 38 76 50 C74 60 84 62 88 56 C93 48 86 44 82 48"
+                    fill="none" stroke="#c98a4b" stroke-width="13" stroke-linecap="round"/>
+              <path d="M88 96 C112 92 116 62 102 46 C92 34 78 38 76 50 C74 60 84 62 88 56 C93 48 86 44 82 48"
+                    fill="none" stroke="#e0a865" stroke-width="8" stroke-linecap="round"/>
+            </g>
+            <ellipse cx="38" cy="30" rx="9" ry="11" fill="#c98a4b"/>
+            <ellipse cx="38" cy="31" rx="4.5" ry="6" fill="#f0c39a"/>
+            <ellipse cx="66" cy="30" rx="9" ry="11" fill="#c98a4b"/>
+            <ellipse cx="66" cy="31" rx="4.5" ry="6" fill="#f0c39a"/>
+            <ellipse cx="52" cy="60" rx="31" ry="29" fill="#d99b56"/>
+            <ellipse cx="52" cy="66" rx="21" ry="18" fill="#f6d7b4"/>
+            <g id="sqEyes">
+              <ellipse class="sqEye" cx="42" cy="54" rx="4.6" ry="5.4" fill="#3f3024"/>
+              <circle cx="43.6" cy="52" r="1.5" fill="#fff"/>
+              <ellipse class="sqEye" cx="62" cy="54" rx="4.6" ry="5.4" fill="#3f3024"/>
+              <circle cx="63.6" cy="52" r="1.5" fill="#fff"/>
+            </g>
+            <g id="sqCheeks">
+              <circle cx="33" cy="68" r="6.5" fill="#f2a9a0" opacity=".62"/>
+              <circle cx="71" cy="68" r="6.5" fill="#f2a9a0" opacity=".62"/>
+            </g>
+            <path d="M49 63 L55 63 L52 66.5 Z" fill="#8a5a35"/>
+            <path id="sqMouth" d="M52 66.5 L52 70" stroke="#8a5a35" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="36" cy="94" rx="7.5" ry="5.5" fill="#c98a4b"/>
+            <ellipse cx="68" cy="94" rx="7.5" ry="5.5" fill="#c98a4b"/>
+          </g>
+        </svg>
+        <div class="hoard" id="hoard"></div>
+      </div>
+      <div class="bubble" id="bubble">饿着呢，喂我几个词？</div>
+    </div>
+    <div class="sqBelly">
+      <div class="lb"><span id="bellyLabel">还空着肚子</span><span id="bellyTxt">0 个词</span></div>
+      <div class="track"><i id="bellyFill"></i></div>
+    </div>
+  </div>
+
+  <!-- ================= 投喂 ================= -->
+  <section id="feedPage" style="flex:1;display:flex;flex-direction:column;">
+    <div class="meta">
+      <span>词粮 <b id="grainCnt">0</b></span>
+      <span class="fruitBox" id="fruitBox">词果 <b id="fruitCnt">0</b></span>
+      <span class="sp" id="coreProg">小松果袋 0 / 157</span>
+    </div>
+
+    <div class="pasteBox">
+      <div class="pTtl">新学会的词粘这儿 <span>空格、逗号、换行都行，一次好几个</span></div>
+      <textarea id="taInput" placeholder="例如：&#10;harvest, orchard, curious&#10;squirrel acorn gather" spellcheck="false"></textarea>
+      <div class="pasteBar">
+        <span class="hint" id="parseHint">识别到 0 个单词</span>
+        <button class="btn ghost tiny" id="btnClearTa">清空</button>
+        <button class="btn main tiny" id="btnFeedPaste" disabled>一键投喂</button>
+      </div>
+      <div class="pvWrap" id="pvWrap"></div>
+    </div>
+
+  </section>
+
+  <!-- ================= 补给站 ================= -->
+  <section id="stationPage" style="flex:1;display:none;flex-direction:column;">
+    <div class="layers" id="layers">
+      <button class="layerCard on" data-layer="core">
+        <span class="ln">🌰 小松果袋 <span class="num" id="numCore">157</span></span>
+        <span class="lc">起步词 · 够搭基础句</span>
+        <span class="lbar"><i id="barCore"></i></span>
+      </button>
+      <button class="layerCard" data-layer="mid">
+        <span class="ln">🥜 中松果仓 <span class="num" id="numMid">732</span></span>
+        <span class="lc">现有进阶词 · 读写够用</span>
+        <span class="lbar"><i id="barMid"></i></span>
+      </button>
+      <button class="layerCard" data-layer="mid2">
+        <span class="ln">📘 仁爱特供 <span class="num" id="numBook">753</span></span>
+        <span class="lc">教材分册词 · 看得到册次</span>
+        <span class="lbar"><i id="barBook"></i></span>
+      </button>
+      <button class="layerCard lock" data-layer="all">
+        <span class="ln">🧺 大松果仓 <span class="num" id="numAll">451</span></span>
+        <span class="lc">已封闭 · 本批不开放</span>
+        <span class="lbar"><i id="barAll"></i></span>
+      </button>
+    </div>
+
+    <input class="search" id="stSearch" placeholder="搜单词或中文，如 water / 水" autocomplete="off">
+    <div class="pickWrap" id="stWrap"></div>
+
+    <div class="pickBar">
+      <div class="cnt">已选 <b id="selCnt2">0</b></div>
+      <button class="btn main small" id="btnFeedSt" disabled>喂给小松鼠</button>
+    </div>
+  </section>
+
+  <!-- ================= 造句 ================= -->
+  <section id="trainPage" style="flex:1;display:none;flex-direction:column;">
+    <div class="mixCard open" id="mixCard">
+      <div class="mixHead" id="mixHead">
+        <span class="ttl">词源配比</span>
+        <span class="sum" id="mixSum"></span>
+        <span class="dtag" id="mixDiff">入门</span>
+        <span class="cv">▾</span>
+      </div>
+      <div class="mixBody">
+        <div class="mixLock">
+          <span>我的词 · 造句主力<br><em id="mixOwnNote">喂够 12 个词就满额</em></span>
+          <b id="mixOwn">0%</b>
+        </div>
+        <input type="range" class="mixRng" id="mixRange" min="0" max="100" step="5" value="30">
+        <div class="mixLb">
+          <span>🌰 小松果 <b id="mixCore">30%</b></span>
+          <span>🥜 中松果 <b id="mixMid">35%</b></span>
+          <span>📘 特供词 <b id="mixBig">35%</b></span>
+        </div>
+        <div class="mixNote" id="mixNote">滑块只在「中松果（现有）」与「仁爱特供」之间分配</div>
+        <div class="mixTip" id="mixTip"></div>
+      </div>
+    </div>
+    <div class="selRow">
+      <div class="selBox">
+        <div class="cap">层级</div>
+        <select id="selLv"></select>
+      </div>
+      <div class="selBox">
+        <div class="cap">知识点</div>
+        <select id="selKp"></select>
+      </div>
+    </div>
+    <div class="kpInfo">
+      <span id="kpDesc" style="flex:1"></span>
+      <button id="btnShuffle" class="shuf">↻ 换一组顺序</button>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="step" id="stepTxt"></div>
+
+    <div class="cn2" id="cn"></div>
+    <div class="pat" id="pat"></div>
+
+    <div class="slots" id="slots"></div>
+    <div class="pool" id="pool"></div>
+
+    <div class="answer" id="answer">
+      <div class="en" id="ansEn"></div>
+      <div class="pt" id="ansPt"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnReset">全部撤回</button>
+      <button class="btn main" id="btnCheck">对一下</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- v12 P1：会跑过去指格的迷你松鼠（本体复制体，fixed 层，不占布局） -->
+<div id="sqFly" aria-hidden="true">
+  <svg viewBox="0 0 30 30" width="46" height="46">
+    <ellipse cx="9" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/>
+    <ellipse cx="21" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/>
+    <ellipse cx="15" cy="16" rx="10.5" ry="9.8" fill="#d99b56" stroke="#8a5a35" stroke-width="1.1"/>
+    <ellipse cx="15" cy="18.5" rx="7" ry="6" fill="#f6d7b4"/>
+    <ellipse class="flyEye" cx="11.2" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/>
+    <ellipse class="flyEye" cx="18.8" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/>
+    <circle cx="11.9" cy="13.7" r=".7" fill="#fff"/>
+    <circle cx="19.5" cy="13.7" r=".7" fill="#fff"/>
+    <circle cx="9" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/>
+    <circle cx="21" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/>
+    <path d="M13.9 17.6 L16.1 17.6 L15 19 Z" fill="#6d4526"/>
+  </svg>
+  <span class="flyArrow"></span>
+</div>
+
+<script src="data/grammar.js"></script>
+<script src="data/func.js"></script>
+<script src="data/sentences2.js"></script>
+<script src="data/feed.js"></script>
+<script src="data/middle.js"></script>
+<script src="data/core.js"></script>
+<script src="data/books.js"></script>
+<script>
+(function () {
+  "use strict";
+  GRAM.init();
+
+  var ALL = window.SENTENCES || [];
+  var TREE = window.KP_TREE || [];
+  var FEED = window.FEED_WORDS || [];
+  var MID = window.MIDDLE_WORDS || [];
+  var CORE = window.CORE_WORDS || [];
+  var CORE_G = window.CORE_GROUPS || [];
+  /* A线：仁爱特供词（按五册分册） */
+  var BOOK = window.BOOK_WORDS || [];
+  var BOOK_META = window.BOOK_META || {};
+  var BOOK_MULTI = window.BOOK_MULTI || [];
+  var BOOK_SET = {};
+  BOOK.forEach(function (x) { BOOK_SET[x.w] = x; BOOK_SET[String(x.w).toLowerCase()] = x; });
+  /* 跨册重复词：五册库里没有的，补一条只在角标上用的合成记录 */
+  BOOK_MULTI.forEach(function (m) {
+    var k = String(m.w).toLowerCase();
+    var tag = (m.bks || []).join("/");
+    if (tag && !BOOK_META[tag]) {
+      BOOK_META[tag] = (m.bks || []).map(function (b) { return BOOK_META[b] || b; }).join(" / ");
+    }
+    var syn = { w: m.w, bk: tag, u: 0, p: m.p || "其他", cn: m.cn || "", s: "五册重复" };
+    var old = BOOK_SET[k];
+    if (old && old.cn) { syn.cn = old.cn; }
+    if (old && old.p && !syn.p) { syn.p = old.p; }
+    BOOK_SET[m.w] = syn; BOOK_SET[k] = syn;
+  });
+  var BK_ORDER = ["7A", "7B", "8A", "8B", "9A"];
+  var BOOK_WORDS_L = BOOK.map(function (x) { return x.w; });
+  var LV_TAG = { L1: "句式", L2: "时态", L3: "词法", L4: "从句", L5: "语态" };
+  var LV_TAG4 = { 1: "句式", 2: "时态", 3: "词法", 4: "从句", 5: "语态" };
+  var PS = ["名词", "动词", "形容词", "副词", "代词", "介词", "连词"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elBubble = $("bubble"), elBody = $("sqBody"), elEnergy = $("energy");
+
+  /* ---------- 存档 ---------- */
+  var STORE_VER = "v5";
+  var st;
+  function migrateStore() {
+    var v = null;
+    try { v = localStorage.getItem("sq_ver"); } catch (e) {}
+    if (v === STORE_VER) return;
+    try {
+      localStorage.removeItem("sq_fed");
+      localStorage.removeItem("sq_ext");
+      localStorage.setItem("sq_energy", "0");
+      localStorage.setItem("sq_ver", STORE_VER);
+    } catch (e) {}
+  }
+  function loadStore() {
+    var energy = 0, fed = [], ext = [], streak = 0, lastDay = "", fruitUsed = 0, hit = {}, seen = {};
+    try { energy = parseInt(localStorage.getItem("sq_energy") || "0", 10) || 0; } catch (e) {}
+    try { fed = JSON.parse(localStorage.getItem("sq_fed") || "[]") || []; } catch (e) { fed = []; }
+    try { ext = JSON.parse(localStorage.getItem("sq_ext") || "[]") || []; } catch (e) { ext = []; }
+    try { streak = parseInt(localStorage.getItem("sq_streak") || "0", 10) || 0; } catch (e) {}
+    try { lastDay = localStorage.getItem("sq_day") || ""; } catch (e) {}
+    try { fruitUsed = parseInt(localStorage.getItem("sq_fruit") || "0", 10) || 0; } catch (e) {}
+    /* v14 P2：每个词被用对过几次 —— 松果生熟就靠这个数 */
+    try { hit = JSON.parse(localStorage.getItem("sq_hit") || "{}") || {}; } catch (e) { hit = {}; }
+    /* v14 P2b：哪些「松果成熟」的旁白已经讲过一遍了，别每次都念 */
+    try { seen = JSON.parse(localStorage.getItem("sq_seen") || "{}") || {}; } catch (e) { seen = {}; }
+    st = { energy: energy, fed: {}, fedList: [], ext: {}, streak: streak, lastDay: lastDay, fruitUsed: fruitUsed, hit: {}, seen: seen };
+    Object.keys(hit).forEach(function (k) { var v = parseInt(hit[k], 10) || 0; if (v > 0) st.hit[k] = v; });
+    fed.forEach(function (w) { if (!st.fed[w]) { st.fed[w] = 1; st.fedList.push(w); } });
+    ext.forEach(function (w) { st.ext[w] = 1; });
+  }
+  function persist() {
+    try {
+      localStorage.setItem("sq_energy", String(st.energy));
+      localStorage.setItem("sq_fed", JSON.stringify(st.fedList));
+      localStorage.setItem("sq_ext", JSON.stringify(Object.keys(st.ext)));
+      localStorage.setItem("sq_streak", String(st.streak || 0));
+      localStorage.setItem("sq_day", st.lastDay || "");
+      localStorage.setItem("sq_fruit", String(st.fruitUsed || 0));
+      localStorage.setItem("sq_hit", JSON.stringify(st.hit || {}));
+      localStorage.setItem("sq_seen", JSON.stringify(st.seen || {}));
+    } catch (e) {}
+    paintMeta();
+  }
+  /* v14 P2：松果三态阈值 —— 0 生 / 1-2 熟 / ≥3 金边 */
+  var RIPE_AT = 1, GOLD_AT = 3;
+  function hitOf(w) { return (st.hit[String(w).toLowerCase()] || 0); }
+  function coneTier(n) { return n >= GOLD_AT ? "cone-gold" : n >= RIPE_AT ? "cone-ripe" : "cone-raw"; }
+  function hitKey(t) {
+    var k = (t && (t.b || t.w)) || t || "";
+    return String(k).toLowerCase();
+  }
+  function hitUp(tokens, popMap) {
+    var grew = 0;
+    tokens.forEach(function (t) {
+      var k = hitKey(t);
+      if (!k) return;
+      var before = st.hit[k] || 0;
+      st.hit[k] = before + 1;
+      if (coneTier(before + 1) !== coneTier(before)) grew++;
+      if (popMap) popMap[k] = st.hit[k];
+    });
+    return grew;
+  }
+
+  /* =======================================================
+     v14 P2b：把「松果怎么熟了」讲明白 —— 用动作，不用说明文
+     松果是用户喂的；它没吃，摊在窝边晒着；用对一个词就翻一颗
+  ======================================================= */
+  var CONE_ICO =
+    '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">' +
+    '<ellipse cx="6.4" cy="9.4" rx="3.2" ry="4.5" fill="#e0a04d" stroke="#c4823a" stroke-width=".8"/>' +
+    '<path d="M4.4 6.9h4M4.2 9.4h4.4M4.4 11.7h3.8" stroke="#fff" stroke-opacity=".62" stroke-width=".85" stroke-linecap="round"/>' +
+    '<path d="M6.4 5.1v-1.2" stroke="#c4823a" stroke-width=".9" stroke-linecap="round"/>' +
+    '<path d="M12.2 3.1v1.5M11 4.2l1 1M13.5 4.2l-1 1" stroke="#e8b95e" stroke-width="1.1" stroke-linecap="round"/>' +
+    '</svg>';
+
+  /* grew 颗松果刚升到「熟」；goldNew 颗刚升到「金边」。只讲一次，之后只用短句。 */
+  function coneTipHtml(grew, goldNew) {
+    st.seen = st.seen || {};
+    var out = "";
+    if (grew > 0) {
+      if (!st.seen.ripe) {
+        st.seen.ripe = 1;
+        out = "（把 <b>" + grew + "</b> 颗你喂我的松果挨个翻了个面，摊在窝边）" +
+          "<span class='sub'>我攒着没吃，就等它们晒熟 —— 你用得越顺，熟得越快。</span>";
+      } else {
+        out = "（又翻了 <b>" + grew + "</b> 颗到向阳那面）";
+      }
+    }
+    if (goldNew > 0 && !st.seen.gold) {
+      st.seen.gold = 1;
+      out += "<span class='sub'>（举起一颗，晒透了，翻过来是金的）</span>";
+    }
+    if (!out) return "";
+    persist();
+    return "<span class='ripeTip'>" + CONE_ICO + out + "</span>";
+  }
+
+  /* P2b：第一次看到词块左上角那颗松果，先说一句它是哪来的 */
+  function coneTipFirstStation() {
+    st.seen = st.seen || {};
+    if (st.seen.tip) return;
+    st.seen.tip = 1; persist();
+    setTimeout(function () {
+      saySoft("<span class='ripeTip'>" + CONE_ICO +
+        "（指了指词块左上角）这些松果都是你喂我的，我一颗一颗摊在这儿晒 —— 你用一个词，我翻一颗。</span>", true);
+    }, 760);
+  }
+
+  var WORD_SET = {};
+  MID.forEach(function (x) { WORD_SET[x.w.toLowerCase()] = x; });
+  FEED.forEach(function (x) { WORD_SET[x.w.toLowerCase()] = x; });
+  /* A线：特供词也进词库索引（有释义/词性才算认识，不能被报成「自备词」） */
+  BOOK.forEach(function (x) { var bk0 = String(x.w).toLowerCase(); if (!WORD_SET[bk0]) WORD_SET[bk0] = { w: x.w, p: x.p, cn: x.cn }; });
+  /* v13：小松果袋里的词本来就是我认识的，不该被报成「不在我的词库里」 */
+  var CORE_SET = {};
+  CORE.forEach(function (w) { CORE_SET[String(w).toLowerCase()] = 1; });
+
+  var BELLY_STAGE = [
+    { max: 0, t: "还空着肚子" },
+    { max: 4, t: "腮帮子刚有动静" },
+    { max: 14, t: "腮帮子有点鼓了" },
+    { max: 34, t: "腮帮子鼓鼓的" },
+    { max: 69, t: "都快塞不下了" },
+    { max: 1e9, t: "鼓成两颗小球了" }
+  ];
+
+  function paintMeta() {
+    rollEnergy(st.energy);
+    var n = st.fedList.length;
+    $("grainCnt").textContent = n;
+    $("fruitCnt").textContent = Math.floor(n / 10);
+    var s = BELLY_STAGE.filter(function (x) { return n <= x.max; })[0] || BELLY_STAGE[BELLY_STAGE.length - 1];
+    $("bellyLabel").textContent = s.t;
+    $("bellyTxt").textContent = n + " 个词";
+    $("bellyFill").style.width = Math.min(100, n) + "%";
+    paintMix();
+    paintHoard();
+    paintFruit();
+  }
+
+  /* ---------- 词源配比 ---------- */
+  var CORE_POS = {};
+  CORE_G.forEach(function (g) {
+    var nm = g.name, p;
+    if (nm.indexOf("代词") >= 0 || nm.indexOf("疑问") >= 0) p = "代词";
+    else if (nm.indexOf("动词") >= 0) p = "动词";
+    else if (nm.indexOf("名词") >= 0) p = "名词";
+    else if (nm.indexOf("形容词") >= 0) p = "形容词";
+    else if (nm.indexOf("副词") >= 0) p = "副词";
+    else if (nm.indexOf("介词") >= 0) p = "介词";
+    else if (nm.indexOf("连词") >= 0) p = "连词";
+    else p = "限定词";
+    g.ws.forEach(function (w) { CORE_POS[w] = p; });
+  });
+  function posOf(w) {
+    var x = WORD_SET[w];
+    if (x && x.p) return x.p;
+    return CORE_POS[w] || "";
+  }
+
+  var DIF = [
+    { name: "入门", cls: "", dis: 2, mode: "diff", tip: "多余词跟答案词性不同，一眼就能挑掉。" },
+    { name: "熟练", cls: "mid", dis: 3, mode: "any", tip: "多余词不再分词性，得看句子结构。" },
+    { name: "挑战", cls: "hard", dis: 4, mode: "same", tip: "多余词刻意和答案同词性，最容易看走眼。" }
+  ];
+  var mix = { v: 30 };
+  var mixAuto = true;
+  try {
+    var mv = localStorage.getItem("sq_mix");
+    if (mv !== null && mv !== "") mix.v = Math.max(0, Math.min(100, parseInt(mv, 10) || 0));
+  } catch (e) {}
+
+  function diffIdx() { return mix.v >= 65 ? 2 : (mix.v >= 35 ? 1 : 0); }
+  function ownShare() {
+    var n = st.fedList.length;
+    if (n >= 12) return 60;
+    return Math.round(n / 12 * 60);
+  }
+
+  function paintMix() {
+    if (!$("mixOwn")) return;
+    var own = ownShare();
+    var rest = 100 - own;
+    var core = Math.round(rest * 0.3);
+    var free = rest - core;
+    var big = Math.round(free * mix.v / 100);
+    var midN = free - big;
+    var d = DIF[diffIdx()];
+    $("mixOwn").textContent = own + "%";
+    $("mixOwnNote").textContent = own >= 60 ? "已满额，造句优先用你的词" : ("再喂 " + Math.max(0, 12 - st.fedList.length) + " 个词就到满额");
+    $("mixCore").textContent = core + "%";
+    $("mixMid").textContent = midN + "%";
+    $("mixBig").textContent = big + "%";
+    $("mixSum").textContent = "我的词 " + own + "% · 小 " + core + "% · 中 " + midN + "% · 特供 " + big + "%";
+    var dt = $("mixDiff"); dt.textContent = d.name; dt.className = "dtag " + d.cls;
+    $("mixTip").textContent = d.tip + "（每题 " + d.dis + " 个多余词）";
+    if ($("mixNote")) $("mixNote").textContent = "小松果固定占三成的底子；滑块往右，句子里的词更多来自仁爱特供（按五册分的那批）";
+    $("mixRange").value = mix.v;
+  }
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function sampleWords(pool, n, used, prefer, mode) {
+    if (n <= 0) return [];
+    var cand = [];
+    pool.forEach(function (w) {
+      var k = w.toLowerCase();
+      if (used[k] || k.length < 2) return;
+      if (!/^[a-zA-Z'-]+$/.test(w)) return;
+      cand.push(w);
+    });
+    shuffleArr(cand);
+    var out = [];
+    var p = prefer || [];
+    if (mode === "same" && p.length) {
+      cand.forEach(function (w) { if (out.length < n && p.indexOf(posOf(w.toLowerCase())) >= 0) out.push(w); });
+    } else if (mode === "diff" && p.length) {
+      cand.forEach(function (w) { if (out.length < n && p.indexOf(posOf(w.toLowerCase())) < 0) out.push(w); });
+    }
+    cand.forEach(function (w) { if (out.length < n && out.indexOf(w) < 0) out.push(w); });
+    out.forEach(function (w) { used[w.toLowerCase()] = 1; });
+    return out;
+  }
+  var ALL_WORDS = FEED.map(function (x) { return x.w; });
+  var MID_WORDS = MID.map(function (x) { return x.w; });
+  var BIG_WORDS = ALL_WORDS.filter(function (w) { return CORE.indexOf(w) < 0 && MID_WORDS.indexOf(w) < 0; });
+
+  function buildDistract(S) {
+    var d = DIF[diffIdx()];
+    var used = {}, prefer = [];
+    S.ans.forEach(function (t) {
+      used[t.w.toLowerCase()] = 1;
+      if (t.b) used[t.b.toLowerCase()] = 1;
+      var p = posOf((t.b || t.w).toLowerCase());
+      if (p && prefer.indexOf(p) < 0) prefer.push(p);
+    });
+    (S.extra || []).forEach(function (w) { used[w.toLowerCase()] = 1; });
+    var out = [];
+    var keep = (S.extra || []).slice(0, 1);
+    keep.forEach(function (w) { out.push(w); used[w.toLowerCase()] = 1; });
+
+    var rest = d.dis - out.length;
+    if (rest > 0) {
+      /* A线：大松果仓封闭，第三段换成「仁爱特供」；特供池里已含小/中松果的重复词，抽词时按 used 去重 */
+      var wCore = 3, wMid = 7 * (100 - mix.v) / 100, wBig = 7 * mix.v / 100;
+      var wt = wCore + wMid + wBig;
+      var coreN = Math.round(rest * wCore / wt);
+      var midN = Math.round(rest * wMid / wt);
+      var bigN = rest - coreN - midN;
+      if (bigN < 0) bigN = 0;
+      out = out.concat(sampleWords(CORE, coreN, used, prefer, d.mode));
+      out = out.concat(sampleWords(MID_WORDS, midN, used, prefer, d.mode));
+      out = out.concat(sampleWords(BOOK_WORDS_L, bigN, used, prefer, d.mode));
+      var need = d.dis - out.length;
+      if (need > 0) out = out.concat(sampleWords(CORE.concat(MID_WORDS).concat(BOOK_WORDS_L), need, used, null, null));
+    }
+    return out;
+  }
+
+  /* ---------- 松鼠 ---------- */
+  function say(txt, mood, withPop, kind, speakText) {
+    elBubble.innerHTML = txt;
+    elBody.setAttribute("class", mood || "");
+    headNudge();
+    if (withPop) {
+      elBubble.classList.remove("pop");
+      void elBubble.offsetWidth;
+      elBubble.classList.add("pop");
+    }
+    if (kind) ttsSay(speakText || txt, kind);   /* 只有 鼓励/安慰/动画 三类才发声 */
+  }
+  function resetMood(delay) { setTimeout(function () { elBody.setAttribute("class", ""); }, delay || 1400); }
+
+  /* =======================================================
+     v6 情绪层
+     时间感知 / 稀有动作 / 连续天数 / 视线 / 抚摸 /
+     瞌睡 / 判错温和化 / 合成音效 / 窝的成长
+  ======================================================= */
+  var elSvg = document.querySelector(".sqSvg");
+  var elEyes = $("sqEyes");
+  var elBox = document.querySelector(".sqBox");
+  var RM = false;
+  try { RM = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+  function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  /* ---------- D. WebAudio 合成音效 ---------- */
+  var SND = { ctx: null, on: true, ready: false };
+  try { SND.on = localStorage.getItem("sq_snd") !== "0"; } catch (e) {}
+  function sndCtx() {
+    if (SND.ctx) return SND.ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { SND.ctx = new AC(); } catch (e) { return null; }
+    return SND.ctx;
+  }
+  function tone(f0, f1, dur, type, vol, delay) {
+    var c = sndCtx(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t0);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.02, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, vol, hz, delay) {
+    var c = sndCtx(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var s = c.createBufferSource(); s.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = hz || 1800;
+    var g = c.createGain(); g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(c.destination);
+    s.start(t0);
+  }
+  function sfx(name) {
+    if (!SND.on) return;
+    var c0 = sndCtx(); if (!c0) return;
+    if (c0.state === "suspended") { try { c0.resume(); } catch (e) {} }
+    SND.ready = true;
+    if (name === "chew") { tone(150, 92, .07, "triangle", .10); tone(142, 86, .07, "triangle", .09, .09); }
+    else if (name === "ding") { tone(880, 880, .12, "sine", .10); tone(1320, 1320, .22, "sine", .07, .07); }
+    else if (name === "boop") { tone(300, 170, .16, "sine", .09); }
+    else if (name === "flip") { noise(.13, .045, 2400); }
+    else if (name === "whoosh") { noise(.17, .035, 900); }
+    else if (name === "pop") { tone(520, 780, .08, "sine", .06); }
+    /* v9 判题音效层次 */
+    else if (name === "ok") { tone(760, 760, .10, "sine", .10); tone(1140, 1140, .14, "sine", .085, .085); }
+    else if (name === "ok3") { tone(760, 760, .10, "sine", .10); tone(1010, 1010, .10, "sine", .085, .085); tone(1520, 1520, .20, "sine", .075, .17); }
+    else if (name === "great") { tone(680, 680, .10, "triangle", .10); tone(905, 905, .10, "triangle", .095, .08); tone(1140, 1140, .10, "triangle", .09, .16); tone(1520, 1520, .28, "sine", .085, .24); noise(.16, .03, 3200, .24); }
+    /* v12 P1b：一档"很轻的一声"—— 只在第一次错时响，不打断思路 */
+    else if (name === "tick") { tone(600, 500, .055, "sine", .030); }
+    else if (name === "soft") { tone(340, 250, .22, "sine", .07); tone(255, 205, .26, "sine", .055, .12); }
+  }
+  function sndBtnPaint() {
+    var b = $("btnSound"); if (!b) return;
+    b.textContent = SND.on ? "🔊" : "🔈";
+    b.classList.toggle("off", !SND.on);
+    b.setAttribute("aria-pressed", SND.on ? "true" : "false");
+  }
+  sndBtnPaint();
+  if ($("btnSound")) $("btnSound").onclick = function (e) {
+    e.stopPropagation();
+    SND.on = !SND.on;
+    try { localStorage.setItem("sq_snd", SND.on ? "1" : "0"); } catch (e2) {}
+    sndBtnPaint();
+    if (SND.on) { SND.ready = true; sfx("ding"); }
+    saySoft(SND.on ? "声音开了。" : "那我安静吃。", true);
+  };
+  function unlockSnd() { SND.ready = true; sndCtx(); }
+  document.addEventListener("pointerdown", unlockSnd, { once: true });
+  document.addEventListener("touchstart", unlockSnd, { once: true });
+
+  /* ---------- D2. 台词朗读（v11，三音色：女声鼓励 / 男声安慰 / 松鼠音配动画） ---------- */
+  var TTS = { on: true, last: 0, tim: 0, ok: (typeof window !== "undefined" && !!window.speechSynthesis), cache: {} };
+  try { TTS.on = localStorage.getItem("sq_tts") !== "0"; } catch (e0) {}
+
+  /* 只念三类：动画效果(anim) / 安慰(comfort) / 鼓励(praise)。
+     语法解释、✔ 统计、操作提示一律不念。 */
+  var VOICE = {
+    praise:  { nm: "女声",   by: "f", pitch: 1.30, rate: 1.06 },
+    comfort: { nm: "男声",   by: "m", pitch: 0.80, rate: 0.99 },
+    anim:    { nm: "松鼠音", by: "c", pitch: 1.86, rate: 1.14 }
+  };
+  var V_FEM = /Xiaoxiao|Xiaoyi|Xiaohan|Xiaomo|Xiaorui|Huihui|Yaoyao|Tingting|Xiaoshuang|Female|女/i;
+  var V_MAL = /Kangkang|Yunxi|Yunjian|Yunyang|Yunhao|Yunfeng|Male|男/i;
+
+  function ttsClean(s) {
+    s = String(s == null ? "" : s)
+      .replace(/<br\s*\/?>/gi, "。")
+      .replace(/<[^>]+>/g, "")
+      .replace(/（[^）]*）/g, "")
+      .replace(/【[^】]*】/g, "")
+      .replace(/时态｜[^。]*。/g, "")
+      .replace(/✔[^。]*。/g, "")
+      .replace(/[ \t\r\n]+/g, " ")
+      .replace(/。{2,}/g, "。")
+      .replace(/([.?!])\s*。/g, "$1")
+      .replace(/^[。，、；：\s]+/, "")
+      .trim();
+    if (s.length > 60) s = s.slice(0, 60);
+    return s;
+  }
+  function ttsZh() {
+    if (!TTS.ok) return [];
+    var vs = [];
+    try { vs = window.speechSynthesis.getVoices() || []; } catch (e1) { return []; }
+    return vs.filter(function (v) { return /zh[-_]?(CN|Hans)|Chinese|中文/i.test((v.lang || "") + " " + (v.name || "")); });
+  }
+  function ttsPick(kind) {
+    if (!TTS.ok) return null;
+    if (kind in TTS.cache) return TTS.cache[kind];
+    var zh = ttsZh(), want = (VOICE[kind] || {}).by, v = null;
+    if (want === "m") {
+      var ms = zh.filter(function (x) { return V_MAL.test(x.name || ""); });
+      v = ms[0] || zh[0] || null;
+    } else {
+      var fs = zh.filter(function (x) { return V_FEM.test(x.name || ""); });
+      v = fs[0] || zh[0] || null;   /* 松鼠音取女声，再靠 pitch 拉成童声 */
+    }
+    TTS.cache[kind] = v;
+    return v;
+  }
+  if (TTS.ok && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = function () { TTS.cache = {}; };
+  }
+  function ttsSet(u, kind) {
+    var c = VOICE[kind];
+    u.lang = "zh-CN"; u.rate = c.rate; u.pitch = c.pitch; u.volume = 1;
+    var v = ttsPick(kind);
+    if (v) { u.voice = v; u.lang = v.lang || "zh-CN"; }
+  }
+  function ttsPlay(s, kind) {
+    if (!TTS.on || !TTS.ok || !VOICE[kind]) return;
+    try {
+      var u = new SpeechSynthesisUtterance(s);
+      ttsSet(u, kind);
+      TTS.last = Date.now();
+      window.speechSynthesis.speak(u);
+    } catch (e2) {}
+  }
+  function ttsSay(txt, kind) {
+    if (!TTS.on || !TTS.ok || !VOICE[kind]) return;
+    var s = ttsClean(txt);
+    if (!s) return;
+    if (TTS.tim) { clearTimeout(TTS.tim); TTS.tim = 0; }
+    var gap = 380 - (Date.now() - TTS.last);
+    var shoot = function () {
+      TTS.tim = 0;
+      try { window.speechSynthesis.cancel(); } catch (e3) {}
+      setTimeout(function () { ttsPlay(s, kind); }, 60);
+    };
+    if (gap <= 0) shoot(); else TTS.tim = setTimeout(shoot, gap);
+  }
+  function ttsStop() { try { window.speechSynthesis.cancel(); } catch (e4) {} }
+  /* 开启时串行试听三种音色一遍 */
+  function ttsDemo() {
+    if (!TTS.on || !TTS.ok) return;
+    var seq = [["praise", "漂亮，全中，连顺序都没差。"], ["comfort", "别急，再来一次就好。"], ["anim", "唔，你摸到我的耳朵啦。"]];
+    var i = 0;
+    (function step() {
+      if (i >= seq.length || !TTS.on) return;
+      var it = seq[i++];
+      try {
+        var u = new SpeechSynthesisUtterance(ttsClean(it[1]));
+        ttsSet(u, it[0]);
+        u.onend = function () { setTimeout(step, 140); };
+        u.onerror = function () { setTimeout(step, 140); };
+        window.speechSynthesis.speak(u);
+      } catch (e6) { setTimeout(step, 140); }
+    })();
+  }
+  function ttsBtnPaint() {
+    var b = $("btnVoice"); if (!b) return;
+    b.textContent = TTS.on ? "🗣" : "🤫";
+    b.classList.toggle("off", !TTS.on);
+    b.setAttribute("aria-pressed", TTS.on ? "true" : "false");
+    b.title = TTS.on ? "台词朗读：开（女声鼓励 · 男声安慰 · 松鼠音配动画）" : "台词朗读：关";
+  }
+  ttsBtnPaint();
+  if ($("btnVoice")) $("btnVoice").onclick = function (e) {
+    e.stopPropagation();
+    TTS.on = !TTS.on;
+    try { localStorage.setItem("sq_tts", TTS.on ? "1" : "0"); } catch (e5) {}
+    ttsBtnPaint();
+    if (TTS.on) {
+      saySoft("我念给你听。<br><span style='color:#a89684'>（先听三种声音：鼓励 · 安慰 · 动画）</span>", false);
+      sfx("ding");
+      ttsStop();
+      setTimeout(ttsDemo, 260);
+    } else {
+      ttsStop();
+      saySoft("那我只看不念。", false);
+      sfx("boop");
+    }
+  };
+
+  /* ---------- E. 动效并发控制 ---------- */
+  var ACT = { busy: false, t: 0 };
+  function actPlay(cls, dur) {
+    if (RM) return false;
+    if (ACT.busy) return false;
+    ACT.busy = true;
+    clearTimeout(ACT.t);
+    elBody.setAttribute("class", cls);
+    ACT.t = setTimeout(function () { elBody.setAttribute("class", ""); ACT.busy = false; }, dur);
+    return true;
+  }
+
+  /* ---------- 气泡/体态微动 ---------- */
+  function saySoft(txt, pop, kind, speakText) {
+    elBubble.innerHTML = txt;
+    if (kind) ttsSay(speakText || txt, kind);
+    if (pop) {
+      elBubble.classList.remove("pop");
+      void elBubble.offsetWidth;
+      elBubble.classList.add("pop");
+    }
+    headNudge();
+  }
+  var tiltT = 0, tiltUntil = 0, nudgeT = 0;
+  function tilt(dir, dur) {
+    if (RM || !elSvg) return;
+    dur = dur || 1500;
+    tiltUntil = Date.now() + dur;
+    clearTimeout(tiltT);
+    elSvg.style.transform = "rotate(" + (dir === "L" ? -4.5 : 4.5) + "deg)";
+    tiltT = setTimeout(function () { elSvg.style.transform = ""; tiltUntil = 0; }, dur);
+  }
+  /* =======================================================
+     v12 P1：松鼠跑过去，指住错的那一格
+     档位按「同一格连错几次」走，不按错误类型频繁可怜巴巴
+  ======================================================= */
+  var elFly = $("sqFly");
+  var flyHideT = 0;
+  /* v12 P1b：错词块回池的两种最简做法 —— 0=视觉推回（默认，块还在槽里） 1=真退回词池（槽变空） */
+  var PB_MODE = 0;
+  try { if (new URLSearchParams(location.search).get("pb") === "1") PB_MODE = 1; } catch (e) {}
+
+  /* B 版：把这一格里的词块真的摘下来、放回词池末尾 */
+  function pushBackSlot(diff) {
+    var pi = tv.picked[diff];
+    if (pi === null || pi === undefined) return;
+    var item = tv.pool[pi];
+    tv.picked[diff] = null;
+    tv.pool.splice(pi, 1);
+    item.used = false;
+    tv.pool.push(item);
+    tv.picked = tv.picked.map(function (x) {
+      return (x === null || x === undefined) ? x : (x > pi ? x - 1 : x);
+    });
+    renderSlots(); renderPool();
+    var box = $("pool");
+    var last = box ? box.lastElementChild : null;
+    if (last) { last.classList.add("backin"); }
+    sfx("whoosh");
+  }
+  /* v12 P1b：文案重写 —— 三个档全部重来，短、直白、有温度 */
+  var LOSE_T1 = [
+    "这一格我想换一个词。",
+    "等一下，这里我觉得不对。",
+    "这里先别急，我们再看看。",
+    "这一格我有点拿不准。",
+    "嗯，这个位置我打个问号。"
+  ];
+  var LOSE_T2 = [
+    "又是这一格，我们再一起看看。",
+    "还是这里，别着急，慢慢来。",
+    "这一格有点倔，我们换个想法。",
+    "它还是没站对，我们再试一次。"
+  ];
+  var LOSE_T3 = [
+    "这一格摔了几次了，别急，我们一起看答案。",
+    "没事的，这一格我们看答案学一下。",
+    "不怪你，这一格确实难，看一眼答案。"
+  ];
+  /* v13：三次以内都要告诉用户「怎么改」，一档只给方向，不直接给答案 */
+  var ROLE_CN = {
+    S: "主语", O: "宾语", V: "动词", A: "状语", Det: "限定词", Q: "疑问词",
+    Neg: "否定词", T: "there be", Conj: "连词", Adv: "副词", Aux: "助动词", P: "介词", C: "补语"
+  };
+  function lightHint(diff, A, sameOrder) {
+    var cell = "第 " + (diff + 1) + " 格";
+    if (sameOrder) return "词都选对了，问题在<b>顺序</b>：先找这句的" + (ROLE_CN[A.r] || "主干") + "该站哪儿。";
+    if (A.r === "V" || A.r === "Aux") return cell + "要放<b>动词</b>。先看这句说的时间，再看你手里这个词的形态对不对。";
+    if (A.r === "S" || A.r === "O") return cell + "是<b>" + (ROLE_CN[A.r] || "名词") + "的位置，你放的这个词撑不起这一格——按句意换成那个人或物。";
+    if (A.r === "Det") return cell + "要的是<b>限定词</b>（a / some / the 这一类），不是实词。";
+    if (A.r === "Q") return cell + "是<b>疑问词</b>；问句里它得挪到句子前面去。";
+    if (A.r === "Neg") return cell + "是<b>否定</b>，" + "not 要贴着助动词或 be 动词站。";
+    if (A.r === "T") return cell + "是 <b>there be</b> 的句式，先想 there 后面跟的是不是 be。";
+    return cell + "该放<b>" + (ROLE_CN[A.r] || "另一类词") + "</b>，再看看你手上这个词的词性。";
+  }
+
+  function flyToSlot(idx, tier) {
+    if (!elFly || RM) return;
+    var box = $("slots");
+    var slot = box ? box.children[idx] : null;
+    if (!slot) return;
+    var sr = slot.getBoundingClientRect();
+    var anchor = document.querySelector(".sqBox");
+    var ar = anchor ? anchor.getBoundingClientRect() : { left: sr.left, top: sr.top, width: 0 };
+    var W = 46;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var clampX = function (x) { return Math.max(6, Math.min(vw - W - 6, x)); };
+    var homeX = clampX(ar.left + ar.width / 2 - W / 2);
+    var homeY = ar.top + ar.height / 2 - W / 2;
+    var tx = clampX(sr.left + sr.width / 2 - W / 2);
+    var ty = sr.top - W - 10;
+    if (ty < 6) ty = sr.bottom + 10;
+    if (ty + W > vh - 6) ty = Math.max(6, vh - W - 6);
+
+    clearTimeout(flyHideT);
+    elFly.classList.remove("on", "bob", "poor");
+    elFly.style.transition = "none";
+    elFly.style.transform = "translate(" + homeX + "px," + homeY + "px) scale(.5)";
+    void elFly.offsetWidth;
+    elFly.style.transition = "";
+    elFly.classList.add("on");
+    elFly.style.transform = "translate(" + tx + "px," + ty + "px) scale(1)";
+    elFly.classList.add("bob");
+    if (tier >= 3) elFly.classList.add("poor");
+    flyHideT = setTimeout(function () {
+      elFly.classList.remove("on");
+      elFly.style.transform = "translate(" + homeX + "px," + homeY + "px) scale(.5)";
+    }, tier >= 3 ? 2800 : 2400);
+  }
+
+  function headNudge() {
+    if (RM || !elSvg) return;
+    if (Date.now() < tiltUntil) return;
+    clearTimeout(nudgeT);
+    elSvg.style.transform = "rotate(2.6deg) translateX(1px)";
+    nudgeT = setTimeout(function () { elSvg.style.transform = ""; }, 420);
+  }
+
+  /* ---------- B5. 视线跟随 ---------- */
+  function eyesFollow(x, y) {
+    if (RM || !elSvg || !elEyes) return;
+    var r = elSvg.getBoundingClientRect();
+    if (!r.width) return;
+    var cx = r.left + r.width * 0.435, cy = r.top + r.height * 0.45;
+    var dx = Math.max(-1.9, Math.min(1.9, (x - cx) / 26));
+    var dy = Math.max(-1.4, Math.min(1.4, (y - cy) / 30));
+    elEyes.setAttribute("transform", "translate(" + dx.toFixed(2) + "," + dy.toFixed(2) + ")");
+  }
+  document.addEventListener("mousemove", function (e) { eyesFollow(e.clientX, e.clientY); }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches[0]) eyesFollow(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  /* ---------- A2. 时间感知 ---------- */
+  function dayPart() {
+    var h = new Date().getHours();
+    if (h < 5) return "late";
+    if (h < 9) return "morning";
+    if (h < 12) return "fore";
+    if (h < 14) return "noon";
+    if (h < 18) return "after";
+    if (h < 23) return "night";
+    return "late";
+  }
+  var GREET = {
+    morning: ["早。今天先喂两个词醒醒脑。", "早上第一口，脑子最清楚。"],
+    fore: ["上午的光刚好，来喂词？", "上午还长，慢慢嚼。"],
+    noon: ["中午了，你也去吃点。", "趁这会儿喂我几个词。"],
+    after: ["下午容易困，喂我几个词提提神。", "下午了，来点新词？"],
+    night: ["晚上了。喂完就收工。", "夜里安静，适合啃词。"],
+    late: ["这个点还没睡？我陪你嚼两个。", "这么晚了……喂完赶紧去睡。"]
+  };
+  function greetLine() { return pickOne(GREET[dayPart()] || GREET.after); }
+  function dayPartTail() {
+    var p = dayPart();
+    if (p === "late") return " <span style='color:#a89684'>这个点了，喂完记得睡。</span>";
+    if (p === "morning") return " <span style='color:#a89684'>早上的脑子最值钱。</span>";
+    return "";
+  }
+
+  /* ---------- A4. 连续投喂天数 ---------- */
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function dayGap(a, b) {
+    if (!a || !b) return 99;
+    return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
+  }
+  function touchStreak() {
+    var t = todayStr(), gap = dayGap(st.lastDay, t);
+    if (!st.lastDay) { st.streak = 1; st.lastDay = t; persist(); return { gap: 0, streak: 1, first: true }; }
+    if (st.lastDay === t) return { gap: 0, streak: st.streak || 1 };
+    if (gap === 1) st.streak = (st.streak || 0) + 1;
+    else if (gap > 1) st.streak = 1;
+    else st.streak = st.streak || 1;
+    st.lastDay = t;
+    persist();
+    return { gap: gap, streak: st.streak };
+  }
+  function streakTail(r) {
+    if (!r || r.first) return "";
+    if (r.gap > 1 && r.streak === 1) return "<br><span style='color:#a89684'>你有 " + (r.gap - 1) + " 天没来。我一直守在这儿——想你了，不怪你。</span>";
+    if (r.streak === 3) return "<br><b>连着第 3 天。</b>你已经成了我的固定投喂人。";
+    if (r.streak === 7) return "<br><b>整整 7 天。</b>窝里都有你的味道了。";
+    if (r.streak > 7 && r.streak % 10 === 0) return "<br><b>连着 " + r.streak + " 天。</b>我数着呢。";
+    if (r.streak >= 2) return "<br><span style='color:#a89684'>连着第 " + r.streak + " 天。</span>";
+    return "";
+  }
+
+  /* ---------- A1. 话术池 ---------- */
+  var MOOD = [
+    "尾巴都翘起来了。", "爪子都是甜的。", "窝里又满一点。", "我记住你的好了。",
+    "这才叫吃饭。", "腮帮子最有安全感的时候。", "嚼得脑袋直晃。", "这一口值了。",
+    "腮帮子里有货了。", "别急，我慢慢咽。", "这味道我记住了。", "你再喂我真会胖。",
+    "窝里那堆又高了一点。", "嚼的时候别打扰我。", "这一口比上一口香。", "先嚼哪颗我自己定。",
+    "我尾巴自己动的，不怪我。", "有点困，但还能吃。", "嘴里塞满了还想说话。", "这词有点硬，但香。",
+    "吃你的词是我一天的正事。", "你得早点来。", "我在听，边吃边听。", "这口留着过冬。",
+    "嚼到一半忘了自己在嚼。", "很好，肚子有着落了。", "这波我吃得体面。", "腮帮子酸了也值。",
+    "我偷偷留了一颗。", "你要是天天来就好了。", "别看我吃，我害羞。", "这个味道比较陌生，但我不挑。",
+    "吃完了想打个嗝。", "你喂的词比词库的甜。"
+  ];
+  var FLY_SAY = [
+    "好香！", "嚼嚼嚼…", "嗝～", "还要！", "甜！", "唔！", "啊——", "这口脆！",
+    "别停。", "咔哧。", "腮帮子满啦。", "慢点儿喂。", "好吃到尾巴抖。", "再来！"
+  ];
+  var PRAISE = [
+    "对了！这句稳稳的。", "完全正确，句式抓住了。", "漂亮，再来一句？", "对啦，这个你已经有了。",
+    "这句没毛病。", "骨架摆对了，语序也顺。", "就是这个，记住这个手感。", "对得干脆。",
+    "一句成立。", "你在变快。", "这个句式被你吃透了。", "干净，一次就中。"
+  ];
+  /* v9 判题情绪层：鼓励必须挂在事实上——一次就中 / 摔过又自己摆对 */
+  var WIN_CLEAN = [
+    "一次就中！尾巴都翘起来了。", "哇，这句你一眼就看穿了。", "咔一声全对，我腮帮子都惊了。",
+    "干净利落，一个都没错。", "秒对！这颗松果给你留着。", "好快，我还没准备好你就拼完了。",
+    "全中，连顺序都没差。", "这一下特别稳，手感来了。", "对得我原地转了个圈。",
+    "一口气摆对，我服气。", "没给我挑毛病的机会，全对。", "这一句你拿得死死的。"
+  ];
+  var WIN_AGAIN = [
+    "这次对了——刚才绊住的那一步，你自己迈过去了。", "对上了，刚才卡的那一格你现在说得清为什么了。",
+    "改对了，这种自己找回来的对记得最牢。", "终于对上了，那口气可以松了。",
+    "这回顺序对了，进步就在这一下。", "摔过一次还摆得对，这算真会。",
+    "对了，刚才那个坑你回头看清楚了。", "对上了，这个比一次就中更值钱。"
+  ];
+  var WIN_COMBO3 = [
+    "连对 3 题，<b>我开始有点崇拜你了。</b>", "三连对，<b>你手上有节奏了。</b>", "又对，<b>今天的状态你自己感觉得到吧。</b>"
+  ];
+  var WIN_COMBO5 = [
+    "连对 <b>{n}</b> 题，我得缓缓。", "连对 <b>{n}</b> 题，这已经不是运气了。", "连对 <b>{n}</b> 题，窝里得给你腾个位置。"
+  ];
+  var TALK_REFED = [
+    "这 <b>{n}</b> 个我都吃过了——不过再嚼一遍也香。",
+    "又是老朋友。<b>{n}</b> 个，重嚼一遍当复习。",
+    "<b>{n}</b> 个全是吃过的。没关系，反刍也是本事。"
+  ];
+  var TALK_FEW = [
+    "收下 <b>{n}</b> 个新词，一小口，刚好。",
+    "<b>{n}</b> 个，我先慢慢嚼，你别急着走。",
+    "就 <b>{n}</b> 个？行，精打细算地吃。",
+    "<b>{n}</b> 个新词。少是少点，但都进窝了。"
+  ];
+  /* v13：生词单独一句，先认生，再说吃法 —— 顺序不能反 */
+  var EXT_LINE = [
+    "其中 <b>{n}</b> 个不在我的词库里——我按你说的记下了，这几颗留到最后啃。",
+    "有 <b>{n}</b> 个我不认识。没关系，先记下，我排在最后慢慢认。",
+    "其中 <b>{n}</b> 个是生面孔。我把它们搁到最底下一层，慢慢磨。"
+  ];
+  var TALK_MANY = [
+    "<b>{n}</b> 个新词一口吞了，腮帮子鼓起来。",
+    "<b>{n}</b> 个！我先存颊囊，慢慢消化。",
+    "一下子 <b>{n}</b> 个，你今天是下了狠心。",
+    "<b>{n}</b> 个到手，窝要重新摆了。"
+  ];
+  var TALK_HUGE = [
+    "哇，<b>{n}</b> 个！我全塞进颊囊了，得慢慢消化。",
+    "<b>{n}</b> 个，你这是搬了半个词库过来。",
+    "<b>{n}</b> 个……我今天不用干别的了，就嚼。"
+  ];
+  var TALK_FLOOD = [
+    "<b>{n}</b> 个！！你这是把半个词库倒给我了。",
+    "<b>{n}</b> 个？！我腮帮子装不下，得分几趟。"
+  ];
+  function moodTail() { return " <span style='color:#a89684'>" + pickOne(MOOD) + "</span>"; }
+
+  /* ---------- A3. 稀有动作 ---------- */
+  var RARE = [
+    { k: "spin", t: "转个圈给你看看——看到了吗？" },
+    { k: "big", t: "掏出一颗比你还大的松果。……分你一半？" },
+    { k: "whisper", t: "过来点。我跟你说：你喂的词，我都记住了。" },
+    { k: "give", t: "这个给你。别弄丢，我攒了很久。" }
+  ];
+  function bigAcorn() {
+    var m = mouthPos();
+    var d = document.createElement("div");
+    d.className = "sqSay"; d.style.fontSize = "30px"; d.textContent = "🌰";
+    d.style.left = (m.x - 40) + "px"; d.style.top = (m.y - 30) + "px";
+    document.body.appendChild(d);
+    requestAnimationFrame(function () {
+      d.style.transform = "translate(-18px,8px) scale(1.6) rotate(-12deg)"; d.style.opacity = "0";
+    });
+    setTimeout(function () { d.remove(); }, 1100);
+  }
+  function giveAcorn() {
+    var m = mouthPos();
+    var d = document.createElement("div");
+    d.className = "sqSay"; d.style.fontSize = "18px"; d.textContent = "🌰";
+    d.style.left = (m.x + 6) + "px"; d.style.top = (m.y - 18) + "px";
+    document.body.appendChild(d);
+    requestAnimationFrame(function () {
+      d.style.transform = "translate(56px,-30px) scale(1.1)"; d.style.opacity = "0";
+    });
+    setTimeout(function () { d.remove(); }, 1200);
+  }
+  function maybeRare(force) {
+    if (RM) return false;
+    if (!force && Math.random() > 0.05) return false;
+    var r = pickOne(RARE);
+    if (r.k === "spin") { actPlay("spin", 860); tilt(pickOne(["L", "R"]), 1200); }
+    else if (r.k === "big") bigAcorn();
+    else if (r.k === "give") giveAcorn();
+    setTimeout(function () { saySoft(r.t, true, "anim"); }, 130);
+    return true;
+  }
+
+  /* ---------- B6. 抚摸互动 ---------- */
+  var petCount = 0, petT = 0;
+  function onPet(e) {
+    if (!elSvg) return;
+    var r = elSvg.getBoundingClientRect();
+    if (!r.width) return;
+    var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    if (px <= 0 || px >= 1 || py <= 0 || py >= 1) return;
+    wake();
+    petCount++;
+    clearTimeout(petT);
+    petT = setTimeout(function () { petCount = 0; }, 2600);
+    if (petCount >= 3) {
+      petCount = 0;
+      if (actPlay("flipBelly", 760)) { saySoft("肚皮朝上了。……就这一次，挠轻点。", true, "anim"); }
+      else { saySoft("别连着戳我，晕。", true, "anim"); }
+      sfx("pop");
+      return;
+    }
+    var cheek = (py > 0.5 && py < 0.68) && ((px > 0.18 && px < 0.38) || (px > 0.5 && px < 0.72));
+    if (cheek) {
+      if (!actPlay("eat", 720)) elBody.setAttribute("class", "");
+      saySoft(pickOne(["腮帮子鼓的，别按。", "那儿是存粮的地方。", "呼——你在检查我吃饱没？"]), true, "anim");
+      sfx("pop");
+      return;
+    }
+    tilt("R", 880);
+    saySoft(pickOne(["嗯，蹭到了。", "手别走。", "这样挺舒服的。", "再摸一下。", "耳朵后面也行。"]) + " <span style='color:#a89684'>（蹭了蹭你的手）</span>", true, "anim");
+    sfx("pop");
+  }
+  if (elSvg) elSvg.addEventListener("click", onPet);
+
+  /* ---------- B7. 瞌睡 / 噎住 ---------- */
+  var sleepT = 0, zzzTimer = 0, sleeping = false;
+  function clearZzz() {
+    document.querySelectorAll(".zzz").forEach(function (x) { x.remove(); });
+    clearInterval(zzzTimer); zzzTimer = 0;
+  }
+  function sleepNow() {
+    if (sleeping || document.hidden || ACT.busy) return;
+    sleeping = true;
+    elBody.setAttribute("class", "sleepy");
+    clearZzz();
+    var i = 0;
+    zzzTimer = setInterval(function () {
+      var m = mouthPos();
+      var z = document.createElement("div");
+      z.className = "zzz";
+      z.textContent = (i % 2) ? "z" : "Z";
+      z.style.left = (m.x + 22 + Math.random() * 10) + "px";
+      z.style.top = (m.y - 26 - (i % 3) * 4) + "px";
+      document.body.appendChild(z);
+      setTimeout(function () { z.remove(); }, 2700);
+      i++;
+    }, 900);
+  }
+  function wake() {
+    if (!sleeping) { paintSleepTimer(); return; }
+    sleeping = false;
+    clearZzz();
+    elBody.setAttribute("class", "");
+    actPlay("stretch", 900);
+    saySoft(pickOne(["唔……我睡着了？", "伸个懒腰——刚打了个盹。", "醒了醒了，喂吧。"]), true, "anim");
+  }
+  function paintSleepTimer() {
+    clearTimeout(sleepT);
+    if (RM) return;
+    sleepT = setTimeout(sleepNow, 60000);
+  }
+  document.addEventListener("pointerdown", function () { wake(); paintSleepTimer(); }, { passive: true });
+  document.addEventListener("keydown", function () { wake(); paintSleepTimer(); }, { passive: true });
+
+  /* ---------- B8. 连对 ---------- */
+  var combo = { n: 0 };
+  function starRain(n) {
+    if (RM || !elSvg) return;
+    var r = elSvg.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + 8;
+    var cnt = Math.min(n, 14);
+    for (var i = 0; i < cnt; i++) {
+      (function (i) {
+        setTimeout(function () {
+          var s = document.createElement("div");
+          s.className = "spark";
+          s.textContent = ["⭐", "✨", "🌟"][i % 3];
+          s.style.left = (cx + (Math.random() * 120 - 60)) + "px";
+          s.style.top = (cy - 20) + "px";
+          document.body.appendChild(s);
+          requestAnimationFrame(function () {
+            s.style.transform = "translate(" + (Math.random() * 30 - 15) + "px," + (40 + Math.random() * 60) + "px) scale(.9)";
+            s.style.opacity = "0";
+          });
+          setTimeout(function () { s.remove(); }, 1000);
+        }, i * 45);
+      })(i);
+    }
+  }
+
+  /* ---------- C. 窝的成长 / 能量滚动 / 词果 ---------- */
+  var HOARD_STAGE = [
+    { need: 0, n: 1, cls: "lv1" },
+    { need: 60, n: 3, cls: "lv2" },
+    { need: 160, n: 6, cls: "lv3" },
+    { need: 360, n: 10, cls: "lv4" },
+    { need: 620, n: 15, cls: "lv5" },
+    { need: 920, n: 21, cls: "lv6" }
+  ];
+  function hoardStage() {
+    var n = st.fedList.length, s = HOARD_STAGE[0];
+    HOARD_STAGE.forEach(function (x) { if (n >= x.need) s = x; });
+    return s;
+  }
+  function paintHoard() {
+    var box = $("hoard"); if (!box) return;
+    var s = hoardStage();
+    if (elBox) elBox.className = "sqBox " + s.cls;
+    if (box.dataset.lv === s.cls) return;
+    box.dataset.lv = s.cls;
+    box.innerHTML = "";
+    for (var i = 0; i < s.n; i++) {
+      var it = document.createElement("i");
+      it.textContent = "🌰";
+      it.style.animationDelay = (i * 0.13).toFixed(2) + "s";
+      box.appendChild(it);
+    }
+  }
+  var energyShown = null, rollRaf = 0;
+  function rollEnergy(to) {
+    var from = (energyShown === null) ? to : energyShown;
+    energyShown = to;
+    if (RM || from === to) { elEnergy.textContent = "🌰 " + to; return; }
+    var t0 = performance.now();
+    var dur = Math.min(600, 220 + Math.abs(to - from) * 8);
+    cancelAnimationFrame(rollRaf);
+    (function step(t) {
+      var p = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      elEnergy.textContent = "🌰 " + Math.round(from + (to - from) * e);
+      if (p < 1) rollRaf = requestAnimationFrame(step);
+    })(t0);
+  }
+  function fruitAvail() { return Math.max(0, Math.floor(st.fedList.length / 10) - (st.fruitUsed || 0)); }
+  function paintFruit() {
+    var b = $("fruitBox"); if (!b) return;
+    var a = fruitAvail();
+    b.classList.toggle("ready", a >= 3);
+    b.title = a >= 3 ? "点我：用 3 颗词果换一次绝活" : "每 10 个词结 1 颗词果，攒满 3 颗可换绝活";
+  }
+  function drawCard() {
+    var pool = st.fedList.filter(function (w) { return WORD_SET[w] || CORE_POS[w]; });
+    if (!pool.length) return null;
+    var w = pickOne(pool);
+    var rec = WORD_SET[w] || {};
+    var cn = rec.cn || "";
+    var p = rec.p || CORE_POS[w] || "";
+    var d = document.createElement("div");
+    d.className = "wcard";
+    d.innerHTML = '<div class="wk">词 卡</div>' +
+      '<div class="ww">' + w + '</div>' +
+      '<div class="wp">' + (p || "—") + '</div>' +
+      '<div class="wc">' + (cn || "（还没有释义）") + '</div>' +
+      '<div class="wn">第 ' + ((st.cards || 0) + 1) + ' 张口粮卡</div>';
+    document.body.appendChild(d);
+    requestAnimationFrame(function () { d.classList.add("on"); });
+    setTimeout(function () { d.classList.remove("on"); setTimeout(function () { d.remove(); }, 420); }, 2700);
+    st.cards = (st.cards || 0) + 1;
+    persist();
+    return w;
+  }
+  if ($("fruitBox")) $("fruitBox").onclick = function () {
+    var a = fruitAvail();
+    if (a < 3) { say("词果还不够。每 10 个词结 1 颗，攒到 3 颗我表演个绝活，再给你抽一张词卡。"); return; }
+    st.fruitUsed = (st.fruitUsed || 0) + 3;
+    persist();
+    sfx("ding");
+    maybeRare(true);
+    setTimeout(function () { drawCard(); }, 900);
+  };
+
+  /* ---------- 启动问候 ---------- */
+  function bootTalk() {
+    var n = st.fedList.length;
+    var line = n ? (coreTalk() + dayPartTail()) : greetLine();
+    say(line, null, true);
+    paintSleepTimer();
+    if (dayPart() === "late" && !RM) {
+      setTimeout(function () {
+        elBody.setAttribute("class", "sleepy");
+        setTimeout(function () { elBody.setAttribute("class", ""); }, 2600);
+        saySoft(line + "<br><span style='color:#a89684'>（打了个哈欠）你先睡，我守窝。</span>", true);
+      }, 2800);
+    }
+  }
+
+
+  /* ---------- Tab ---------- */
+  var tab = "feed";
+  function switchTab(t) {
+    tab = t;
+    sfx("flip");
+    document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === t); });
+    $("feedPage").style.display = t === "feed" ? "flex" : "none";
+    $("trainPage").style.display = t === "train" ? "flex" : "none";
+    $("stationPage").style.display = t === "station" ? "flex" : "none";
+    if (t === "feed") { paintFeedStat(); say(coreTalk()); }
+    else if (t === "station") { paintStation(); say(sta.layer === "core" ? "小松果袋在这儿。" : (sta.layer === "mid" ? "中松果仓按词性摆好了，一组五个。" : "仁爱特供按五册摆好了，词牌右上角就是它的册次。")); coneTipFirstStation(); }
+    else {
+      if (!tv.list || !tv.list.length) buildPoint(tv.lv, null);
+      paintMix();
+      if (mixAuto) $("mixCard").classList.add("open");
+      say(st.fedList.length ? "用你自己喂的词拼一句。" : "还没喂过词，先去投喂页。");
+    }
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".tab").forEach(function (b) {
+    b.onclick = function () { if (tab !== b.dataset.tab) switchTab(b.dataset.tab); };
+  });
+
+  /* ---------- 公共 ---------- */
+  var sel = { feed: {}, station: {} };
+  function selList(k) { return Object.keys(sel[k]); }
+  function shortCn(cn) { return (cn || "").replace(/^(n|v|adj|adv|prep|conj|pron|num|art)\.\s*/i, ""); }
+
+  function makeChip(w, kind) {
+    var info = WORD_SET[w] || {};
+    var bk = BOOK_SET[w];
+    var done = !!st.fed[w];
+    var hitN = hitOf(w);
+    var d = document.createElement("div");
+    d.className = "chip" + (sel[kind][w] ? " sel" : "") + (done ? " done" : "")
+      + (w.length >= 11 ? " narrow" : w.length >= 8 ? " long" : "")
+      + " " + coneTier(hitN);
+    d.setAttribute("data-w", w);
+    d.setAttribute("data-hit", String(hitN));
+    var cone = document.createElement("i");
+    cone.className = "cone";
+    cone.title = hitN ? ("用对过 " + hitN + " 次") : "还没用对过";
+    d.appendChild(cone);
+    var a = document.createElement("span"); a.textContent = w; d.appendChild(a);
+    /* A线：看得出这个词来自哪一册 */
+    if (bk) {
+      var tg = document.createElement("i");
+      tg.className = "bk";
+      tg.textContent = bk.bk;
+      tg.title = (BOOK_META[bk.bk] || bk.bk) + (bk.u ? " · 第 " + bk.u + " 单元" : "") + (bk.s ? "（" + bk.s + "）" : "");
+      d.appendChild(tg);
+    }
+    var cnTxt = info.cn ? shortCn(info.cn) : (bk ? (bk.b ? "见 " + bk.b : "—") : (st.ext[w] ? "自备词" : ""));
+    if (cnTxt) { var b = document.createElement("span"); b.className = "cn"; b.textContent = cnTxt; d.appendChild(b); }
+    d.onclick = function () {
+      if (done) { say("<b>" + w + "</b> 早就吃过了，换一个。"); return; }
+      if (sel[kind][w]) { delete sel[kind][w]; d.classList.remove("sel"); }
+      else { sel[kind][w] = 1; d.classList.add("sel"); }
+      paintSel(kind);
+    };
+    return d;
+  }
+
+  function paintSel(kind) {
+    var n = selList(kind).length;
+    $("selCnt2").textContent = n;
+    $("btnFeedSt").disabled = n === 0;
+    $("btnFeedSt").textContent = n ? "喂 " + n + " 个" : "喂给小松鼠";
+  }
+
+  /* ---------- 投喂动画 ---------- */
+  var MOUTH = { x: 0, y: 0 };
+  function mouthPos() {
+    var r = document.querySelector("#sqMouth").getBoundingClientRect();
+    MOUTH.x = r.left + r.width / 2;
+    MOUTH.y = r.top + r.height / 2;
+    return MOUTH;
+  }
+
+  function flyWords(n, btn) {
+    sfx("whoosh");
+    var br = btn.getBoundingClientRect();
+    var sx = br.left + br.width / 2, sy = br.top + br.height / 2;
+    var m = mouthPos();
+    var dx0 = m.x - sx, dy0 = m.y - sy;
+    var cnt = Math.min(n, RM ? 3 : 12);
+    var step = cnt > 8 ? 38 : 55;
+
+    for (var i = 0; i < cnt; i++) {
+      (function (i) {
+        setTimeout(function () {
+          var d = document.createElement("div");
+          d.className = "flyer";
+          d.innerHTML = (i === cnt - 1 && n > cnt) ? ("+" + (n - cnt + 1) + "<span class='dot'></span>") : "🌰<span class='dot'></span>";
+          d.style.left = (sx - 16 + (Math.random() * 22 - 11)) + "px";
+          d.style.top = (sy - 16) + "px";
+          document.body.appendChild(d);
+          var dx = dx0 + (Math.random() * 20 - 10), dy = dy0 + (Math.random() * 16 - 8);
+          requestAnimationFrame(function () {
+            d.style.transform = "translate(" + dx + "px," + dy + "px) scale(.45) rotate(" + (Math.random() * 40 - 20) + "deg)";
+            d.style.opacity = "0.15";
+          });
+          setTimeout(function () { d.remove(); chomp(); }, 600);
+        }, i * step);
+      })(i);
+    }
+
+    setTimeout(function () {
+      var m2 = mouthPos();
+      for (var j = 0; j < (RM ? 0 : 6); j++) {
+        (function (j) {
+          var s = document.createElement("div");
+          s.className = "spark";
+          s.textContent = ["✨", "🥜", "💛", "⭐"][j % 4];
+          s.style.left = (m2.x - 8 + (Math.random() * 40 - 20)) + "px";
+          s.style.top = (m2.y - 8) + "px";
+          document.body.appendChild(s);
+          requestAnimationFrame(function () {
+            s.style.transform = "translate(" + (Math.random() * 70 - 35) + "px," + (-46 - Math.random() * 40) + "px) scale(1.2)";
+            s.style.opacity = "0";
+          });
+          setTimeout(function () { s.remove(); }, 1000);
+        })(j);
+      }
+      var fn = document.createElement("div");
+      fn.className = "floatNum";
+      fn.textContent = "+" + (n * 2) + " 🌰";
+      fn.style.left = (m2.x - 24) + "px";
+      fn.style.top = (m2.y - 30) + "px";
+      document.body.appendChild(fn);
+      requestAnimationFrame(function () { fn.style.transform = "translateY(-56px)"; fn.style.opacity = "0"; });
+      setTimeout(function () { fn.remove(); }, 1200);
+
+      var word = document.createElement("div");
+      word.className = "sqSay";
+      word.textContent = pickOne(FLY_SAY);
+      word.style.left = (m2.x + 26) + "px";
+      word.style.top = (m2.y - 16) + "px";
+      document.body.appendChild(word);
+      requestAnimationFrame(function () {
+        word.style.transform = "translate(12px,-46px) scale(1.15)";
+        word.style.opacity = "0";
+      });
+      setTimeout(function () { word.remove(); }, 1100);
+    }, cnt * step + 120);
+  }
+
+  function chomp() {
+    sfx("chew");
+    elBody.setAttribute("class", "eat");
+    setTimeout(function () { elBody.setAttribute("class", ""); }, 900);
+  }
+
+  function randMood() { return moodTail(); }
+
+  function fillN(tpl, n) { return tpl.replace(/\{n\}/g, "<b>" + n + "</b>"); }
+  function feedTalkHead(nNew, nAll) {
+    if (nAll === 0) return "还没挑呢，点几个词再喂。";
+    if (nNew === 0) return fillN(pickOne(TALK_REFED), nAll);
+    if (nNew <= 3) return fillN(pickOne(TALK_FEW), nNew);
+    if (nNew <= 10) return fillN(pickOne(TALK_MANY), nNew);
+    if (nNew <= 30) return fillN(pickOne(TALK_HUGE), nNew);
+    return fillN(pickOne(TALK_FLOOD), nNew);
+  }
+  function feedTalk(nNew, nAll) {
+    if (nAll === 0) return "还没挑呢，点几个词再喂。";
+    return feedTalkHead(nNew, nAll) + moodTail() + dayPartTail();
+  }
+
+  /* ---------- 核心投喂执行 ---------- */
+  function feedWords(words, btn) {
+    var before = st.fedList.length, nNew = 0, nExt = 0;
+    words.forEach(function (w) {
+      if (!st.fed[w]) {
+        st.fed[w] = 1; st.fedList.push(w); nNew++;
+        if (!WORD_SET[w] && !CORE_SET[String(w).toLowerCase()]) { st.ext[w] = 1; nExt++; }
+      }
+    });
+    if (!words.length) { say("还没挑呢，点几个词再喂。"); return 0; }
+    st.energy += 2 * words.length;
+    persist();
+    var sr = touchStreak();
+
+    flyWords(words.length, btn);
+    if (words.length >= 26) {
+      setTimeout(function () {
+        if (actPlay("choke", 900)) {
+          saySoft("咳——咳！这么多，我噎住了。<br><span style='color:#a89684'>（好不容易咽下去，腮帮子鼓成球）</span>", true, "anim");
+        }
+      }, 1000);
+    }
+    setTimeout(function () { elBody.setAttribute("class", "happy"); }, 900);
+    setTimeout(function () { elBody.setAttribute("class", ""); }, 2600);
+
+    var after = st.fedList.length;
+    var fruits = Math.floor(after / 10) - Math.floor(before / 10);
+    /* v13 台词顺序：先收下 → 再说生词（几颗） → 再说吃法情绪 → 最后时段寒暄 */
+    var msg = feedTalkHead(nNew, words.length);
+    if (nExt) msg += "<br><span style='color:#a89684'>" + fillN(pickOne(EXT_LINE), nExt) + "</span>";
+    msg += moodTail() + dayPartTail();
+    if (sr) msg += streakTail(sr);
+    if (fruits > 0) msg += "<br><b>🍎 又结了 " + fruits + " 颗词果。</b>";
+    if (before < CORE.length && after >= CORE.length) {
+      msg += "<br><b>🎉 小松果袋空了。</b><br>造句页五个层级现在都能练。";
+    }
+    say(msg, "happy", true);
+    setTimeout(function () { maybeRare(); }, 1400);
+    return nNew;
+  }
+
+  /* =======================================================
+     投喂页 —— 粘贴识别
+  ======================================================= */
+  var paste = [];   // [{w, st}]
+
+  function normWord(w) { return w.toLowerCase().replace(/^[-']+|[-']+$/g, ""); }
+
+  function parseWords(txt) {
+    var raw = (txt || "").toLowerCase().match(/[a-z][a-z'\-]*/g) || [];
+    var out = [], seen = {};
+    raw.forEach(function (w) {
+      w = normWord(w);
+      if (!w) return;
+      if (w.length === 1 && w !== "a" && w !== "i") return;
+      if (w.length > 24) return;
+      if (seen[w]) return;
+      seen[w] = 1;
+      var s = st.fed[w] ? "fed" : (WORD_SET[w] ? "new" : "ext");
+      out.push({ w: w, st: s });
+    });
+    return out;
+  }
+
+  function paintPaste() {
+    var ta = $("taInput");
+    paste = parseWords(ta.value);
+    var nNew = paste.filter(function (x) { return x.st !== "fed"; }).length;
+    var nFed = paste.length - nNew;
+
+    $("parseHint").innerHTML = paste.length
+      ? "识别到 <b>" + paste.length + "</b> 个" + (nFed ? "（" + nFed + " 个已经吃过）" : "")
+      : "识别到 0 个单词";
+
+    var btn = $("btnFeedPaste");
+    btn.disabled = nNew === 0;
+    btn.textContent = nNew ? "一键投喂 " + nNew + " 个" : "一键投喂";
+
+    var box = $("pvWrap");
+    box.innerHTML = "";
+    paste.slice(0, 40).forEach(function (x) {
+      var d = document.createElement("span");
+      d.className = "pv " + (x.st === "fed" ? "fed" : x.st === "ext" ? "ext" : "");
+      var info = WORD_SET[x.w];
+      var pbk = BOOK_SET[x.w];
+      var label = info ? shortCn(info.cn) : (x.st === "ext" ? "新词" : "");
+      d.innerHTML = x.w + (pbk ? "<i class='bk'>" + pbk.bk + "</i>" : "") + (label ? "<em>" + label + "</em>" : "");
+      box.appendChild(d);
+    });
+    if (paste.length > 40) {
+      var more = document.createElement("span");
+      more.className = "pv";
+      more.innerHTML = "还有 " + (paste.length - 40) + " 个没显示";
+      box.appendChild(more);
+    }
+  }
+
+  $("taInput").oninput = paintPaste;
+  $("btnClearTa").onclick = function () {
+    $("taInput").value = "";
+    paintPaste();
+    say("清空了，重新粘。");
+  };
+  $("btnFeedPaste").onclick = function () {
+    var words = paste.filter(function (x) { return x.st !== "fed"; }).map(function (x) { return x.w; });
+    if (!words.length) { say("这里没有新词，都是吃过的。"); return; }
+    feedWords(words, $("btnFeedPaste"));
+    $("taInput").value = "";
+    paintPaste();
+    paintFeedStat();
+    paintStation();
+    catClearCheck();
+  };
+
+  /* ---------- 小松果袋进度 ---------- */
+  function coreTalk() {
+    var n = CORE.filter(function (w) { return st.fed[w]; }).length;
+    if (!n) return "把今天学会的词粘进框里，我一次全吃掉。";
+    if (n < CORE.length) return "起步词吃了 <b>" + n + "</b> 个，还差 " + (CORE.length - n) + " 个。";
+    return "起步词都齐了，去造句页看看能拼出什么。";
+  }
+
+  function paintFeedStat() {
+    var learned = CORE.filter(function (w) { return st.fed[w]; }).length;
+    $("coreProg").textContent = "小松果袋 " + learned + " / " + CORE.length;
+    paintLayerBars();
+  }
+
+  /* =======================================================
+     补给站 —— 三层（小松果 / 中松果 / 大松果）
+  ======================================================= */
+  var sta = { layer: "core", q: "", book: "all" };
+  function layerRows(l) {
+    if (l === "core") return CORE.map(function (w) { return { w: w, p: CORE_POS[w] || "", cn: (WORD_SET[w] || {}).cn || "" }; });
+    if (l === "mid") return MID;
+    if (l === "mid2") return BOOK;
+    return FEED;
+  }
+  function layerWords(l) { return layerRows(l).map(function (x) { return x.w; }); }
+
+  function paintLayerBars() {
+    function fedN(arr) { return arr.filter(function (x) { return st.fed[x.w]; }).length; }
+    var cm = fedN(layerRows("core")), mm = fedN(MID), bm = fedN(BOOK);
+    /* v15：词库基数变大后，投喂几个词算出来的百分比不足 1px，进度条等于看不见 —— 有量就给 2px 保底 */
+    function setBar(id, n, total) {
+      var el = $(id); if (!el) return;
+      el.style.width = (total ? n / total * 100 : 0) + "%";
+      el.style.minWidth = n > 0 ? "2px" : "0";
+    }
+    function setNum(id, n) { var el = $(id); if (el) el.textContent = n; }
+    setBar("barCore", cm, CORE.length);
+    setBar("barMid", mm, MID.length);
+    setBar("barBook", bm, BOOK.length);
+    setBar("barAll", 0, FEED.length);
+    setNum("numCore", CORE.length); setNum("numMid", MID.length);
+    setNum("numBook", BOOK.length); setNum("numAll", FEED.length);
+  }
+
+  /* A线：仁爱特供层的独立换批指针 */
+  var goffB = {};
+
+  /* 大松果仓：按词性分组，每组 5 个，独立换批 */
+  var goff = {};
+  PS.forEach(function (p) { goff[p] = 0; });
+
+  function groupBlock(title, sub, words, onShuffle, btnTxt) {
+    var head = document.createElement("div");
+    head.className = "grpTitle";
+    head.innerHTML = title + " <i>" + sub + "</i>";
+    if (onShuffle) {
+      var b = document.createElement("button");
+      b.className = "more"; b.textContent = btnTxt || "换一批 ↻";
+      b.onclick = onShuffle;
+      head.appendChild(b);
+    }
+    var grid = document.createElement("div"); grid.className = "grid";
+    words.forEach(function (w) { grid.appendChild(makeChip(w, "station")); });
+    var frag = document.createDocumentFragment();
+    frag.appendChild(head); frag.appendChild(grid);
+    return frag;
+  }
+
+  /* v13 小松果袋：每组手上的这一捧，投喂后只减不补；要新的得自己说一声 */
+  var cshow = {};
+  var catDoneMemo = {};
+  var REFILL_LINE = [
+    "又要一捧？行，我翻了一下，这几个还没嚼过。",
+    "你点我就给，从不推辞。喏，都是没动过的。",
+    "这组我翻到底了——剩下的都摆在你眼前。",
+    "再给你挑几个。别嫌少，我一共就这些。"
+  ];
+  var CAT_DONE_LINE = [
+    "【{g}】<b>{n}</b> 个，全进我肚子了。<br>这一整类，我从此不怕。",
+    "【{g}】吃完了。<b>{n}</b> 个一个不剩——你什么时候点的，我都记得。",
+    "【{g}】我全收下了。<b>{n}</b> 个，这一类现在归我管。"
+  ];
+  function doneBlock(title, sub, txt) {
+    var head = document.createElement("div");
+    head.className = "grpTitle"; head.innerHTML = title + " <i>" + sub + "</i>";
+    var d = document.createElement("div"); d.className = "catDone"; d.innerHTML = txt;
+    var frag = document.createDocumentFragment();
+    frag.appendChild(head); frag.appendChild(d);
+    return frag;
+  }
+  function refillCore(g) {
+    var left = g.ws.filter(function (w) { return !st.fed[w]; });
+    if (!left.length) return;
+    var cur = cshow[g.name] || [];
+    var avail = left.filter(function (w) { return cur.indexOf(w) < 0; });
+    if (!avail.length) avail = left;
+    cshow[g.name] = avail.slice(0, 5);
+    paintStation();
+    sfx("pop");
+    elBody.setAttribute("class", "happy"); resetMood(1500);
+    say(pickOne(REFILL_LINE), "happy", true, "praise");
+  }
+  function catClearCheck() {
+    CORE_G.forEach(function (g) {
+      var all = g.ws.length;
+      if (!all) return;
+      var fedn = g.ws.filter(function (w) { return st.fed[w]; }).length;
+      if (fedn === all && !catDoneMemo[g.name]) {
+        catDoneMemo[g.name] = 1;
+        sfx("great"); starRain(18); actPlay("spin", 900);
+        say(pickOne(CAT_DONE_LINE).replace(/\{g\}/g, g.name).replace(/\{n\}/g, all), "happy", true, "great");
+      }
+    });
+  }
+
+  function paintStation() {
+    var box = $("stWrap");
+    box.innerHTML = "";
+    var q = sta.q.trim().toLowerCase();
+
+    if (sta.layer === "core") {
+      /* 小松果袋：按语义 10 组，每组先给 5 个 */
+      if (q) {
+        var hit = CORE.filter(function (w) {
+          var info = WORD_SET[w] || {};
+          return w.toLowerCase().indexOf(q) >= 0 || (info.cn || "").toLowerCase().indexOf(q) >= 0;
+        });
+        if (!hit.length) { box.innerHTML = "<div class='empty'>小松果袋里没这个词。<br>去仁爱特供里按册找找看？</div>"; return; }
+        box.appendChild(groupBlock("搜索到", hit.length + " 个", hit.slice(0, 20)));
+        return;
+      }
+      CORE_G.forEach(function (g) {
+        var left = g.ws.filter(function (w) { return !st.fed[w]; });
+        var cnt = (g.ws.length - left.length) + "/" + g.ws.length;
+        if (!left.length) {
+          box.appendChild(doneBlock(g.name, cnt, "这一类的 " + g.ws.length + " 个词，全在我这儿了。"));
+          return;
+        }
+        var cur = cshow[g.name];
+        if (!cur) cur = left.slice(0, 5);
+        else cur = cur.filter(function (w) { return !st.fed[w]; });
+        if (!cur.length) cur = left.slice(0, 5);
+        cshow[g.name] = cur;
+        box.appendChild(groupBlock(g.name, cnt, cur, function () { refillCore(g); }, "再给我几个 ↻"));
+      });
+      if (!box.children.length) box.innerHTML = "<div class='empty'>小松果袋空了。</div>";
+      paintLayerBars();
+      return;
+    }
+
+    /* A线：仁爱特供词 —— 先按册次，再按词性 */
+    if (sta.layer === "mid2") {
+      var MULTI_ROWS = BOOK_MULTI.map(function (m) {
+        return { w: m.w, bk: (m.bks || []).join("/"), u: 0, p: m.p || "其他", cn: m.cn || "", s: "五册重复" };
+      });
+      var allB = sta.book === "multi"
+        ? MULTI_ROWS
+        : BOOK.filter(function (x) { return sta.book === "all" || x.bk === sta.book; });
+      var bar = document.createElement("div"); bar.className = "bkBar";
+      var mkBtn = function (k, txt, n) {
+        var b = document.createElement("button");
+        b.className = "bkBtn" + (sta.book === k ? " on" : "");
+        b.innerHTML = txt + " <i>" + n + " 词</i>";
+        b.onclick = function () {
+          sta.book = k; goffB = {}; sel.station = {}; paintSel("station");
+          say(k === "all"
+            ? "五册全在这儿，共 <b>" + BOOK.length + "</b> 个特供词。"
+            : k === "multi"
+              ? "这 <b>" + BOOK_MULTI.length + "</b> 个词在不止一册里出现过，单独收在这儿了。"
+              : (BOOK_META[k] || k) + "：<b>" + n + "</b> 个词，按词性摆好了。");
+          paintStation();
+        };
+        return b;
+      };
+      bar.appendChild(mkBtn("all", "全部五册", BOOK.length));
+      BK_ORDER.forEach(function (k) {
+        bar.appendChild(mkBtn(k, k, BOOK.filter(function (x) { return x.bk === k; }).length));
+      });
+      if (BOOK_MULTI.length) bar.appendChild(mkBtn("multi", "🔁 五册重复", BOOK_MULTI.length));
+      box.appendChild(bar);
+
+      if (sta.book === "multi" && !q) {
+        var tip = document.createElement("div");
+        tip.className = "grpTitle";
+        tip.innerHTML = "跨册重复词 <i>" + BOOK_MULTI.length + " 个 · 每词列在不止一册</i>";
+        box.appendChild(tip);
+      }
+
+      if (q) {
+        var hitsB = allB.filter(function (x) {
+          return x.w.toLowerCase().indexOf(q) >= 0 || (x.cn || "").toLowerCase().indexOf(q) >= 0;
+        });
+        if (!hitsB.length) {
+          var e1 = document.createElement("div"); e1.className = "empty";
+          e1.innerHTML = "仁爱特供里没找到。<br>换个拼法或中文试试。";
+          box.appendChild(e1); paintLayerBars(); return;
+        }
+        box.appendChild(groupBlock("搜索到", hitsB.length + " 个", hitsB.slice(0, 20).map(function (x) { return x.w; })));
+        paintLayerBars(); return;
+      }
+
+      var anyB = false;
+      var PNORM = function (x) {
+        var p0 = x.p || "其他";
+        return PS.concat(["其他"]).indexOf(p0) >= 0 ? p0 : "其他";
+      };
+      PS.concat(["其他"]).forEach(function (p) {
+        var all = allB.filter(function (x) { return PNORM(x) === p; }).map(function (x) { return x.w; });
+        if (!all.length) return;
+        anyB = true;
+        var off = (goffB[p] || 0) % all.length;
+        var show = [];
+        for (var i = 0; i < 5 && i < all.length; i++) show.push(all[(off + i) % all.length]);
+        var fedn = all.filter(function (w) { return st.fed[w]; }).length;
+        box.appendChild(groupBlock(p, fedn + "/" + all.length, show, (function (p, n) {
+          return function () { goffB[p] = (goffB[p] || 0) + 5; paintStation(); };
+        })(p, all.length)));
+      });
+      if (!anyB) {
+        var e2 = document.createElement("div"); e2.className = "empty";
+        e2.innerHTML = "这一册没有可喂的词。";
+        box.appendChild(e2);
+      }
+      paintLayerBars();
+      return;
+    }
+
+    /* 中松果仓 / 大松果仓：按词性分组，每组 5 个 */
+    var rows = layerRows(sta.layer);
+    var layerName = sta.layer === "mid" ? "中松果仓" : "大松果仓";
+    if (q) {
+      var hits = rows.filter(function (x) {
+        return x.w.toLowerCase().indexOf(q) >= 0 || (x.cn || "").toLowerCase().indexOf(q) >= 0;
+      }).map(function (x) { return x.w; });
+      if (!hits.length) { box.innerHTML = "<div class='empty'>" + layerName + "里没找到。<br>换个拼法或中文试试。</div>"; return; }
+      PS.forEach(function (p) {
+        var sub = hits.filter(function (w) { var info = WORD_SET[w] || {}; return (info.p || CORE_POS[w] || "") === p; });
+        if (!sub.length) return;
+        box.appendChild(groupBlock(p, sub.length + " 个", sub.slice(0, 5), (function (p) {
+          return function () {
+            sta.q = ""; $("stSearch").value = "";
+            goff[p] = 0; paintStation();
+          };
+        })(p)));
+      });
+      return;
+    }
+
+    PS.forEach(function (p) {
+      var all = rows.filter(function (x) { return x.p === p; }).map(function (x) { return x.w; });
+      if (!all.length) return;
+      var off = goff[p] % all.length;
+      var show = [];
+      for (var i = 0; i < 5 && i < all.length; i++) show.push(all[(off + i) % all.length]);
+      var fedN = all.filter(function (w) { return st.fed[w]; }).length;
+      box.appendChild(groupBlock(p, fedN + "/" + all.length, show, (function (p, n) {
+        return function () { goff[p] = (goff[p] + 5) % n; paintStation(); };
+      })(p, all.length)));
+    });
+    paintLayerBars();
+  }
+
+  document.querySelectorAll(".layerCard").forEach(function (b) {
+    b.onclick = function () {
+      /* A线：大松果仓整体封闭，不进可选池 */
+      if (b.dataset.layer === "all") {
+        /* 先把首见松果提示标记掉，免得它 0.76 秒后盖住这句封闭说明 */
+        st.seen = st.seen || {};
+        if (!st.seen.tip) { st.seen.tip = 1; if (typeof persist === "function") persist(); }
+        /* 首见图鉴那句 0.76 秒后才冒出来，这里延到它之后再讲，别被顶掉 */
+        setTimeout(function () {
+          say("大松果仓这批先封起来了，<b>" + FEED.length + "</b> 个长尾词暂时不喂。<br>要练就在小松果袋、中松果仓、仁爱特供里挑。");
+        }, 950);
+        return;
+      }
+      sta.layer = b.dataset.layer;
+      document.querySelectorAll(".layerCard").forEach(function (x) { x.classList.toggle("on", x === b); });
+      sel.station = {};
+      paintSel("station");
+      paintStation();
+      window.scrollTo(0, 0);
+      say(sta.layer === "core"
+        ? "小松果袋：<b>" + CORE.length + "</b> 个起步词，每组先给五个。"
+        : (sta.layer === "mid"
+          ? "中松果仓：<b>" + MID.length + "</b> 个进阶词，按词性分好了，每组五个。"
+          : "仁爱特供：<b>" + BOOK.length + "</b> 个教材词，来自五本分册。<br>顶上先选册，词牌上标着它是哪一册的。"));
+    };
+  });
+
+  var stTimer = null;
+  $("stSearch").oninput = function () {
+    clearTimeout(stTimer);
+    var v = this.value;
+    stTimer = setTimeout(function () { sta.q = v; paintStation(); }, 180);
+  };
+  $("btnFeedSt").onclick = function () {
+    var words = selList("station");
+    if (!words.length) { say("还没挑呢，点几个词再喂。"); return; }
+    sel.station = {};
+    var justFed = {};
+    words.forEach(function (w) { justFed[w] = 1; });
+    /* v13：刚喂掉的那几块就地化掉，剩下的原位不动、不补新词 */
+    var chips = document.querySelectorAll("#stWrap .chip");
+    for (var ci = 0; ci < chips.length; ci++) {
+      if (justFed[chips[ci].getAttribute("data-w")]) chips[ci].classList.add("gone");
+    }
+    feedWords(words, $("btnFeedSt"));
+    paintSel("station"); paintFeedStat();
+    setTimeout(function () { paintStation(); catClearCheck(); }, 320);
+  };
+
+  /* =======================================================
+     造句
+  ======================================================= */
+  var tv = { lv: 1, kp: null, list: [], i: 0, picked: null, pool: [], tries: 0, done: 0, slotFail: {} };
+
+  function pointsOf(lv) { var t = TREE.filter(function (x) { return x.lv === lv; })[0]; return t ? t.points : []; }
+
+  function fillLvSelect() {
+    var s = $("selLv"); s.innerHTML = "";
+    TREE.forEach(function (t) {
+      var o = document.createElement("option");
+      o.value = t.lv; o.textContent = t.code + " " + t.name;
+      s.appendChild(o);
+    });
+    s.value = tv.lv;
+  }
+
+  function fillKpSelect(lv, keepKp) {
+    var s = $("selKp"); s.innerHTML = "";
+    var ps = pointsOf(lv);
+    ps.forEach(function (p) {
+      var o = document.createElement("option");
+      o.value = p.code; o.textContent = p.name + "（" + p.count + " 句）";
+      s.appendChild(o);
+    });
+    var pick = keepKp && ps.some(function (p) { return p.code === keepKp; }) ? keepKp : (ps[0] && ps[0].code);
+    s.value = pick;
+    return pick;
+  }
+
+  function bodyWords(S) {
+    var out = [];
+    S.ans.forEach(function (x) {
+      var k = (x.b || x.w).toLowerCase();
+      if (WORD_SET[k] && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
+  function fedCount(S) {
+    return bodyWords(S).filter(function (k) { return !!st.fed[k]; }).length;
+  }
+  function allFed(S) {
+    var bs = bodyWords(S);
+    if (!bs.length) return true;
+    return bs.every(function (k) { return !!st.fed[k]; });
+  }
+
+  function buildPoint(lv, kpCode) {
+    tv.lv = lv; $("selLv").value = lv;
+    var pick = fillKpSelect(lv, kpCode);
+    tv.kp = pick;
+    var list = ALL.filter(function (s) { return s.kp === pick; });
+    list.sort(function (a, b) {
+      var fa = fedCount(a), fb = fedCount(b);
+      if (fa !== fb) return fb - fa;
+      return (allFed(a) ? 0 : 1) - (allFed(b) ? 0 : 1);
+    });
+    tv.list = list; tv.i = 0; tv.done = 0;
+    var p = pointsOf(lv).filter(function (x) { return x.code === pick; })[0] || {};
+    var t = TREE.filter(function (x) { return x.lv === lv; })[0] || {};
+    $("kpDesc").textContent = (t.sub || "") + (p.pat ? " · " + p.pat : "");
+    loadQ();
+  }
+
+  function cur() { return tv.list[tv.i]; }
+
+  function loadQ() {
+    var S = cur(); if (!S) return;
+    tv.picked = new Array(S.ans.length).fill(null);
+    tv.tries = 0;
+    tv.slotFail = {};
+    var pool = [];
+    /* A线：词块带上册次，造句里也看得出来这个词来自哪一册 */
+    var bkOf = function (w) { var b = BOOK_SET[String(w).toLowerCase()]; return b ? b.bk : ""; };
+    S.ans.forEach(function (t) { pool.push({ w: t.w, own: st.fed[t.w.toLowerCase()] ? 1 : 0, bk: bkOf(t.b || t.w) }); });
+    buildDistract(S).forEach(function (w) { pool.push({ w: w, own: st.fed[w.toLowerCase()] ? 1 : 0, bk: bkOf(w) }); });
+    shuffleArr(pool);
+    tv.pool = pool;
+
+    $("cn").textContent = S.cn;
+    var fedHit = bodyWords(S).filter(function (k) { return st.fed[k]; });
+    $("pat").innerHTML = "<span>" + (LV_TAG4[tv.lv] || "") + "</span><span>" + S.pat + "</span>" +
+      (fedHit.length ? "<span class='fed'>🫘 " + fedHit.join(" ") + "</span>" : "");
+    $("stepTxt").textContent = "第 " + (tv.i + 1) + " / " + tv.list.length + " 句 · 这个知识点已练 " + tv.done + " 句";
+    $("barFill").style.width = (tv.list.length ? (tv.i / tv.list.length * 100) : 0) + "%";
+    $("answer").classList.remove("show");
+    $("slots").className = "slots";
+    var bc = $("btnCheck");
+    bc.textContent = "对一下"; bc.className = "btn main"; bc.disabled = false; bc.onclick = judge;
+    $("btnReset").disabled = false;
+    renderSlots(); renderPool();
+  }
+
+  function renderSlots() {
+    var box = $("slots"); box.innerHTML = "";
+    tv.picked.forEach(function (pi, idx) {
+      var d = document.createElement("div");
+      if (pi === null) { d.className = "slot empty"; }
+      else {
+        d.className = "slot filled"; d.textContent = tv.pool[pi].w;
+        d.onclick = function () { tv.picked[idx] = null; tv.pool[pi].used = false; sfx("pop"); renderSlots(); renderPool(); };
+      }
+      box.appendChild(d);
+    });
+  }
+  function renderPool() {
+    var box = $("pool"); box.innerHTML = "";
+    tv.pool.forEach(function (c, idx) {
+      var d = document.createElement("div");
+      d.className = "chunk" + (c.used ? " used" : "");
+      d.textContent = c.w;
+      if (c.bk) {
+        var bt = document.createElement("i");
+        bt.className = "bk";
+        bt.textContent = c.bk;
+        bt.title = (BOOK_META[c.bk] || c.bk) + " 分册词";
+        d.appendChild(bt);
+      }
+      d.onclick = function () {
+        if (c.used) return;
+        var e = tv.picked.indexOf(null);
+        if (e < 0) { say("格子满了，先点上面的词块撤一个下来。"); return; }
+        tv.picked[e] = idx; c.used = true;
+        sfx("pop");
+        $("slots").className = "slots";
+        renderSlots(); renderPool();
+      };
+      box.appendChild(d);
+    });
+  }
+
+  function judge() {
+    var S = cur();
+    if (tv.picked.indexOf(null) >= 0) { say("还有格子空着，先把它填上。"); return; }
+    var pick = tv.picked.map(function (pi) { return tv.pool[pi]; });
+    if (pick.every(function (c, i) { return c.w === S.ans[i].w; })) win(S); else lose(S, pick);
+  }
+
+  /* ---------- v9 时态 ↔ 汉语对照（只说人话，不讲术语） ---------- */
+  var TZ_RULE = {
+    "L2-1": "英语靠动词本身（第三人称单数加 -s），汉语动词一个字不动，时间靠「每天、总是」这类词。",
+    "L2-2": "汉语动词不变，加个「了」，再靠「昨天、上周」这类词把时间钉住。",
+    "L2-3": "这个过去式是背下来的形态，汉语还是那个「了」。",
+    "L2-4": "英语用 will + 原形，汉语说「会 / 要」。",
+    "L2-5": "英语 be going to + 原形，说的是打算；汉语说「打算 / 要」。",
+    "L2-6": "英语 be + -ing，汉语在动词前加「正在」。",
+    "L2-7": "汉语靠「过」或「已经…了」。「买过」是有过这回事，「买了」只是过去某一次——完成时更像「买过」。"
+  };
+  function tzOf(S) {
+    var r = TZ_RULE[S.kp] || "";
+    if (!r) return "";
+    var parts = [];
+    (S.ans || []).forEach(function (t) {
+      if (t.b && t.w && t.b.toLowerCase() !== t.w.toLowerCase() && parts.length < 2) parts.push(t.b + "→" + t.w);
+    });
+    return (parts.length ? "<b>" + parts.join("</b>、<b>") + "</b>，" : "") + r;
+  }
+  var TZ_STYLE = "color:#8a7a68";
+
+  /* v14 P2：判对 → 格子依次点亮 + 场上同名词块就地升级 */
+  function litSlots() {
+    var ss = document.querySelectorAll("#slots .slot");
+    for (var i = 0; i < ss.length; i++) (function (el, i) {
+      setTimeout(function () {
+        el.classList.remove("lit");
+        void el.offsetWidth;
+        el.classList.add("lit");
+      }, i * 90);
+    })(ss[i], i);
+  }
+  function refreshChips(popMap) {
+    var cs = document.querySelectorAll(".chip[data-w]");
+    for (var i = 0; i < cs.length; i++) {
+      var el = cs[i], w = String(el.getAttribute("data-w")).toLowerCase();
+      if (!popMap || popMap[w] == null) continue;
+      var n = popMap[w];
+      var tier = coneTier(n);
+      el.classList.remove("cone-raw", "cone-ripe", "cone-gold");
+      el.classList.add(tier);
+      el.setAttribute("data-hit", String(n));
+      var ic = el.querySelector(".cone");
+      if (ic) ic.title = "用对过 " + n + " 次";
+      el.classList.remove("cone-pop", "cone-flip");
+      void el.offsetWidth;
+      /* 刚变熟：翻个面；刚变金：亮一下 */
+      var anim = tier === "cone-gold" ? "cone-pop" : (tier === "cone-ripe" ? "cone-flip" : "cone-pop");
+      el.classList.add(anim);
+      setTimeout(function (e, a) { return function () { e.classList.remove(a); }; }(el, anim), 520);
+    }
+  }
+
+  function win(S) {
+    var popMap = {};
+    var grew = hitUp(S.ans, popMap);
+    var goldNew = 0;
+    Object.keys(popMap).forEach(function (k) { if (popMap[k] === GOLD_AT) goldNew++; });
+    st.energy += 3; persist(); tv.done++;
+    litSlots(); refreshChips(popMap);
+    $("slots").className = "slots ok";
+    combo.n++;
+    var head = (tv.tries === 0) ? pickOne(WIN_CLEAN) : pickOne(WIN_AGAIN);
+    var bonus = "", sname = "ok";
+    if (combo.n === 3) { bonus = "<br>" + pickOne(WIN_COMBO3); starRain(10); sname = "ok3"; }
+    else if (combo.n >= 5 && combo.n % 5 === 0) { bonus = "<br>" + pickOne(WIN_COMBO5).replace("{n}", combo.n); starRain(16); actPlay("spin", 860); sname = "great"; }
+    var tz = (tv.lv === 2 && tv.i % 3 === 0) ? tzOf(S) : "";
+    var ripeTip = coneTipHtml(grew, goldNew);
+    saySoft("<b>" + head + "</b> " + S.point + ripeTip +
+      (tz ? "<br><span style='" + TZ_STYLE + "'><b>时态</b>｜" + tz + "</span>" : "") + bonus, true,
+      "praise", head + (bonus ? "。" + bonus.replace(/<[^>]+>/g, "") : ""));
+    sfx(sname);
+    if (combo.n !== 3 && !(combo.n >= 5 && combo.n % 5 === 0)) { elBody.setAttribute("class", "happy"); resetMood(1600); }
+    var bc = $("btnCheck");
+    bc.textContent = "下一句 →"; bc.className = "btn next"; bc.onclick = next;
+    $("btnReset").disabled = true;
+  }
+
+  function lose(S, pick) {
+    tv.tries++; st.energy += 1; persist();
+    combo.n = 0;
+    $("slots").className = "slots bad";
+    sfx("soft");
+    tilt("L", 1800);
+
+    var diff = -1;
+    for (var i = 0; i < S.ans.length; i++) { if (pick[i].w !== S.ans[i].w) { diff = i; break; } }
+    var A = S.ans[diff], U = pick[diff], msg = "", tag = "";
+    var ca = {}, cu = {};
+    S.ans.forEach(function (t) { ca[t.w] = (ca[t.w] || 0) + 1; });
+    pick.forEach(function (t) { cu[t.w] = (cu[t.w] || 0) + 1; });
+    var sameOrder = Object.keys(ca).every(function (k) { return ca[k] === cu[k]; });
+
+    if (A.b && U.w.toLowerCase().indexOf(A.b.toLowerCase().slice(0, 3)) === 0) {
+      if (A.r === "V" || A.r === "Aux") { tag = "L" + tv.lv; msg = S.hint.fm || S.hint.s3 || S.hint.past || S.hint.pp || S.hint.ing || S.hint.be || S.hint.base || ""; }
+      else { tag = "L3"; msg = A.nu === "pl" ? (S.hint.pl || "") : (A.nu === "unc" ? (S.hint.unc || "") : ""); }
+    }
+    if (!msg && (A.r === "V" || A.r === "Aux")) { tag = "L" + tv.lv; msg = S.hint.be || S.hint.s3 || S.hint.past || S.hint.pp || S.hint.ing || S.hint.aux || S.hint.base || S.hint.modal || ""; }
+    if (!msg && (A.r === "S" || A.r === "O" || A.r === "A")) {
+      if (A.nu === "pl") { tag = "L3"; msg = S.hint.pl || ""; }
+      else if (A.nu === "unc") { tag = "L3"; msg = S.hint.unc || ""; }
+    }
+    if (!msg && A.r === "Det")  { tag = "L3"; msg = S.hint.art || S.hint.det || S.hint.the || S.hint.qty || ""; }
+    if (!msg && A.r === "Q")    { tag = "L1"; msg = S.hint.q || S.hint.order || ""; }
+    if (!msg && A.r === "Neg")  { tag = "L1"; msg = S.hint.neg || ""; }
+    if (!msg && A.r === "T")    { tag = "L1"; msg = S.hint.there || ""; }
+    if (!msg && A.r === "Conj") { tag = "L" + tv.lv; msg = S.hint.order || S.hint.conj || ""; }
+    if (!msg && A.r === "Adv")  { tag = "L1"; msg = S.hint.imp || ""; }
+    if (!msg) {
+      tag = "L" + tv.lv;
+      msg = sameOrder ? (S.hint.order || "词都选对了，是摆放的顺序不对。") : "这一格应该是另一个词块。先想这句的主干是什么。";
+    }
+    if (!msg) msg = S.point;
+
+    /* v12 P1：同一格连错几次 → 三档反应；换了格子就重新计 */
+    if (!tv.slotFail) tv.slotFail = {};
+    Object.keys(tv.slotFail).forEach(function (k) { if (+k !== diff) tv.slotFail[k] = 0; });
+    var sn = (tv.slotFail[diff] || 0) + 1;
+    tv.slotFail[diff] = sn;
+    var left = 3 - tv.tries;
+    var tier = sn >= 3 ? 3 : (sn === 2 ? 2 : 1);
+    var outOfTries = (left <= 0);
+    if (outOfTries) tier = 3;
+
+    /* 先让那一格自己动一下，再让松鼠跑过去指 */
+    var cell = $("slots").children[diff];
+    if (cell) {
+      cell.classList.remove("err", "soft", "shake", "pushback", "dropback");
+      cell.classList.add(tier >= 3 ? "err" : "soft");
+      void cell.offsetWidth;
+      cell.classList.add(tier >= 2 ? "pushback" : "shake");
+      if (PB_MODE === 0 && tier < 3) cell.classList.add("dropback");
+    }
+    flyToSlot(diff, tier);
+    /* B 版：动画播完后把错词块真的收回词池 */
+    if (PB_MODE === 1 && tier < 3) setTimeout(function () { pushBackSlot(diff); }, 480);
+
+    /* v9：先指出真做对的地方，不对的地方再给针对性解释；没做对就不硬夸 */
+    var okWords = [], n = S.ans.length;
+    for (var j = 0; j < n; j++) { if (pick[j].w === S.ans[j].w) okWords.push(pick[j].w); }
+    var r = okWords.length;
+    var good = "";
+    if (r > 0) {
+      good = "<br><span style='color:#4f8a4a'>✔ 对了 " + r + "/" + n + " 个" +
+        (r <= 3 ? "（" + okWords.slice(0, 3).join(" ") + "）" : "") +
+        (r === n - 1 ? "，就差 <b>" + S.ans[diff].w + "</b> 这一格。" : "。") + "</span>";
+    }
+    var tz = (tv.lv === 2) ? tzOf(S) : "";
+
+    if (outOfTries) {
+      var t3 = pickOne(LOSE_T3);
+      $("ansEn").textContent = S.ans.map(function (t) { return t.w; }).join(" ").replace(/^./, function (c) { return c.toUpperCase(); }) + (S.end || ".");
+      $("ansPt").textContent = S.point;
+      $("answer").classList.add("show");
+      say("<b>" + t3 + "</b><br>这句是 —— <b>" + $("ansEn").textContent + "</b>" + good +
+        (tz ? "<br><span style='" + TZ_STYLE + "'>时态｜" + tz + "</span>" : ""), "sad", false,
+        "comfort", t3 + "这句是 " + $("ansEn").textContent + "。");
+      var bc = $("btnCheck");
+      bc.textContent = "下一句 →"; bc.className = "btn next"; bc.onclick = next;
+      $("btnReset").disabled = true;
+    } else if (tier === 1) {
+      /* 一档：先指格 + 给一句方向提示（怎么改），把答案留给用户自己 */
+      sfx("tick");
+      say("<b>" + pickOne(LOSE_T1) + "</b>" +
+        "<br><span style='color:#8a7663'>提示｜" + lightHint(diff, A, sameOrder) + "</span>" + good +
+        "<br><span style='color:#a89684'>还有 " + left + " 次，慢慢想。</span>", null, false);
+      resetMood(1400);
+    } else {
+      /* 二档：还是这一格 —— 松鼠自己出声，把原因说短一点 */
+      var t2 = pickOne(LOSE_T2);
+      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + msg + "</span>" + good +
+        "<br><span style='color:#a89684'>还有 " + left + " 次机会。</span>", null, false,
+        "anim", t2);
+      resetMood(1800);
+    }
+  }
+
+  function next() {
+    tv.i++;
+    if (tv.i >= tv.list.length) {
+      tv.i = 0;
+      var nm = pointsOf(tv.lv).filter(function (x) { return x.code === tv.kp; })[0];
+      say("这一组 <b>" + tv.list.length + "</b> 句走完了" + (nm ? "（" + nm.name + "）" : "") + "。<br>换一个知识点，或者点「换一组顺序」再来一遍。", "happy");
+      resetMood(1800);
+      loadQ();
+      return;
+    }
+    loadQ(); say("下一句。");
+  }
+
+  $("btnCheck").onclick = judge;
+  $("btnReset").onclick = function () {
+    tv.picked = new Array(cur().ans.length).fill(null);
+    tv.pool.forEach(function (c) { c.used = false; });
+    $("slots").className = "slots";
+    renderSlots(); renderPool(); say("都撤回来了，重新摆。");
+  };
+  $("selLv").onchange = function () { buildPoint(+this.value, null); say("换了一层，慢慢来。"); };
+  $("btnShuffle").onclick = function () {
+    for (var i = tv.list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = tv.list[i]; tv.list[i] = tv.list[j]; tv.list[j] = t; }
+    tv.i = 0; loadQ();
+    say("顺序换了，这 <b>" + tv.list.length + "</b> 句再来一遍。");
+  };
+  $("selKp").onchange = function () { buildPoint(tv.lv, this.value); say("这个知识点有 <b>" + tv.list.length + "</b> 句。"); };
+
+  /* ---------- 配比交互 ---------- */
+  $("mixHead").onclick = function () {
+    var c = $("mixCard");
+    var open = !c.classList.contains("open");
+    c.classList.toggle("open", open);
+    mixAuto = open;
+  };
+  $("mixRange").oninput = function () {
+    mix.v = Math.max(0, Math.min(100, parseInt(this.value, 10) || 0));
+    paintMix();
+  };
+  $("mixRange").onchange = function () {
+    try { localStorage.setItem("sq_mix", String(mix.v)); } catch (e) {}
+    paintMix();
+    if (tv.list && tv.list.length) { loadQ(); }
+    var d = DIF[diffIdx()];
+    say("配比调好了：<b>" + d.name + "</b>，每题 " + d.dis + " 个多余词。");
+  };
+
+  /* ---------- 启动 ---------- */
+  migrateStore();
+  loadStore();
+  /* 之前就已吃空的类别不再重复放大鼓舞，只在其后新吃空时才庆祝 */
+  CORE_G.forEach(function (g) {
+    if (g.ws.length && g.ws.filter(function (w) { return st.fed[w]; }).length === g.ws.length) catDoneMemo[g.name] = 1;
+  });
+  paintMeta();
+  paintFeedStat();
+  paintPaste();
+  paintSel("station");
+  fillLvSelect();
+  buildPoint(1, null);
+  bootTalk();
+
+/* 品牌位：把上面 HTML 里「__老师整理」「微信：__」两处文字改成自己的，
+   并给 data-wx 属性填入纯微信号（不带"微信："），学生点一下即可复制 */
+(function () {
+  var wx = document.getElementById("brandWx");
+  if (!wx) return;
+  var hit = function () {
+    var raw = (wx.getAttribute("data-wx") || "").trim();
+    if (!raw) return;
+    var done = false;
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = raw;
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      done = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+    if (!done && navigator.clipboard) { try { navigator.clipboard.writeText(raw); done = true; } catch (e) {} }
+    var old = wx.textContent;
+    if (done) wx.textContent = "微信号已复制";
+    wx.classList.add("tap");
+    setTimeout(function () { wx.textContent = old; wx.classList.remove("tap"); }, 1400);
+  };
+  wx.addEventListener("click", hit);
+  wx.addEventListener("touchstart", hit);
+})();
+
+})();
+</script>
+</body>
+</html>
