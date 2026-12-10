@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电学互动 · 五关</title>
+<style>
+:root{
+  --bg1:#fbfdff; --bg2:#e7eff9;
+  --card:#ffffff; --line:#dbe4f0; --ink:#20303f; --dim:#6a7c8e;
+  --blue:#2f7cf6; --gold:#f0a20c; --green:#12a06a; --red:#e04a3f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);
+  color:var(--ink);
+  font-family:system-ui,"Microsoft YaHei",sans-serif;
+  user-select:none; overflow-x:hidden;
+}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px 26px}
+.lvbar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.lvbar button{
+  flex:0 0 auto;padding:7px 11px;font-size:12.5px;border-radius:20px;
+  border:1px solid var(--line);background:#fff;color:var(--dim);
+  font-family:inherit;cursor:pointer;white-space:nowrap;
+}
+.lvbar button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.lvbar button.done{color:var(--green);border-color:#bfe8d6;background:#f2fbf7}
+header{padding:2px 2px 0}
+.tag{font-size:11.5px;letter-spacing:2px;color:var(--gold);font-weight:700}
+h1{font-size:20px;margin:5px 0 0;font-weight:700;letter-spacing:.5px}
+.goal{font-size:13.5px;line-height:1.66;color:#4a5f73;margin-top:6px}
+.goal b{color:#12202e}
+.stage{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 3px 14px rgba(40,80,130,.07);padding:4px 2px}
+svg#board{width:100%;height:auto;display:block}
+#board.boom{animation:shake .45s}
+@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-8px,3px)}
+  40%{transform:translate(7px,-4px)}
+  60%{transform:translate(-6px,-2px)}
+  80%{transform:translate(5px,3px)}
+}
+.hud{padding:10px 2px 0}
+.lines{display:flex;flex-direction:column;gap:6px;min-height:64px}
+.say{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:9px 10px 9px 11px;font-size:13.5px;line-height:1.62;color:#33475b;
+  display:flex;gap:8px;align-items:flex-start;
+  box-shadow:0 2px 8px rgba(40,80,130,.05);
+}
+.say .who{
+  flex:0 0 auto;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:7px;
+  background:#eef4fb;color:var(--blue);margin-top:2px;
+}
+.say.warn .who{background:#fff1ef;color:var(--red)}
+.say.ok .who{background:#eefaf3;color:var(--green)}
+.say .txt{flex:1}
+.say .txt em{color:#b06a00;font-style:normal;font-weight:700}
+.say .play{
+  flex:0 0 auto;font-size:11.5px;padding:4px 8px;border-radius:8px;
+  border:1px solid #cfe0f6;background:#f4f9ff;color:var(--blue);cursor:pointer;font-family:inherit;
+}
+.say .play:active{transform:translateY(1px)}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns2{display:flex;gap:8px;margin-top:8px}
+button{
+  padding:13px 8px;font-size:15px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:#33475b;font-family:inherit;cursor:pointer;
+}
+.btns button{flex:1}
+.btns2 button{flex:1;padding:9px 6px;font-size:12.5px;color:var(--dim);background:#f6f9fd}
+button.primary{
+  background:linear-gradient(180deg,#ffc247,#f0a20c);border-color:#e09a10;
+  color:#3a2600;font-weight:700;box-shadow:0 3px 10px rgba(240,162,12,.25);
+}
+button:active{transform:translateY(1px)}
+button[disabled]{opacity:.5}
+.pad{fill:#fff;stroke:#9db3c8;stroke-width:2.5;transition:fill .18s,stroke .18s;pointer-events:none}
+.pad.sel{fill:var(--gold);stroke:#a86f00;pointer-events:none}
+.padhit{fill:transparent;cursor:pointer;pointer-events:all}
+.padhit:hover{fill:rgba(47,124,246,.14)}
+.wire{stroke-linecap:round;fill:none}
+.glass{fill:#eef5fb;stroke:#9db3c8;stroke-width:3;transition:fill .3s,stroke .3s}
+.glass.on{fill:#ffe680;stroke:#f0a20c}
+.glass.dim{fill:#fdf1cd;stroke:#dcc27a}
+.glass.burned{fill:#9aa6b2;stroke:#6d7b88}
+.base{fill:#c3d2e0;stroke:#9db3c8;stroke-width:2}
+.eye{fill:#7d92a6}
+.on-blk .eye{fill:#7a5200}
+.mouth{fill:none;stroke:#7d92a6;stroke-width:2.4;stroke-linecap:round}
+.on-blk .mouth{stroke:#7a5200}
+.glow{fill:#ffd23f;opacity:0;transition:opacity .3s}
+.glow.on{opacity:.30;animation:breath 1.8s infinite}
+@keyframes breath{0%,100%{opacity:.18}50%{opacity:.34}}
+.metal{fill:#dfe9f3;stroke:#9db3c8;stroke-width:2.5}
+.sw-off{stroke:#8fa4b8;stroke-width:5;stroke-linecap:round}
+.sw-on{stroke:#12a06a;stroke-width:5;stroke-linecap:round}
+.note{font-size:19px;fill:#f0a20c;opacity:0;animation:float 2.2s ease-out forwards}
+@keyframes float{
+  0%{opacity:0}20%{opacity:1}100%{opacity:0;transform:translateY(-72px)}
+}
+.tip{font-size:12px;color:var(--dim);margin-top:8px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lvbar" id="lvbar"></div>
+  <header>
+    <div class="tag" id="tag"></div>
+    <h1 id="title"></h1>
+    <div class="goal" id="goal"></div>
+  </header>
+  <div class="stage"><svg id="board" viewBox="0 0 494 402"></svg></div>
+  <div class="hud">
+    <div class="lines" id="lines"></div>
+    <div class="btns">
+      <button id="btnPower" class="primary">合闸通电</button>
+      <button id="btnClear">本关重来</button>
+    </div>
+    <div class="btns2">
+      <button id="btnSound">音效：开</button>
+      <button id="btnAuto">自动朗读：开</button>
+      <button id="btnReadAll">全部朗读</button>
+    </div>
+    <div class="tip">点两个接线柱连一根线；点同一根线的两端可拆线；开关点一下可切换通断。</div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var NS='http://www.w3.org/2000/svg';
+
+/* ================= 关卡数据 ================= */
+/* 桥式布局：所有正确接法都能沿边直连，不需要任何交叉走线 */
+var LEVELS=[
+{
+  tag:'第 1 关 · 串联',
+  name:'串联',
+  title:'两盏灯，一条路',
+  goal:'电源 6 V，两盏灯额定都是 <b>3 V</b>。把它们<b>串成一条路</b>，电流先进一盏、再进另一盏，两盏各分到 3 V 才正常。开关要接进电路里。',
+  V:6,
+  nodes:{
+    A:[64,90], L1a:[202,90], L1b:[292,90], B:[430,90],
+    Sa:[64,170], Sb:[64,260],
+    L2a:[430,170], L2b:[430,260],
+    C:[430,340], D:[64,340], P:[180,340], N:[315,340]
+  },
+  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:3},
+         {id:'L2',a:'L2a',b:'L2b',c:[430,215],dir:'v',rated:3}],
+  sw:{a:'Sa',b:'Sb',c:[64,215],dir:'v',closed:true,init:true},
+  wires:[
+    {a:'P',b:'D',locked:true},{a:'N',b:'C',locked:true},{a:'D',b:'Sb',locked:true},
+    {a:'B',b:'L2a',locked:true},{a:'L2b',b:'C',locked:true}
+  ],
+  target:'series'
+},
+{
+  tag:'第 2 关 · 并联',
+  name:'并联',
+  title:'各走各的路',
+  goal:'电源 6 V，两盏灯额定都是 <b>6 V</b>。让它们<b>并联</b>：上面一条路、下面一条路，每盏灯都能拿到完整的 6 V。',
+  V:6,
+  nodes:{
+    A1:[64,90], L1a:[202,90], L1b:[292,90], B1:[430,90],
+    A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
+    A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
+  },
+  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:6},
+         {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
+  sw:null,
+  wires:[
+    {a:'A1',b:'A2',locked:true},{a:'A2',b:'A3',locked:true},{a:'A3',b:'P',locked:true},
+    {a:'B1',b:'B2',locked:true},{a:'B2',b:'D1',locked:true},{a:'D1',b:'N',locked:true}
+  ],
+  target:'parallel'
+},
+{
+  tag:'第 3 关 · 短路',
+  name:'短路',
+  title:'走捷径的那根线',
+  goal:'电路已经接好了——两盏灯并联。可是有人多接了一根线。先合闸，看谁不亮、为什么，再把这根多余的线拆掉。',
+  V:6,
+  nodes:{
+    A1:[64,90], L1a:[202,90], L1b:[292,90], B1:[430,90],
+    A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
+    A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
+  },
+  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:6},
+         {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
+  sw:null,
+  wires:[
+    {a:'A1',b:'A2',locked:true},{a:'A2',b:'A3',locked:true},{a:'A3',b:'P',locked:true},
+    {a:'B1',b:'B2',locked:true},{a:'B2',b:'D1',locked:true},{a:'D1',b:'N',locked:true},
+    {a:'A1',b:'L1a'},{a:'L1b',b:'B1'},{a:'A2',b:'L2a'},{a:'L2b',b:'B2'},
+    {a:'L2a',b:'L2b',arc:true}
+  ],
+  target:'parallel'
+},
+{
+  tag:'第 4 关 · 串联 + 短路',
+  name:'串联+短路',
+  title:'拆一根，再补一根',
+  goal:'这个串联电路被人动过：多接了一根线，还漏接了一处。两盏灯额定都是 <b>3 V</b>，修好之后各拿 3 V 才算过关。',
+  V:6,
+  nodes:{
+    A:[64,90], L1a:[202,90], L1b:[292,90], B:[430,90],
+    Sa:[64,170], Sb:[64,260],
+    L2a:[430,170], L2b:[430,260],
+    C:[430,340], D:[64,340], P:[180,340], N:[315,340]
+  },
+  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:3},
+         {id:'L2',a:'L2a',b:'L2b',c:[430,215],dir:'v',rated:3}],
+  sw:{a:'Sa',b:'Sb',c:[64,215],dir:'v',closed:true,init:true},
+  wires:[
+    {a:'P',b:'D',locked:true},{a:'N',b:'C',locked:true},{a:'D',b:'Sb',locked:true},
+    {a:'B',b:'L2a',locked:true},{a:'L2b',b:'C',locked:true},
+    {a:'Sa',b:'A'},{a:'A',b:'L1a'},
+    {a:'L1a',b:'L1b',arc:true}
+  ],
+  target:'series'
+},
+{
+  tag:'第 5 关 · 并联 + 开关 + 短路',
+  name:'三合一',
+  title:'只让该亮的亮',
+  goal:'两盏灯额定都是 <b>6 V</b>，要并联；开关只管上面那一盏。现在开关是断开的，下面那盏还被一根线抄了近道。接好线、拆掉那根线、合上开关——两盏都得正常亮。',
+  V:6,
+  nodes:{
+    A1:[64,90], Ss:[96,90], Se:[170,90], L1a:[255,90], L1b:[345,90], B1:[430,90],
+    A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
+    A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
+  },
+  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[300,90],dir:'h',rated:6},
+         {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
+  sw:{a:'Ss',b:'Se',c:[133,90],dir:'h',closed:false,init:false},
+  wires:[
+    {a:'A1',b:'A2',locked:true},{a:'A2',b:'A3',locked:true},{a:'A3',b:'P',locked:true},
+    {a:'B1',b:'B2',locked:true},{a:'B2',b:'D1',locked:true},{a:'D1',b:'N',locked:true},
+    {a:'A1',b:'Ss',locked:true},
+    {a:'L2a',b:'L2b',arc:true}
+  ],
+  target:'parallel'
+}
+];
+
+/* ================= 状态 ================= */
+var state={lv:0, wires:[], sel:null, tries:0, solved:false,
+           muted:false, auto:true, reading:null, lines:[]};
+var doneHash={};
+
+/* ================= 工具 ================= */
+function el(tag,attrs){
+  var e=document.createElementNS(NS,tag);
+  if(attrs) for(var k in attrs) e.setAttribute(k,attrs[k]);
+  return e;
+}
+function $(id){ return document.getElementById(id); }
+
+/* ================= 音效 ================= */
+var actx=null;
+function ac(){
+  if(!actx){
+    var C=window.AudioContext||window.webkitAudioContext;
+    if(!C) return null;
+    actx=new C();
+  }
+  if(actx.state==='suspended') actx.resume();
+  return actx;
+}
+function tone(freq,at,dur,type,gain){
+  if(state.muted) return;
+  var ctx=ac(); if(!ctx) return;
+  var o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  var t=ctx.currentTime+at;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(gain||0.1,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function noiseBurst(){
+  if(state.muted) return;
+  var ctx=ac(); if(!ctx) return;
+  var len=Math.floor(ctx.sampleRate*0.42);
+  var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  var d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
+  var s=ctx.createBufferSource(); s.buffer=buf;
+  var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=850;
+  var g=ctx.createGain(); g.gain.value=0.45;
+  s.connect(f); f.connect(g); g.connect(ctx.destination);
+  s.start();
+}
+function clickSound(){ tone(560,0,0.06,'square',0.05); }
+function popSound(){ tone(880,0,0.1,'triangle',0.07); }
+function overSound(){ tone(1200,0,0.08,'square',0.08); tone(700,0.07,0.18,'sawtooth',0.09); }
+function swanLake(){
+  var MEL=[493.88,392.00,493.88,440.00,369.99,440.00,392.00,329.63,
+           392.00,369.99,329.63,293.66,329.63,392.00,440.00,493.88];
+  for(var i=0;i<MEL.length;i++) tone(MEL[i], i*0.3, 0.38, 'triangle', 0.1);
+}
+
+/* ================= 语音朗读 ================= */
+var voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices=window.speechSynthesis.getVoices()||[];
+}
+if('speechSynthesis' in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged=loadVoices;
+}
+var PITCH={'L1':1.32,'L2':0.82,'电源':0.62,'开关':1.16,'解析':1.0,'要点':1.0};
+function speak(text,who){
+  if(!('speechSynthesis' in window)) return;
+  if(state.muted) return;
+  try{
+    var u=new SpeechSynthesisUtterance(String(text));
+    u.lang='zh-CN';
+    u.pitch=PITCH[who]||1;
+    u.rate=who==='解析'||who==='要点'?0.98:1.03;
+    var zh=voices.filter(function(v){ return /zh|Chinese/i.test(v.lang||''); });
+    if(zh.length) u.voice=zh[0];
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakAll(){
+  if(!('speechSynthesis' in window)) return;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  var wasMuted=state.muted;
+  state.muted=false;
+  state.lines.forEach(function(ln){ speak(ln.text, ln.who); });
+  state.muted=wasMuted;
+}
+
+/* ================= 电路分析 ================= */
+function zeroV(lv){
+  var o={}; lv.lamps.forEach(function(l){ o[l.id]=0; }); return o;
+}
+function analyze(){
+  var lv=LEVELS[state.lv];
+  var nodes=lv.nodes, lamps=lv.lamps;
+  var parent={};
+  Object.keys(nodes).forEach(function(n){ parent[n]=n; });
+  function find(x){
+    while(parent[x]!==x){ parent[x]=parent[parent[x]]; x=parent[x]; }
+    return x;
+  }
+  function uni(a,b){ a=find(a); b=find(b); if(a!==b) parent[a]=b; }
+
+  state.wires.forEach(function(w){ uni(w.a,w.b); });
+  var swClosed=!!(lv.sw && lv.sw.closed);
+  if(swClosed) uni(lv.sw.a, lv.sw.b);
+
+  var shorted={};
+  lamps.forEach(function(l){ shorted[l.id]=(find(l.a)===find(l.b)); });
+
+  var g={};
+  Object.keys(nodes).forEach(function(n){ var r=find(n); if(!g[r]) g[r]=[]; });
+  lamps.forEach(function(l){
+    if(shorted[l.id]) return;
+    var u=find(l.a), v=find(l.b);
+    g[u].push({to:v,e:l.id}); g[v].push({to:u,e:l.id});
+  });
+
+  var s=find(lv.power.p), t=find(lv.power.n);
+  if(s===t){
+    return {kind:'short', shorted:shorted, v:zeroV(lv), uniq:[], swClosed:swClosed};
+  }
+
+  var paths=[];
+  (function dfs(n,vis,arr){
+    if(n===t){ paths.push(arr.slice()); return; }
+    var list=g[n]||[];
+    for(var i=0;i<list.length;i++){
+      var ed=list[i];
+      if(vis[ed.to]) continue;
+      vis[ed.to]=true; arr.push(ed.e);
+      dfs(ed.to,vis,arr);
+      arr.pop(); delete vis[ed.to];
+    }
+  })(s, (function(){ var o={}; o[s]=true; return o; })(), []);
+
+  var uniq=[], seen={};
+  paths.forEach(function(p){
+    var k=p.slice().sort().join('|');
+    if(seen[k]===undefined){ seen[k]=true; uniq.push(p.slice().sort()); }
+  });
+
+  var allIds=lamps.map(function(l){ return l.id; });
+  var kind;
+  if(uniq.length===0) kind='open';
+  else if(uniq.every(function(p){ return p.length===allIds.length; })) kind='series';
+  else if(uniq.every(function(p){ return p.length===1; })){
+    var cov={}; uniq.forEach(function(p){ cov[p[0]]=true; });
+    kind = (Object.keys(cov).length===allIds.length) ? 'parallel' : 'partial';
+  }
+  else kind='mixed';
+
+  var v=zeroV(lv);
+  uniq.forEach(function(p){
+    if(!p.length) return;
+    var per=lv.V/p.length;
+    p.forEach(function(id){ if(per>v[id]) v[id]=per; });
+  });
+
+  var live={};
+  uniq.forEach(function(p){ p.forEach(function(id){ live[id]=true; }); });
+
+  return {kind:kind, shorted:shorted, v:v, uniq:uniq, live:live, swClosed:swClosed};
+}
+
+/* ================= 台词生成 ================= */
+function buildLines(r){
+  var lv=LEVELS[state.lv];
+  var out=[];
+  var lamps=lv.lamps;
+  function rate(id){ for(var i=0;i<lamps.length;i++) if(lamps[i].id===id) return lamps[i].rated; return 6; }
+  function over(id){ return r.v[id] > rate(id)*1.15; }
+  function fmt(x){ return (Math.round(x*10)/10).toFixed(1); }
+
+  // A. 谁被跨线跳过了：找直接跨在某盏灯两端的导线
+  var jumper=[];
+  state.wires.forEach(function(w){
+    lamps.forEach(function(l){
+      if((w.a===l.a&&w.b===l.b)||(w.a===l.b&&w.b===l.a)){
+        if(jumper.indexOf(l.id)<0) jumper.push(l.id);
+      }
+    });
+  });
+  jumper.forEach(function(id){
+    out.push({who:id,cls:'warn',text:'有一根线跨在我两头，把我整个跳过去了——我一点电流都没拿到。'});
+  });
+
+  // B. 电源被直接短接
+  if(r.kind==='short'){
+    noiseBurst();
+    out.push({who:'电源',cls:'warn',text:'我的正极和负极被一根线直接接在一起了，这条路上一个用电器都没有——这叫短路。'});
+    if(jumper.length){
+      out.push({who:'解析',text:'跨在那盏灯两头的线，等于同时把电源两端也接在了一起。灯被短路时电压是 0，灯不亮；电源被短路时电流极大，保险丝当场炸，整板的灯一起灭。'});
+    } else {
+      out.push({who:'解析',text:'电流专挑没有阻碍的路走，一瞬间冲到极大，保险丝当场炸掉，闸也跳了，所有灯一起灭。'});
+    }
+    out.push({who:'要点',text:'导线不能直接接在电源两极之间；也不能用一根线跨过某个用电器的两端——那样电流会从导线上抄近道，那个用电器就不工作了。'});
+    return out;
+  }
+
+  // C. 断路
+  if(r.kind==='open'){
+    if(lv.sw && !r.swClosed){
+      out.push({who:'开关',cls:'warn',text:'我是断开的，电流过不去——不是灯坏，是路没通。点我一下可以把我合上。'});
+      out.push({who:'解析',text:'开关要串在电路里，闭合以后电路才算一条完整的路。'});
+    } else {
+      out.push({who:'解析',cls:'warn',text:'电路没有通。从正极出来，没走成一个完整的圈回到负极，中间还有地方是断的。'});
+      out.push({who:'要点',text:'看一件事：从正极一路走下来，能不能不回头、不断线地走到负极。'});
+    }
+    if(jumper.length){
+      out.push({who:'解析',text:'被跨线跳过的那盏灯，就算别的都接对了也不会亮，先把它两头的跨线拆掉。'});
+    }
+    return out;
+  }
+
+  var dead=[];
+  lamps.forEach(function(l){
+    if(jumper.indexOf(l.id)>=0) return;
+    if(!r.live || !r.live[l.id]) dead.push(l.id);
+  });
+  if(dead.length){
+    if(lv.sw && !r.swClosed){
+      dead.forEach(function(id){
+        out.push({who:id,cls:'warn',text:'我这边的回路要经过开关，开关是断开的，所以我没有电流。'});
+      });
+      out.push({who:'解析',text:'点一下开关把它合上，这一路才通。'});
+    } else {
+      dead.forEach(function(id){
+        out.push({who:id,cls:'warn',text:'我两头没接进电路，没有一条线走到我这儿，我一点电流都没有。'});
+      });
+      out.push({who:'解析',text:'电路里只有一部分用电器在工作。把那盏灯的两个接线柱各自接到两侧的线上，它才进得了回路。'});
+    }
+    return out;
+  }
+
+  // 只有跨线的问题
+  var othersAllOk=true;
+  lamps.forEach(function(l){
+    if(jumper.indexOf(l.id)>=0) return;
+    if(r.v[l.id] < l.rated*0.95 || r.v[l.id] > l.rated*1.15) othersAllOk=false;
+  });
+  if(jumper.length && othersAllOk){
+    out.push({who:'解析',text:'其余灯的状态是对的，问题就出在那根跨线上。点那根线的两个接线柱把它拆掉，被跳过的灯立刻就回来了。'});
+    return out;
+  }
+
+  // 全部接入，看电压
+  var burning=[];
+  lamps.forEach(function(l){
+    if(jumper.indexOf(l.id)>=0) return;
+    if(over(l.id)) burning.push(l.id);
+  });
+  if(burning.length){
+    overSound();
+    burning.forEach(function(id){
+      out.push({who:id,cls:'warn',text:'我拿到 '+fmt(r.v[id])+' V，可额定才 '+rate(id)+' V，电压高出去一大截，灯丝当场烧断了。'});
+    });
+    out.push({who:'解析',text:'电压超过额定值不是更亮，是直接烧坏。要想每盏灯都拿到额定电压，得先看清楚它们现在是串联还是并联。'});
+    return out;
+  }
+
+  if(r.kind==='series'){
+    lamps.forEach(function(l){
+      var vv=r.v[l.id];
+      var okv = vv >= rate(l.id)*0.95;
+      out.push({who:l.id,cls:okv?'ok':'',
+        text: okv
+          ? '我拿到 '+fmt(vv)+' V，正好是我的额定电压，亮得正正常常。'
+          : '我只有 '+fmt(vv)+' V，额定是 '+rate(l.id)+' V，只能发出一点暗光。'});
+    });
+    out.push({who:'解析',text:'电流先过一盏、再过另一盏，这是串联。串联的规律是：电流处处一样，电压按用电器的阻值分，两只一样的灯就一人一半。电源 '+lv.V+' V，两盏灯各分 '+fmt(lv.V/2)+' V。'});
+    return out;
+  }
+
+  if(r.kind==='parallel'){
+    lamps.forEach(function(l){
+      out.push({who:l.id,cls:'ok',text:'我拿到 '+fmt(r.v[l.id])+' V，是电源完整的电压，正正常常。'});
+    });
+    out.push({who:'解析',text:'两条路各自从正极走到负极，互不干扰，这是并联。并联的规律是：各支路两端电压都等于电源电压，一条支路断了另一条照样亮。'});
+    return out;
+  }
+
+  // mixed
+  out.push({who:'解析',cls:'warn',text:'这个接法既不是干净的串联，也不是干净的并联：有一部分电流绕成了别的路，各灯分到的电压也不均。'});
+  lamps.forEach(function(l){
+    out.push({who:l.id,text:'我这边是 '+fmt(r.v[l.id])+' V，额定 '+rate(l.id)+' V。'});
+  });
+  return out;
+}
+
+/* ================= 渲染 ================= */
+function render(){
+  var lv=LEVELS[state.lv];
+  var svg=$('board');
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+  // 1. 导线
+  var idx=0;
+  state.wires.forEach(function(w){
+    var p1=lv.nodes[w.a], p2=lv.nodes[w.b];
+    if(!p1||!p2) return;
+    var col,width;
+    if(w.locked){ col='#a9bccd'; width=4.5; }
+    else if(w.src==='player'){ col='#2f7cf6'; width=4.5; }
+    else { col='#7f93a7'; width=4.5; }
+
+    var path;
+    if(w.arc){
+      // 弓形跨线：向上弓起，明显不同于本体，也不会与任何直线交叉
+      var mx=(p1[0]+p2[0])/2, my=Math.min(p1[1],p2[1])-42;
+      path='M'+p1[0]+' '+p1[1]+' Q'+mx+' '+my+' '+p2[0]+' '+p2[1];
+    } else {
+      var dx=p2[0]-p1[0], dy=p2[1]-p1[1];
+      var len=Math.sqrt(dx*dx+dy*dy)||1;
+      var off=0;
+      if(w.src==='player'){ off=14+(idx%2)*10; }
+      var cx=(p1[0]+p2[0])/2+(-dy/len)*off;
+      var cy=(p1[1]+p2[1])/2+(dx/len)*off;
+      path = off ? ('M'+p1[0]+' '+p1[1]+' Q'+cx+' '+cy+' '+p2[0]+' '+p2[1])
+                 : ('M'+p1[0]+' '+p1[1]+' L'+p2[0]+' '+p2[1]);
+    }
+    var pd=el('path',{d:path,stroke:col,'stroke-width':width,class:'wire'});
+    if(w.arc){ pd.setAttribute('stroke-dasharray','0'); }
+    svg.appendChild(pd);
+    idx++;
+  });
+
+  // 2. 电源
+  var pw=lv.power;
+  (function(){
+    var cx=pw.c[0], cy=pw.c[1];
+    var pa=lv.nodes[pw.p], pb=lv.nodes[pw.n];
+    svg.appendChild(el('line',{x1:pa[0],y1:pa[1],x2:cx-48,y2:cy,stroke:'#8fa4b8','stroke-width':4,'stroke-linecap':'round'}));
+    svg.appendChild(el('line',{x1:cx+48,y1:cy,x2:pb[0],y2:pb[1],stroke:'#8fa4b8','stroke-width':4,'stroke-linecap':'round'}));
+    svg.appendChild(el('rect',{x:cx-48,y:cy-23,width:96,height:46,rx:9,class:'metal'}));
+    var t1=el('text',{x:cx-30,y:cy+7,'text-anchor':'middle','font-size':'20','font-weight':'700',fill:'#e04a3f'}); t1.textContent='+';
+    var t2=el('text',{x:cx+30,y:cy+7,'text-anchor':'middle','font-size':'22','font-weight':'700',fill:'#3b5470'}); t2.textContent='−';
+    var t3=el('text',{x:cx,y:cy-30,'text-anchor':'middle','font-size':'12','fill':'#6a7c8e','font-weight':'600'}); t3.textContent=lv.V+' V';
+    svg.appendChild(t1); svg.appendChild(t2); svg.appendChild(t3);
+  })();
+
+  // 3. 开关
+  if(lv.sw){
+    var sw=lv.sw, sa=lv.nodes[sw.a], sb=lv.nodes[sw.b];
+    var g=el('g',{transform:'translate('+sw.c[0]+','+sw.c[1]+') rotate('+(sw.dir==='v'?90:0)+')'});
+    g.appendChild(el('circle',{cx:-26,cy:0,r:5.5,fill:'#9db3c8'}));
+    g.appendChild(el('circle',{cx:26,cy:0,r:5.5,fill:'#9db3c8'}));
+    var closed=!!sw.closed;
+    g.appendChild(el('line',{x1:-26,y1:0,x2:closed?26:14,y2:closed?0:-26,class:closed?'sw-on':'sw-off'}));
+    g.appendChild(el('rect',{x:-24,y:10,width:48,height:17,rx:6,fill:'#eef5fb',stroke:'#c6d6e4','stroke-width':1.5}));
+    var txt=el('text',{x:0,y:23,'text-anchor':'middle','font-size':'11.5','font-weight':'700',fill:closed?'#12a06a':'#8fa4b8'});
+    txt.textContent=closed?'闭合':'断开';
+    g.appendChild(txt);
+    // 透明热区：整块开关都能点中，避免点到空隙没反应
+    g.appendChild(el('rect',{x:-36,y:-18,width:72,height:58,rx:10,fill:'rgba(0,0,0,0)','pointer-events':'all'}));
+    g.style.cursor='pointer';
+    g.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      sw.closed=!sw.closed;
+      clickSound();
+      state.reading=null;
+      render();
+      setInstant('开关'+(sw.closed?'合上了，路通了。':'断开了，这一路电流走不过去。'));
+    });
+    svg.appendChild(g);
+    if(sa&&sb){
+      svg.appendChild(el('line',{x1:sa[0],y1:sa[1],x2:lv.nodes[sw.a][0],y2:lv.nodes[sw.a][1],stroke:'transparent'}));
+    }
+  }
+
+  // 4. 灯
+  lv.lamps.forEach(function(l){
+    var c=l.c, rd=state.reading?state.reading[l.id]:null;
+    var v=rd?rd.v:0, burned=rd?rd.burned:false;
+    var rated=l.rated;
+    var lvl = burned? 'burned' : (v>=rated*0.92? 'on' : (v>0.3? 'dim':'off'));
+
+    var inner=el('g',{transform:'translate('+c[0]+','+c[1]+') rotate('+(l.dir==='v'?90:0)+')'});
+    // 外发光
+    var glow=el('circle',{cx:0,cy:0,r:52,class:'glow'});
+    if(lvl==='on') glow.classList.add('on');
+    inner.appendChild(glow);
+    // 引线
+    inner.appendChild(el('line',{x1:-26,y1:0,x2:-46,y2:0,stroke:'#9db3c8','stroke-width':3.5}));
+    inner.appendChild(el('line',{x1:26,y1:0,x2:46,y2:0,stroke:'#9db3c8','stroke-width':3.5}));
+    // 灯座
+    inner.appendChild(el('rect',{x:-13,y:24,width:26,height:13,rx:4,class:'base'}));
+    // 灯泡
+    var glass=el('circle',{cx:0,cy:0,r:26,class:'glass'});
+    if(lvl==='on') glass.classList.add('on');
+    if(lvl==='dim') glass.classList.add('dim');
+    if(lvl==='burned') glass.classList.add('burned');
+    inner.appendChild(glass);
+
+    var face=el('g',{});
+    if(lvl==='on') face.classList.add('on-blk');
+    face.appendChild(el('circle',{cx:-9,cy:-5,r:3.1,class:'eye'}));
+    face.appendChild(el('circle',{cx:9,cy:-5,r:3.1,class:'eye'}));
+    var mouth=el('path',{class:'mouth',d:''});
+    if(lvl==='on') mouth.setAttribute('d','M-9 8 Q0 18 9 8');
+    else if(lvl==='dim') mouth.setAttribute('d','M-8 11 L8 11');
+    else if(lvl==='burned') mouth.setAttribute('d','M-8 12 L8 8 M-8 8 L8 12');
+    else mouth.setAttribute('d','M-9 14 Q0 3 9 14');
+    face.appendChild(mouth);
+    inner.appendChild(face);
+
+    // 标签
+    var lb=el('text',{x:0,y:l.dir==='v'?46:52,'text-anchor':'middle','font-size':'12','font-weight':'700',fill:'#6a7c8e'});
+    lb.textContent=l.id;
+    inner.appendChild(lb);
+
+    svg.appendChild(inner);
+  });
+
+  // 5. 接线柱
+  Object.keys(lv.nodes).forEach(function(n){
+    var p=lv.nodes[n];
+    var hit=el('circle',{cx:p[0],cy:p[1],r:26,class:'padhit','data-node':n});
+    svg.appendChild(hit);
+    var pad=el('circle',{cx:p[0],cy:p[1],r:8.5,class:'pad','data-node':n});
+    if(state.sel===n) pad.classList.add('sel');
+    svg.appendChild(pad);
+  });
+}
+
+/* ================= 消息区 ================= */
+function setLines(list){
+  state.lines=list;
+  var box=$('lines');
+  while(box.firstChild) box.removeChild(box.firstChild);
+  list.forEach(function(ln){
+    var d=document.createElement('div');
+    d.className='say'+(ln.cls?(' '+ln.cls):'');
+    var w=document.createElement('span'); w.className='who'; w.textContent=ln.who;
+    var t=document.createElement('span'); t.className='txt'; t.innerHTML=ln.html||ln.text;
+    var b=document.createElement('button'); b.className='play'; b.textContent='朗读';
+    b.addEventListener('click',function(){ 
+      var m=state.muted; state.muted=false; speak(ln.text, ln.who); state.muted=m;
+    });
+    d.appendChild(w); d.appendChild(t); d.appendChild(b);
+    box.appendChild(d);
+  });
+  if(state.auto && list.length) speakAll();
+}
+function setInstant(text){
+  setLines([{who:'提示',text:text}]);
+  state.auto=false;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  state.auto=true;
+}
+
+/* ================= 交互 ================= */
+function findWire(a,b){
+  for(var i=0;i<state.wires.length;i++){
+    var w=state.wires[i];
+    if((w.a===a&&w.b===b)||(w.a===b&&w.b===a)) return i;
+  }
+  return -1;
+}
+function onPad(n){
+  if(state.solved) return;
+  if(state.sel===null){ state.sel=n; popSound(); render(); return; }
+  if(state.sel===n){ state.sel=null; render(); return; }
+  var i=findWire(state.sel,n);
+  if(i>=0){
+    if(state.wires[i].locked){
+      state.sel=null; render();
+      setInstant('这根线不能拆，它是这一关的固定线路。');
+      return;
+    }
+    state.wires.splice(i,1);
+    clickSound();
+  } else {
+    state.wires.push({a:state.sel,b:n,src:'player'});
+    clickSound();
+  }
+  state.sel=null;
+  state.reading=null;
+  render();
+  setInstant('线路改了。合闸通电，看看现在会怎样。');
+}
+
+function powerOn(){
+  if(state.solved) return;
+  state.tries++;
+  var lv=LEVELS[state.lv];
+  var r=analyze();
+
+  // 计算每盏灯表现
+  var rd={};
+  lv.lamps.forEach(function(l){
+    var v=r.v[l.id]||0;
+    rd[l.id]={v:v, burned: v > l.rated*1.15};
+  });
+  state.reading=rd;
+  render();
+
+  var win = (r.kind===lv.target);
+  if(win){
+    for(var i=0;i<lv.lamps.length;i++){
+      var l=lv.lamps[i];
+      if(rd[l.id].v < l.rated*0.95){ win=false; break; }
+      if(rd[l.id].burned){ win=false; break; }
+    }
+  }
+
+  var lines=buildLines(r);
+  if(r.kind==='short'){
+    var bd=$('board');
+    bd.classList.remove('boom'); void bd.offsetWidth; bd.classList.add('boom');
+  }
+  if(win){
+    state.solved=true;
+    doneHash[state.lv]=true;
+    renderLvBar();
+    swanLake();
+    noteRain();
+    lines.push({who:'完成',cls:'ok',text:'第 '+(state.lv+1)+' 关过了。用了 '+state.tries+' 次通电。'});
+    $('btnPower').disabled=true;
+    $('btnPower').textContent='本关已过';
+  }
+  setLines(lines);
+}
+
+function noteRain(){
+  var svg=$('board');
+  for(var i=0;i<6;i++){
+    (function(k){
+      setTimeout(function(){
+        var t=el('text',{class:'note',x:String(200+Math.random()*140),y:String(120+Math.random()*60)});
+        t.textContent='♪';
+        svg.appendChild(t);
+        setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },2400);
+      },k*170);
+    })(i);
+  }
+}
+
+function loadLevel(i){
+  state.lv=i;
+  state.sel=null; state.tries=0; state.solved=false; state.reading=null; state.lines=[];
+  var lv=LEVELS[i];
+  state.wires=lv.wires.map(function(w){
+    var o={a:w.a,b:w.b,src:'pre'};
+    if(w.locked) o.locked=true;
+    if(w.arc) o.arc=true;
+    return o;
+  });
+  if(lv.sw) lv.sw.closed=lv.sw.init;
+
+  $('tag').textContent=lv.tag;
+  $('title').textContent=lv.title;
+  $('goal').innerHTML=lv.goal;
+  $('btnPower').disabled=false;
+  $('btnPower').textContent='合闸通电';
+  $('lines').innerHTML='';
+  renderLvBar();
+  render();
+  setInstant('先看清线路，再动手。缺的地方点两个接线柱补上，合闸看看发生什么。');
+}
+
+function renderLvBar(){
+  var bar=$('lvbar');
+  bar.innerHTML='';
+  LEVELS.forEach(function(lv,i){
+    var b=document.createElement('button');
+    b.textContent=(i+1)+' '+lv.name;
+    if(i===state.lv) b.className='on';
+    if(doneHash[i]) b.className=(b.className+' done').trim();
+    b.addEventListener('click',function(){ loadLevel(i); });
+    bar.appendChild(b);
+  });
+}
+
+/* ================= 绑定 ================= */
+// 接线柱统一事件委托：命中任意带 data-node 的元素都能连线/拆线
+$('board').addEventListener('click',function(ev){
+  var t=ev.target;
+  while(t && t!==this){
+    if(t.getAttribute){
+      var n=t.getAttribute('data-node');
+      if(n){ onPad(n); return; }
+    }
+    t=t.parentNode;
+  }
+});
+$('btnPower').addEventListener('click',powerOn);
+$('btnClear').addEventListener('click',function(){ loadLevel(state.lv); });
+$('btnSound').addEventListener('click',function(){
+  state.muted=!state.muted;
+  this.textContent='音效：'+(state.muted?'关':'开');
+  if(state.muted){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+});
+$('btnAuto').addEventListener('click',function(){
+  state.auto=!state.auto;
+  this.textContent='自动朗读：'+(state.auto?'开':'关');
+});
+$('btnReadAll').addEventListener('click',function(){
+  if(!state.lines.length){ return; }
+  speakAll();
+});
+
+// 测试钩子
+window.__judge=function(){ return analyze(); };
+window.__setWires=function(arr){
+  state.wires=arr.map(function(w){
+    var o={a:w[0],b:w[1],src:'player'};
+    if(w[2]==='arc') o.arc=true;
+    return o;
+  });
+  state.sel=null; state.reading=null; state.solved=false;
+  $('btnPower').disabled=false; $('btnPower').textContent='合闸通电';
+  render();
+};
+window.__power=powerOn;
+window.__load=loadLevel;
+window.__state=state;
+
+loadLevel(0);
+})();
+</script>
+</body>
+</html>
