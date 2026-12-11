@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfdff">
 <title>电学互动 · 五关</title>
 <style>
 :root{
@@ -17,26 +18,37 @@ body{
   background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);
   color:var(--ink);
   font-family:system-ui,"Microsoft YaHei",sans-serif;
-  user-select:none; overflow-x:hidden;
+  -webkit-user-select:none;user-select:none;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  padding-bottom:calc(106px + env(safe-area-inset-bottom,0px));
 }
-.wrap{max-width:560px;margin:0 auto;padding:10px 12px 26px}
-.lvbar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(251,253,255,.94);
+  border-bottom:1px solid rgba(219,228,240,.85);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.bar-inner{max-width:560px;margin:0 auto;padding:7px 12px}
+.lvbar{display:flex;gap:6px;overflow-x:auto;padding:1px 0;-webkit-overflow-scrolling:touch}
+.lvbar::-webkit-scrollbar{display:none}
 .lvbar button{
-  flex:0 0 auto;padding:7px 11px;font-size:12.5px;border-radius:20px;
+  flex:0 0 auto;padding:8px 12px;font-size:12.5px;border-radius:20px;
   border:1px solid var(--line);background:#fff;color:var(--dim);
-  font-family:inherit;cursor:pointer;white-space:nowrap;
+  font-family:inherit;cursor:pointer;white-space:nowrap;min-height:34px;
 }
 .lvbar button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .lvbar button.done{color:var(--green);border-color:#bfe8d6;background:#f2fbf7}
+.lvbar button.on.done{color:#fff;background:var(--green);border-color:var(--green)}
+.wrap{max-width:560px;margin:0 auto;padding:8px 12px 26px}
 header{padding:2px 2px 0}
 .tag{font-size:11.5px;letter-spacing:2px;color:var(--gold);font-weight:700}
 h1{font-size:20px;margin:5px 0 0;font-weight:700;letter-spacing:.5px}
 .goal{font-size:13.5px;line-height:1.66;color:#4a5f73;margin-top:6px}
 .goal b{color:#12202e}
-.stage{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;
-  box-shadow:0 3px 14px rgba(40,80,130,.07);padding:4px 2px}
-svg#board{width:100%;height:auto;display:block}
-#board.boom{animation:shake .45s}
+.stage{position:relative;margin-top:6px;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 3px 14px rgba(40,80,130,.07);padding:2px;
+  display:flex;justify-content:center;align-items:center}
+svg#board{display:block;width:100%;height:auto;touch-action:none;overflow:visible}
+svg#board.boom{animation:shake .45s}
 @keyframes shake{
   0%,100%{transform:translate(0,0)}
   20%{transform:translate(-8px,3px)}
@@ -44,46 +56,12 @@ svg#board{width:100%;height:auto;display:block}
   60%{transform:translate(-6px,-2px)}
   80%{transform:translate(5px,3px)}
 }
-.hud{padding:10px 2px 0}
-.lines{display:flex;flex-direction:column;gap:6px;min-height:64px}
-.say{
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  padding:9px 10px 9px 11px;font-size:13.5px;line-height:1.62;color:#33475b;
-  display:flex;gap:8px;align-items:flex-start;
-  box-shadow:0 2px 8px rgba(40,80,130,.05);
-}
-.say .who{
-  flex:0 0 auto;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:7px;
-  background:#eef4fb;color:var(--blue);margin-top:2px;
-}
-.say.warn .who{background:#fff1ef;color:var(--red)}
-.say.ok .who{background:#eefaf3;color:var(--green)}
-.say .txt{flex:1}
-.say .txt em{color:#b06a00;font-style:normal;font-weight:700}
-.say .play{
-  flex:0 0 auto;font-size:11.5px;padding:4px 8px;border-radius:8px;
-  border:1px solid #cfe0f6;background:#f4f9ff;color:var(--blue);cursor:pointer;font-family:inherit;
-}
-.say .play:active{transform:translateY(1px)}
-.btns{display:flex;gap:8px;margin-top:10px}
-.btns2{display:flex;gap:8px;margin-top:8px}
-button{
-  padding:13px 8px;font-size:15px;border-radius:12px;border:1px solid var(--line);
-  background:#fff;color:#33475b;font-family:inherit;cursor:pointer;
-}
-.btns button{flex:1}
-.btns2 button{flex:1;padding:9px 6px;font-size:12.5px;color:var(--dim);background:#f6f9fd}
-button.primary{
-  background:linear-gradient(180deg,#ffc247,#f0a20c);border-color:#e09a10;
-  color:#3a2600;font-weight:700;box-shadow:0 3px 10px rgba(240,162,12,.25);
-}
-button:active{transform:translateY(1px)}
-button[disabled]{opacity:.5}
-.pad{fill:#fff;stroke:#9db3c8;stroke-width:2.5;transition:fill .18s,stroke .18s;pointer-events:none}
-.pad.sel{fill:var(--gold);stroke:#a86f00;pointer-events:none}
-.padhit{fill:transparent;cursor:pointer;pointer-events:all}
-.padhit:hover{fill:rgba(47,124,246,.14)}
-.wire{stroke-linecap:round;fill:none}
+.shake{animation:shake .4s}
+.pad{fill:#fff;stroke:#8ea6bd;stroke-width:2.6;pointer-events:none;
+  transition:fill .16s,stroke .16s}
+.pad.sel{fill:#f0a20c;stroke:#a86f00}
+.pad.press{fill:#cfe0f6;stroke:#2f7cf6}
+.wire{stroke-linecap:round;fill:none;pointer-events:none}
 .glass{fill:#eef5fb;stroke:#9db3c8;stroke-width:3;transition:fill .3s,stroke .3s}
 .glass.on{fill:#ffe680;stroke:#f0a20c}
 .glass.dim{fill:#fdf1cd;stroke:#dcc27a}
@@ -100,34 +78,152 @@ button[disabled]{opacity:.5}
 .sw-off{stroke:#8fa4b8;stroke-width:5;stroke-linecap:round}
 .sw-on{stroke:#12a06a;stroke-width:5;stroke-linecap:round}
 .note{font-size:19px;fill:#f0a20c;opacity:0;animation:float 2.2s ease-out forwards}
-@keyframes float{
-  0%{opacity:0}20%{opacity:1}100%{opacity:0;transform:translateY(-72px)}
+@keyframes float{0%{opacity:0}20%{opacity:1}100%{opacity:0;transform:translateY(-72px)}}
+.flow{fill:none;stroke:#ffb020;stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:11 19;pointer-events:none;opacity:.95;
+  animation:flowRun .78s linear infinite}
+@keyframes flowRun{to{stroke-dashoffset:-30}}
+.flow.short{stroke:#e04a3f;stroke-width:5.5;stroke-dasharray:none;
+  animation:shortPulse .55s ease-in-out infinite}
+@keyframes shortPulse{0%,100%{opacity:.26}50%{opacity:1}}
+.spark{fill:#ffd23f;pointer-events:none;
+  transform-box:fill-box;transform-origin:center;
+  animation:sparkFly .68s ease-out forwards}
+@keyframes sparkFly{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  70%{opacity:.9}
+  100%{opacity:0;transform:translate(var(--dx,10px),var(--dy,-20px)) scale(.35)}
 }
-.tip{font-size:12px;color:var(--dim);margin-top:8px;text-align:center;line-height:1.6}
+.tripbg{fill:#e04a3f;opacity:0;pointer-events:none;animation:tripFlash .7s ease-in-out 2}
+@keyframes tripFlash{0%,100%{opacity:0}45%{opacity:.5}}
+.preview{fill:none;stroke:#2f7cf6;stroke-width:4.5;stroke-linecap:round;
+  stroke-dasharray:8 8;pointer-events:none;opacity:.85;animation:dashRun .6s linear infinite}
+@keyframes dashRun{to{stroke-dashoffset:-32}}
+.snapRing{fill:rgba(47,124,246,.16);stroke:#2f7cf6;stroke-width:2.5;
+  pointer-events:none}
+.bubbles{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:12}
+.bubble{
+  position:absolute;pointer-events:auto;cursor:pointer;
+  max-width:37%;padding:5px 7px 6px;border-radius:10px;
+  background:#fff;border:1px solid #cfe0f6;border-left:3px solid #2f7cf6;
+  box-shadow:0 5px 16px rgba(40,80,130,.16);
+  font-size:11.5px;line-height:1.45;color:#33475b;
+  animation:bubbleIn .18s ease-out;
+}
+.bubble.tl{left:2.5%;top:2%}
+.bubble.tr{right:2.5%;top:2%}
+.bubble.bl{left:2.5%;bottom:2%}
+.bubble.br{right:2.5%;bottom:2%}
+.bubble .bw{
+  display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;
+  background:#eef4fb;color:var(--blue);margin-right:4px;
+}
+.bubble.warn{border-color:#f6c9c4;background:#fff8f7;border-left-color:#e04a3f}
+.bubble.warn .bw{background:#ffefed;color:var(--red)}
+.bubble.ok{border-color:#bfe8d6;background:#f7fdfa;border-left-color:#12a06a}
+.bubble.ok .bw{background:#e9faf2;color:var(--green)}
+.bubble .bt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bubble.soft{opacity:.72}
+.bubble.mini{max-width:32%;font-size:10.5px;padding:4px 6px 5px}
+.bubble.mini .bt{-webkit-line-clamp:1}
+.bubble.mini .bw{font-size:9.5px;padding:0 4px}
+.bspk{
+  position:absolute;pointer-events:auto;cursor:pointer;
+  width:20px;height:17px;padding:0;line-height:15px;text-align:center;
+  font-size:10px;font-weight:700;font-family:inherit;
+  color:var(--blue);background:#eef4fb;border:1px solid #cfe0f6;border-radius:5px;
+}
+.bspk:active{background:#dfeaff}
+.bubble.speaking{box-shadow:0 0 0 2px rgba(47,124,246,.35),0 5px 16px rgba(40,80,130,.16)}
+@keyframes bubbleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.lead{stroke:#2f7cf6;stroke-width:1.6;stroke-dasharray:4 5;opacity:.5;fill:none;pointer-events:none}
+.toast{
+  position:absolute;left:50%;bottom:8px;transform:translate(-50%,10px);
+  background:rgba(32,48,63,.9);color:#fff;font-size:12.5px;line-height:1.4;
+  padding:7px 13px;border-radius:20px;max-width:84%;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hud{padding:10px 2px 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tools button{
+  padding:7px 10px;font-size:12px;border-radius:9px;border:1px solid var(--line);
+  background:#f6f9fd;color:var(--dim);font-family:inherit;cursor:pointer;min-height:32px;
+}
+.tools button.off{opacity:.5}
+.lines{min-height:58px}
+.say{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:9px 10px 9px 11px;font-size:13px;line-height:1.6;color:#33475b;
+  display:flex;gap:8px;align-items:flex-start;
+  box-shadow:0 2px 8px rgba(40,80,130,.05);
+}
+.say .who{
+  flex:0 0 auto;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:7px;
+  background:#eef4fb;color:var(--blue);margin-top:2px;
+}
+.say.warn .who{background:#fff1ef;color:var(--red)}
+.say.ok .who{background:#eefaf3;color:var(--green)}
+.say .txt{flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.say .play{
+  flex:0 0 auto;font-size:11.5px;padding:4px 8px;border-radius:8px;min-height:26px;
+  border:1px solid #cfe0f6;background:#f4f9ff;color:var(--blue);cursor:pointer;font-family:inherit;
+}
+.tip{font-size:11.5px;color:var(--dim);margin-top:9px;text-align:center;line-height:1.65}
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0 auto;max-width:560px;
+  display:flex;gap:9px;
+  padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(247,251,255,0),rgba(246,250,255,.95) 38%,#f2f8ff);
+  border-top:1px solid rgba(219,228,240,.9);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.dock button{
+  flex:1;min-height:50px;font-size:15px;border-radius:13px;border:1px solid var(--line);
+  background:#fff;color:#33475b;font-family:inherit;cursor:pointer;padding:6px 4px;
+  box-shadow:0 2px 8px rgba(40,80,130,.06);
+}
+.dock #btnPower{flex:1.7;font-weight:700}
+.dock button.primary{
+  background:linear-gradient(180deg,#ffc247,#f0a20c);border-color:#e09a10;
+  color:#3a2600;box-shadow:0 4px 12px rgba(240,162,12,.28);
+}
+.dock button:active{transform:translateY(1px)}
+.dock button.off{opacity:.42;background:#f4f7fb;box-shadow:none}
+.dock button[disabled]{opacity:.55}
 </style>
 </head>
 <body>
+
+<div class="topbar"><div class="bar-inner"><div class="lvbar" id="lvbar"></div></div></div>
+
 <div class="wrap">
-  <div class="lvbar" id="lvbar"></div>
   <header>
     <div class="tag" id="tag"></div>
     <h1 id="title"></h1>
     <div class="goal" id="goal"></div>
   </header>
-  <div class="stage"><svg id="board" viewBox="0 0 494 402"></svg></div>
+  <div class="stage" id="stage">
+    <svg id="board" viewBox="0 0 494 402" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="bubbles" id="bubbles"></div>
+    <div class="toast" id="toast"></div>
+  </div>
   <div class="hud">
-    <div class="lines" id="lines"></div>
-    <div class="btns">
-      <button id="btnPower" class="primary">合闸通电</button>
-      <button id="btnClear">本关重来</button>
-    </div>
-    <div class="btns2">
-      <button id="btnSound">音效：开</button>
-      <button id="btnAuto">自动朗读：开</button>
+    <div class="tools">
+      <button id="btnSound">音效 开</button>
+      <button id="btnAuto">自动朗读 开</button>
+      <button id="btnRedo" class="off">重做</button>
       <button id="btnReadAll">全部朗读</button>
     </div>
-    <div class="tip">点两个接线柱连一根线；点同一根线的两端可拆线；开关点一下可切换通断。</div>
+    <div class="lines" id="lines"></div>
+    <div class="tip">按住一个接线柱拖到另一个柱上松手，就接上了；也可以点一下、再点一下。点同一根线的两头就是拆线。</div>
   </div>
+</div>
+
+<div class="dock" id="dock">
+  <button id="btnPower" class="primary">合闸通电</button>
+  <button id="btnUndo" class="off">撤销</button>
+  <button id="btnClear" class="off">清空</button>
 </div>
 
 <script>
@@ -135,14 +231,14 @@ button[disabled]{opacity:.5}
 'use strict';
 var NS='http://www.w3.org/2000/svg';
 
-/* ================= 关卡数据 ================= */
-/* 桥式布局：所有正确接法都能沿边直连，不需要任何交叉走线 */
+/* ====================== 关卡数据 ====================== */
+/* 桥式布局：正确接法全部沿边直连，不需要任何交叉走线 */
 var LEVELS=[
 {
   tag:'第 1 关 · 串联',
   name:'串联',
   title:'两盏灯，一条路',
-  goal:'电源 6 V，两盏灯额定都是 <b>3 V</b>。把它们<b>串成一条路</b>，电流先进一盏、再进另一盏，两盏各分到 3 V 才正常。开关要接进电路里。',
+  goal:'电源 6 V，两盏灯额定都是 <b>3 V</b>。把它们<b>串成一条路</b>：电流先进一盏、再进另一盏，两盏各分 3 V 才正常。开关要接进电路里。',
   V:6,
   nodes:{
     A:[64,90], L1a:[202,90], L1b:[292,90], B:[430,90],
@@ -150,7 +246,7 @@ var LEVELS=[
     L2a:[430,170], L2b:[430,260],
     C:[430,340], D:[64,340], P:[180,340], N:[315,340]
   },
-  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  power:{p:'P',n:'N',c:[247,340]},
   lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:3},
          {id:'L2',a:'L2a',b:'L2b',c:[430,215],dir:'v',rated:3}],
   sw:{a:'Sa',b:'Sb',c:[64,215],dir:'v',closed:true,init:true},
@@ -164,14 +260,14 @@ var LEVELS=[
   tag:'第 2 关 · 并联',
   name:'并联',
   title:'各走各的路',
-  goal:'电源 6 V，两盏灯额定都是 <b>6 V</b>。让它们<b>并联</b>：上面一条路、下面一条路，每盏灯都能拿到完整的 6 V。',
+  goal:'电源 6 V，两盏灯额定都是 <b>6 V</b>。让它们<b>并联</b>：上面一条路、下面一条路，每盏灯都拿到完整的 6 V。',
   V:6,
   nodes:{
     A1:[64,90], L1a:[202,90], L1b:[292,90], B1:[430,90],
     A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
     A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
   },
-  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  power:{p:'P',n:'N',c:[247,340]},
   lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:6},
          {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
   sw:null,
@@ -185,14 +281,14 @@ var LEVELS=[
   tag:'第 3 关 · 短路',
   name:'短路',
   title:'走捷径的那根线',
-  goal:'电路已经接好了——两盏灯并联。可是有人多接了一根线。先合闸，看谁不亮、为什么，再把这根多余的线拆掉。',
+  goal:'电路已经接好了——两盏灯并联。可是有人多接了一根线。先合闸，看谁不亮、为什么，再把多余的那根线拆掉。',
   V:6,
   nodes:{
     A1:[64,90], L1a:[202,90], L1b:[292,90], B1:[430,90],
     A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
     A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
   },
-  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  power:{p:'P',n:'N',c:[247,340]},
   lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:6},
          {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
   sw:null,
@@ -216,7 +312,7 @@ var LEVELS=[
     L2a:[430,170], L2b:[430,260],
     C:[430,340], D:[64,340], P:[180,340], N:[315,340]
   },
-  power:{p:'P',n:'N',c:[247,340],dir:'h'},
+  power:{p:'P',n:'N',c:[247,340]},
   lamps:[{id:'L1',a:'L1a',b:'L1b',c:[247,90],dir:'h',rated:3},
          {id:'L2',a:'L2a',b:'L2b',c:[430,215],dir:'v',rated:3}],
   sw:{a:'Sa',b:'Sb',c:[64,215],dir:'v',closed:true,init:true},
@@ -235,38 +331,62 @@ var LEVELS=[
   goal:'两盏灯额定都是 <b>6 V</b>，要并联；开关只管上面那一盏。现在开关是断开的，下面那盏还被一根线抄了近道。接好线、拆掉那根线、合上开关——两盏都得正常亮。',
   V:6,
   nodes:{
-    A1:[64,90], Ss:[96,90], Se:[170,90], L1a:[255,90], L1b:[345,90], B1:[430,90],
+    A1:[64,90], Ss:[112,90], Se:[194,90], L1a:[272,90], L1b:[362,90], B1:[430,90],
     A2:[64,215], L2a:[202,215], L2b:[292,215], B2:[430,215],
     A3:[64,340], D1:[430,340], P:[180,340], N:[315,340]
   },
-  power:{p:'P',n:'N',c:[247,340],dir:'h'},
-  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[300,90],dir:'h',rated:6},
+  noPad:['Ss','Se'],
+  power:{p:'P',n:'N',c:[247,340]},
+  lamps:[{id:'L1',a:'L1a',b:'L1b',c:[317,90],dir:'h',rated:6},
          {id:'L2',a:'L2a',b:'L2b',c:[247,215],dir:'h',rated:6}],
-  sw:{a:'Ss',b:'Se',c:[133,90],dir:'h',closed:false,init:false},
+  sw:{a:'Ss',b:'Se',c:[153,90],dir:'h',closed:false,init:false},
   wires:[
     {a:'A1',b:'A2',locked:true},{a:'A2',b:'A3',locked:true},{a:'A3',b:'P',locked:true},
     {a:'B1',b:'B2',locked:true},{a:'B2',b:'D1',locked:true},{a:'D1',b:'N',locked:true},
-    {a:'A1',b:'Ss',locked:true},
+    {a:'A1',b:'Ss',locked:true},{a:'Se',b:'L1a',locked:true},
     {a:'L2a',b:'L2b',arc:true}
   ],
   target:'parallel'
 }
 ];
 
-/* ================= 状态 ================= */
-var state={lv:0, wires:[], sel:null, tries:0, solved:false,
-           muted:false, auto:true, reading:null, lines:[]};
+/* ====================== 状态 ====================== */
+var state={
+  lv:0, wires:[], sel:null, tries:0, solved:false,
+  muted:false, auto:true, lines:[],
+  powered:false, result:null,
+  history:[], future:[],
+  pressNode:null, anchors:{}, justWired:null
+};
 var doneHash={};
+var drag=null;
 
-/* ================= 工具 ================= */
 function el(tag,attrs){
   var e=document.createElementNS(NS,tag);
   if(attrs) for(var k in attrs) e.setAttribute(k,attrs[k]);
   return e;
 }
 function $(id){ return document.getElementById(id); }
+function clearNode(n){ while(n.firstChild) n.removeChild(n.firstChild); }
+function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+function bump(node){
+  if(!node) return;
+  node.classList.remove('shake');
+  void node.offsetWidth;
+  node.classList.add('shake');
+  setTimeout(function(){ node.classList.remove('shake'); },460);
+}
+var toastTimer=null;
+function toast(text){
+  var t=$('toast');
+  if(!t) return;
+  t.textContent=text;
+  t.classList.add('on');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('on'); },1700);
+}
 
-/* ================= 音效 ================= */
+/* ====================== 音效 ====================== */
 var actx=null;
 function ac(){
   if(!actx){
@@ -302,8 +422,9 @@ function noiseBurst(){
   s.connect(f); f.connect(g); g.connect(ctx.destination);
   s.start();
 }
-function clickSound(){ tone(560,0,0.06,'square',0.05); }
-function popSound(){ tone(880,0,0.1,'triangle',0.07); }
+function clickSound(){ tone(560,0,0.05,'square',0.045); }
+function popSound(){ tone(880,0,0.09,'triangle',0.06); }
+function attachSound(){ tone(720,0,0.06,'triangle',0.07); tone(1080,0.05,0.08,'sine',0.05); }
 function overSound(){ tone(1200,0,0.08,'square',0.08); tone(700,0.07,0.18,'sawtooth',0.09); }
 function swanLake(){
   var MEL=[493.88,392.00,493.88,440.00,369.99,440.00,392.00,329.63,
@@ -311,7 +432,7 @@ function swanLake(){
   for(var i=0;i<MEL.length;i++) tone(MEL[i], i*0.3, 0.38, 'triangle', 0.1);
 }
 
-/* ================= 语音朗读 ================= */
+/* ====================== 朗读 ====================== */
 var voices=[];
 function loadVoices(){
   if(!('speechSynthesis' in window)) return;
@@ -321,7 +442,7 @@ if('speechSynthesis' in window){
   loadVoices();
   window.speechSynthesis.onvoiceschanged=loadVoices;
 }
-var PITCH={'L1':1.32,'L2':0.82,'电源':0.62,'开关':1.16,'解析':1.0,'要点':1.0};
+var PITCH={'L1':1.32,'L2':0.82,'电源':0.62,'开关':1.16,'解析':1.0,'要点':1.0,'提示':1.0,'完成':1.1};
 function speak(text,who){
   if(!('speechSynthesis' in window)) return;
   if(state.muted) return;
@@ -329,11 +450,18 @@ function speak(text,who){
     var u=new SpeechSynthesisUtterance(String(text));
     u.lang='zh-CN';
     u.pitch=PITCH[who]||1;
-    u.rate=who==='解析'||who==='要点'?0.98:1.03;
+    u.rate=(who==='解析'||who==='要点')?0.98:1.03;
     var zh=voices.filter(function(v){ return /zh|Chinese/i.test(v.lang||''); });
     if(zh.length) u.voice=zh[0];
     window.speechSynthesis.speak(u);
   }catch(e){}
+}
+function readOne(text,who){
+  var m=state.muted;
+  state.muted=false;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  speak(text,who);
+  state.muted=m;
 }
 function speakAll(){
   if(!('speechSynthesis' in window)) return;
@@ -344,7 +472,7 @@ function speakAll(){
   state.muted=wasMuted;
 }
 
-/* ================= 电路分析 ================= */
+/* ====================== 电路分析 ====================== */
 function zeroV(lv){
   var o={}; lv.lamps.forEach(function(l){ o[l.id]=0; }); return o;
 }
@@ -359,15 +487,28 @@ function analyze(){
   }
   function uni(a,b){ a=find(a); b=find(b); if(a!==b) parent[a]=b; }
 
-  state.wires.forEach(function(w){ uni(w.a,w.b); });
+  state.wires.forEach(function(w){
+    if(nodes[w.a]&&nodes[w.b]) uni(w.a,w.b);
+  });
   var swClosed=!!(lv.sw && lv.sw.closed);
-  if(swClosed) uni(lv.sw.a, lv.sw.b);
+  if(lv.sw && swClosed) uni(lv.sw.a, lv.sw.b);
+
+  var compOf={};
+  Object.keys(nodes).forEach(function(n){ compOf[n]=find(n); });
 
   var shorted={};
   lamps.forEach(function(l){ shorted[l.id]=(find(l.a)===find(l.b)); });
 
+  /* 跨在某盏灯两端的导线 = 短路支路 */
+  var jumpers=[];
+  state.wires.forEach(function(w,i){
+    lamps.forEach(function(l){
+      if((w.a===l.a&&w.b===l.b)||(w.a===l.b&&w.b===l.a)) jumpers.push({index:i,lamp:l.id});
+    });
+  });
+
   var g={};
-  Object.keys(nodes).forEach(function(n){ var r=find(n); if(!g[r]) g[r]=[]; });
+  Object.keys(nodes).forEach(function(n){ var r=compOf[n]; if(!g[r]) g[r]=[]; });
   lamps.forEach(function(l){
     if(shorted[l.id]) return;
     var u=find(l.a), v=find(l.b);
@@ -375,53 +516,75 @@ function analyze(){
   });
 
   var s=find(lv.power.p), t=find(lv.power.n);
+  var res={kind:'open', shorted:shorted, v:zeroV(lv), uniq:[], live:{},
+           swClosed:swClosed, compOf:compOf, liveComps:{}, jumpers:jumpers};
+
   if(s===t){
-    return {kind:'short', shorted:shorted, v:zeroV(lv), uniq:[], swClosed:swClosed};
+    res.kind='short';
+    Object.keys(compOf).forEach(function(n){ res.liveComps[compOf[n]]=true; });
+    return res;
   }
 
   var paths=[];
-  (function dfs(n,vis,arr){
-    if(n===t){ paths.push(arr.slice()); return; }
+  (function dfs(n,vis,lampArr,compArr){
+    if(n===t){ paths.push({lamps:lampArr.slice(), comps:compArr.slice()}); return; }
     var list=g[n]||[];
     for(var i=0;i<list.length;i++){
       var ed=list[i];
       if(vis[ed.to]) continue;
-      vis[ed.to]=true; arr.push(ed.e);
-      dfs(ed.to,vis,arr);
-      arr.pop(); delete vis[ed.to];
+      vis[ed.to]=true; lampArr.push(ed.e); compArr.push(ed.to);
+      dfs(ed.to,vis,lampArr,compArr);
+      lampArr.pop(); compArr.pop(); delete vis[ed.to];
     }
-  })(s, (function(){ var o={}; o[s]=true; return o; })(), []);
+  })(s, (function(){ var o={}; o[s]=true; return o; })(), [], [s]);
 
   var uniq=[], seen={};
   paths.forEach(function(p){
-    var k=p.slice().sort().join('|');
-    if(seen[k]===undefined){ seen[k]=true; uniq.push(p.slice().sort()); }
+    var k=p.lamps.slice().sort().join('|');
+    if(seen[k]===undefined){ seen[k]=true; uniq.push(p); }
   });
 
   var allIds=lamps.map(function(l){ return l.id; });
   var kind;
   if(uniq.length===0) kind='open';
-  else if(uniq.every(function(p){ return p.length===allIds.length; })) kind='series';
-  else if(uniq.every(function(p){ return p.length===1; })){
-    var cov={}; uniq.forEach(function(p){ cov[p[0]]=true; });
-    kind = (Object.keys(cov).length===allIds.length) ? 'parallel' : 'partial';
+  else if(uniq.every(function(p){ return p.lamps.length===allIds.length; })) kind='series';
+  else if(uniq.every(function(p){ return p.lamps.length===1; })){
+    var cov={}; uniq.forEach(function(p){ cov[p.lamps[0]]=true; });
+    kind=(Object.keys(cov).length===allIds.length)?'parallel':'partial';
   }
   else kind='mixed';
 
   var v=zeroV(lv);
   uniq.forEach(function(p){
-    if(!p.length) return;
-    var per=lv.V/p.length;
-    p.forEach(function(id){ if(per>v[id]) v[id]=per; });
+    if(!p.lamps.length) return;
+    var per=lv.V/p.lamps.length;
+    p.lamps.forEach(function(id){ if(per>v[id]) v[id]=per; });
   });
 
   var live={};
-  uniq.forEach(function(p){ p.forEach(function(id){ live[id]=true; }); });
+  uniq.forEach(function(p){
+    p.lamps.forEach(function(id){ live[id]=true; });
+    p.comps.forEach(function(c){ res.liveComps[c]=true; });
+  });
 
-  return {kind:kind, shorted:shorted, v:v, uniq:uniq, live:live, swClosed:swClosed};
+  res.kind=kind; res.v=v; res.uniq=uniq; res.live=live;
+  return res;
 }
 
-/* ================= 台词生成 ================= */
+/* ====================== 台词生成 ====================== */
+function fv(x){
+  var r=Math.round(x*10)/10;
+  return (Math.abs(r-Math.round(r))<0.001)? String(Math.round(r)) : String(r);
+}
+function stateOfLamp(l,r){
+  if(r.kind==='open') return 'off';
+  if(r.shorted[l.id]) return 'short';
+  if(!r.live[l.id]) return 'off';
+  var v=r.v[l.id];
+  if(v>l.rated*1.15) return 'burn';
+  if(v<l.rated*0.72) return 'dim';
+  return 'on';
+}
 function buildLines(r){
   var lv=LEVELS[state.lv];
   var out=[];
@@ -445,7 +608,7 @@ function buildLines(r){
 
   // B. 电源被直接短接
   if(r.kind==='short'){
-    noiseBurst();
+    if(state.powered) noiseBurst();
     out.push({who:'电源',cls:'warn',text:'我的正极和负极被一根线直接接在一起了，这条路上一个用电器都没有——这叫短路。'});
     if(jumper.length){
       out.push({who:'解析',text:'跨在那盏灯两头的线，等于同时把电源两端也接在了一起。灯被短路时电压是 0，灯不亮；电源被短路时电流极大，保险丝当场炸，整板的灯一起灭。'});
@@ -509,7 +672,7 @@ function buildLines(r){
     if(over(l.id)) burning.push(l.id);
   });
   if(burning.length){
-    overSound();
+    if(state.powered) overSound();
     burning.forEach(function(id){
       out.push({who:id,cls:'warn',text:'我拿到 '+fmt(r.v[id])+' V，可额定才 '+rate(id)+' V，电压高出去一大截，灯丝当场烧断了。'});
     });
@@ -546,168 +709,611 @@ function buildLines(r){
   return out;
 }
 
-/* ================= 渲染 ================= */
-function render(){
+function checkWin(r){
   var lv=LEVELS[state.lv];
-  var svg=$('board');
-  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  if(r.kind!==lv.target) return false;
+  if(r.kind==='series'){
+    if(lv.sw && !lv.sw.closed) return false;
+  }
+  for(var i=0;i<lv.lamps.length;i++){
+    var l=lv.lamps[i];
+    if(stateOfLamp(l,r)!=='on') return false;
+  }
+  return true;
+}
 
-  // 1. 导线
-  var idx=0;
+/* ====================== 渲染 ====================== */
+var VBW=494, VBH=402;
+var svg=null, gWires, gFlow, gParts, gPads, gFx;
+
+function mid(a,b){ return [(a[0]+b[0])/2,(a[1]+b[1])/2]; }
+function wirePath(lv,w){
+  var p=lv.nodes[w.a], q=lv.nodes[w.b];
+  if(!p||!q) return '';
+  if(w.arc){
+    var m=mid(p,q);
+    var horiz=Math.abs(p[0]-q[0])>=Math.abs(p[1]-q[1]);
+    var cx,cy;
+    if(horiz){ cx=m[0]; cy=Math.min(p[1],q[1])-64; }
+    else{ cx=Math.min(p[0],q[0])-64; cy=m[1]; }
+    return 'M'+p[0]+' '+p[1]+' Q'+cx+' '+cy+' '+q[0]+' '+q[1];
+  }
+  return 'M'+p[0]+' '+p[1]+' L'+q[0]+' '+q[1];
+}
+function straightPath(lv,w){
+  var p=lv.nodes[w.a], q=lv.nodes[w.b];
+  if(!p||!q) return '';
+  return 'M'+p[0]+' '+p[1]+' L'+q[0]+' '+q[1];
+}
+function drawWires(lv,r){
+  clearNode(gWires);
   state.wires.forEach(function(w){
-    var p1=lv.nodes[w.a], p2=lv.nodes[w.b];
-    if(!p1||!p2) return;
-    var col,width;
-    if(w.locked){ col='#a9bccd'; width=4.5; }
-    else if(w.src==='player'){ col='#2f7cf6'; width=4.5; }
-    else { col='#7f93a7'; width=4.5; }
-
-    var path;
-    if(w.arc){
-      // 弓形跨线：向上弓起，明显不同于本体，也不会与任何直线交叉
-      var mx=(p1[0]+p2[0])/2, my=Math.min(p1[1],p2[1])-42;
-      path='M'+p1[0]+' '+p1[1]+' Q'+mx+' '+my+' '+p2[0]+' '+p2[1];
-    } else {
-      var dx=p2[0]-p1[0], dy=p2[1]-p1[1];
-      var len=Math.sqrt(dx*dx+dy*dy)||1;
-      var off=0;
-      if(w.src==='player'){ off=14+(idx%2)*10; }
-      var cx=(p1[0]+p2[0])/2+(-dy/len)*off;
-      var cy=(p1[1]+p2[1])/2+(dx/len)*off;
-      path = off ? ('M'+p1[0]+' '+p1[1]+' Q'+cx+' '+cy+' '+p2[0]+' '+p2[1])
-                 : ('M'+p1[0]+' '+p1[1]+' L'+p2[0]+' '+p2[1]);
+    var d=wirePath(lv,w);
+    if(!d) return;
+    var on=w.locked;
+    var c=el('path',{d:d,'class':'wire'});
+    c.setAttribute('stroke', on?'#9db3c8':'#2f7cf6');
+    c.setAttribute('stroke-width', on?4:4.6);
+    if(!on) c.setAttribute('stroke-dasharray','none');
+    gWires.appendChild(c);
+    if(!on){
+      var dot=el('circle',{r:2.6,fill:'#2f7cf6'});
+      var m=mid(lv.nodes[w.a],lv.nodes[w.b]);
+      dot.setAttribute('cx',m[0]); dot.setAttribute('cy',m[1]);
+      gWires.appendChild(dot);
     }
-    var pd=el('path',{d:path,stroke:col,'stroke-width':width,class:'wire'});
-    if(w.arc){ pd.setAttribute('stroke-dasharray','0'); }
-    svg.appendChild(pd);
-    idx++;
   });
-
-  // 2. 电源
+}
+function liveSet(r){
+  var set={};
+  if(r.kind==='short'){
+    Object.keys(r.liveComps||{}).forEach(function(k){ set[k]=true; });
+    return set;
+  }
+  Object.keys(r.liveComps||{}).forEach(function(k){ set[k]=true; });
+  return set;
+}
+function drawFlow(lv,r){
+  clearNode(gFlow);
+  if(!state.powered) return;
+  var live=liveSet(r);
+  var shortSet={};
+  (r.jumpers||[]).forEach(function(j){ shortSet[j.index]=true; });
+  state.wires.forEach(function(w,i){
+    var d=wirePath(lv,w);
+    if(!d) return;
+    var a=r.compOf[lv.nodes[w.a]?w.a:w.a], b=r.compOf[w.b];
+    var flows=false;
+    if(r.kind==='short'){
+      flows=true;
+    }else if(live[a]&&live[b]){
+      flows=true;
+    }
+    if(!flows) return;
+    var f=el('path',{d:d,'class':'flow'+(shortSet[i]?' short':'')});
+    gFlow.appendChild(f);
+  });
   var pw=lv.power;
-  (function(){
-    var cx=pw.c[0], cy=pw.c[1];
-    var pa=lv.nodes[pw.p], pb=lv.nodes[pw.n];
-    svg.appendChild(el('line',{x1:pa[0],y1:pa[1],x2:cx-48,y2:cy,stroke:'#8fa4b8','stroke-width':4,'stroke-linecap':'round'}));
-    svg.appendChild(el('line',{x1:cx+48,y1:cy,x2:pb[0],y2:pb[1],stroke:'#8fa4b8','stroke-width':4,'stroke-linecap':'round'}));
-    svg.appendChild(el('rect',{x:cx-48,y:cy-23,width:96,height:46,rx:9,class:'metal'}));
-    var t1=el('text',{x:cx-30,y:cy+7,'text-anchor':'middle','font-size':'20','font-weight':'700',fill:'#e04a3f'}); t1.textContent='+';
-    var t2=el('text',{x:cx+30,y:cy+7,'text-anchor':'middle','font-size':'22','font-weight':'700',fill:'#3b5470'}); t2.textContent='−';
-    var t3=el('text',{x:cx,y:cy-30,'text-anchor':'middle','font-size':'12','fill':'#6a7c8e','font-weight':'600'}); t3.textContent=lv.V+' V';
-    svg.appendChild(t1); svg.appendChild(t2); svg.appendChild(t3);
-  })();
-
-  // 3. 开关
-  if(lv.sw){
-    var sw=lv.sw, sa=lv.nodes[sw.a], sb=lv.nodes[sw.b];
-    var g=el('g',{transform:'translate('+sw.c[0]+','+sw.c[1]+') rotate('+(sw.dir==='v'?90:0)+')'});
-    g.appendChild(el('circle',{cx:-26,cy:0,r:5.5,fill:'#9db3c8'}));
-    g.appendChild(el('circle',{cx:26,cy:0,r:5.5,fill:'#9db3c8'}));
-    var closed=!!sw.closed;
-    g.appendChild(el('line',{x1:-26,y1:0,x2:closed?26:14,y2:closed?0:-26,class:closed?'sw-on':'sw-off'}));
-    g.appendChild(el('rect',{x:-24,y:10,width:48,height:17,rx:6,fill:'#eef5fb',stroke:'#c6d6e4','stroke-width':1.5}));
-    var txt=el('text',{x:0,y:23,'text-anchor':'middle','font-size':'11.5','font-weight':'700',fill:closed?'#12a06a':'#8fa4b8'});
-    txt.textContent=closed?'闭合':'断开';
-    g.appendChild(txt);
-    // 透明热区：整块开关都能点中，避免点到空隙没反应
-    g.appendChild(el('rect',{x:-36,y:-18,width:72,height:58,rx:10,fill:'rgba(0,0,0,0)','pointer-events':'all'}));
-    g.style.cursor='pointer';
-    g.addEventListener('click',function(ev){
-      ev.stopPropagation();
-      sw.closed=!sw.closed;
-      clickSound();
-      state.reading=null;
-      render();
-      setInstant('开关'+(sw.closed?'合上了，路通了。':'断开了，这一路电流走不过去。'));
-    });
-    svg.appendChild(g);
-    if(sa&&sb){
-      svg.appendChild(el('line',{x1:sa[0],y1:sa[1],x2:lv.nodes[sw.a][0],y2:lv.nodes[sw.a][1],stroke:'transparent'}));
+  var pc=lv.nodes[pw.c?pw.p:pw.p];
+  var pn=lv.nodes[pw.n];
+  if(pc&&pn){
+    var pm=mid(pc,pn);
+    var seg=el('path',{d:'M'+pc[0]+' '+pc[1]+' L'+pn[0]+' '+pn[1],'class':'flow'});
+    gFlow.appendChild(seg);
+  }
+  if(r.kind==='short') spawnTripSpark(lv,r);
+}
+function spawnSpark(x,y,dx,dy){
+  var s=el('circle',{r:3.4,'class':'spark'});
+  s.setAttribute('cx',x); s.setAttribute('cy',y);
+  s.style.setProperty('--dx',(dx||10)+'px');
+  s.style.setProperty('--dy',(dy||-22)+'px');
+  gFx.appendChild(s);
+  setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); },760);
+}
+function spawnTripSpark(lv,r){
+  var j=(r.jumpers||[])[0];
+  if(j!==undefined){
+    var w=state.wires[j.index];
+    if(w){
+      var m=mid(lv.nodes[w.a],lv.nodes[w.b]);
+      for(var i=0;i<7;i++){
+        spawnSpark(m[0]+(Math.random()*26-13), m[1]+(Math.random()*10-5),
+          Math.random()*40-20, -14-Math.random()*30);
+      }
     }
   }
-
-  // 4. 灯
-  lv.lamps.forEach(function(l){
-    var c=l.c, rd=state.reading?state.reading[l.id]:null;
-    var v=rd?rd.v:0, burned=rd?rd.burned:false;
-    var rated=l.rated;
-    var lvl = burned? 'burned' : (v>=rated*0.92? 'on' : (v>0.3? 'dim':'off'));
-
-    var inner=el('g',{transform:'translate('+c[0]+','+c[1]+') rotate('+(l.dir==='v'?90:0)+')'});
-    // 外发光
-    var glow=el('circle',{cx:0,cy:0,r:52,class:'glow'});
-    if(lvl==='on') glow.classList.add('on');
-    inner.appendChild(glow);
-    // 引线
-    inner.appendChild(el('line',{x1:-26,y1:0,x2:-46,y2:0,stroke:'#9db3c8','stroke-width':3.5}));
-    inner.appendChild(el('line',{x1:26,y1:0,x2:46,y2:0,stroke:'#9db3c8','stroke-width':3.5}));
-    // 灯座
-    inner.appendChild(el('rect',{x:-13,y:24,width:26,height:13,rx:4,class:'base'}));
-    // 灯泡
-    var glass=el('circle',{cx:0,cy:0,r:26,class:'glass'});
-    if(lvl==='on') glass.classList.add('on');
-    if(lvl==='dim') glass.classList.add('dim');
-    if(lvl==='burned') glass.classList.add('burned');
-    inner.appendChild(glass);
-
-    var face=el('g',{});
-    if(lvl==='on') face.classList.add('on-blk');
-    face.appendChild(el('circle',{cx:-9,cy:-5,r:3.1,class:'eye'}));
-    face.appendChild(el('circle',{cx:9,cy:-5,r:3.1,class:'eye'}));
-    var mouth=el('path',{class:'mouth',d:''});
-    if(lvl==='on') mouth.setAttribute('d','M-9 8 Q0 18 9 8');
-    else if(lvl==='dim') mouth.setAttribute('d','M-8 11 L8 11');
-    else if(lvl==='burned') mouth.setAttribute('d','M-8 12 L8 8 M-8 8 L8 12');
-    else mouth.setAttribute('d','M-9 14 Q0 3 9 14');
-    face.appendChild(mouth);
-    inner.appendChild(face);
-
-    // 标签
-    var lb=el('text',{x:0,y:l.dir==='v'?46:52,'text-anchor':'middle','font-size':'12','font-weight':'700',fill:'#6a7c8e'});
-    lb.textContent=l.id;
-    inner.appendChild(lb);
-
-    svg.appendChild(inner);
+  var pp=lv.nodes[lv.power.p], pn=lv.nodes[lv.power.n];
+  if(pp&&pn){
+    var c=mid(pp,pn);
+    var bg=el('circle',{r:52,'class':'tripbg'});
+    bg.setAttribute('cx',c[0]); bg.setAttribute('cy',c[1]);
+    gFx.appendChild(bg);
+    setTimeout(function(){ if(bg.parentNode) bg.parentNode.removeChild(bg); },1500);
+    for(var k=0;k<9;k++){
+      spawnSpark(c[0]+(Math.random()*56-28), c[1]+(Math.random()*26-13),
+        Math.random()*54-27, -18-Math.random()*34);
+    }
+  }
+}
+function drawLamp(l,st){
+  var g=el('g',{'class':(st==='on'||st==='burn')?'on-blk':''});
+  var cx=l.c[0], cy=l.c[1], R=24;
+  var glow=el('circle',{r:R+9,'class':'glow'+(st==='on'?' on':(st==='dim'?' on':''))});
+  glow.setAttribute('cx',cx); glow.setAttribute('cy',cy);
+  g.appendChild(glow);
+  var cls='glass';
+  if(st==='on') cls='glass on';
+  else if(st==='dim') cls='glass dim';
+  else if(st==='burn'||st==='short') cls='glass burned';
+  var c=el('circle',{r:R,'class':cls});
+  c.setAttribute('cx',cx); c.setAttribute('cy',cy);
+  g.appendChild(c);
+  var ex=7, ey=-5;
+  [-1,1].forEach(function(s){
+    var e=el('circle',{r:2.9,'class':'eye'});
+    e.setAttribute('cx',cx+s*ex); e.setAttribute('cy',cy+ey);
+    g.appendChild(e);
   });
-
-  // 5. 接线柱
-  Object.keys(lv.nodes).forEach(function(n){
+  var m=el('path',{d:'M'+(cx-7)+' '+(cy+6)+' Q'+cx+' '+(cy+(st==='on'?14:10))+' '+(cx+7)+' '+(cy+6),'class':'mouth'});
+  g.appendChild(m);
+  gParts.appendChild(g);
+}
+function drawPower(lv){
+  var p=lv.nodes[lv.power.p], n=lv.nodes[lv.power.n];
+  if(!p||!n) return;
+  var m=mid(p,n);
+  var g=el('g',{});
+  var box=el('rect',{x:m[0]-27,y:m[1]-21,width:54,height:42,rx:9,
+    fill:'#f4f8fd',stroke:'#9db3c8','stroke-width':2.5});
+  g.appendChild(box);
+  var plus=el('path',{d:'M'+(m[0]-11)+' '+(m[1]-6)+' h12 M'+(m[0]-5)+' '+(m[1]-12)+' v12',
+    stroke:'#e04a3f','stroke-width':3,'stroke-linecap':'round',fill:'none'});
+  g.appendChild(plus);
+  var minus=el('path',{d:'M'+(m[0]+7)+' '+(m[1])+' h12',
+    stroke:'#2f7cf6','stroke-width':3,'stroke-linecap':'round',fill:'none'});
+  g.appendChild(minus);
+  var tx=el('text',{x:m[0],y:m[1]+17,'text-anchor':'middle','font-size':11,fill:'#6a7c8e'});
+  tx.textContent=fv(lv.V)+' V';
+  g.appendChild(tx);
+  gParts.appendChild(g);
+  state.anchors['电源']={x:m[0],y:m[1]-24};
+}
+function drawSwitch(lv){
+  var sw=lv.sw; if(!sw) return;
+  var a=lv.nodes[sw.a], b=lv.nodes[sw.b], c=sw.c;
+  var horiz=(sw.dir==='h');
+  var g=el('g',{});
+  var half=(horiz?Math.abs(b[0]-a[0]):Math.abs(b[1]-a[1]))/2;
+  if(horiz){
+    var l1=el('line',{x1:a[0]+9,y1:a[1],x2:c[0]-half+16,y2:a[1],
+      'stroke-width':4,'stroke-linecap':'round',stroke:'#8fa4b8'});
+    g.appendChild(l1);
+    var l2=el('line',{x1:c[0]+half-16,y1:a[1],x2:b[0]-9,y2:a[1],
+      'stroke-width':4,'stroke-linecap':'round',stroke:'#8fa4b8'});
+    g.appendChild(l2);
+    var bar;
+    if(sw.closed){
+      bar=el('line',{x1:c[0]-half+16,y1:a[1],x2:c[0]+half-16,y2:a[1],'class':'sw-on'});
+    }else{
+      bar=el('line',{x1:c[0]-half+16,y1:a[1]-24,x2:c[0]+half-16,y2:a[1]-2,'class':'sw-off'});
+    }
+    g.appendChild(bar);
+    var kn=el('circle',{r:5,fill:'#8fa4b8'});
+    kn.setAttribute('cx',c[0]-half+16); kn.setAttribute('cy',a[1]);
+    g.appendChild(kn);
+    var kn2=el('circle',{r:5,fill:'#8fa4b8'});
+    kn2.setAttribute('cx',c[0]+half-16); kn2.setAttribute('cy',a[1]);
+    g.appendChild(kn2);
+  }else{
+    var v1=el('line',{x1:a[0],y1:a[1]+9,x2:a[0],y2:c[1]-half+16,
+      'stroke-width':4,'stroke-linecap':'round',stroke:'#8fa4b8'});
+    g.appendChild(v1);
+    var v2=el('line',{x1:a[0],y1:c[1]+half-16,x2:a[0],y2:b[1]-9,
+      'stroke-width':4,'stroke-linecap':'round',stroke:'#8fa4b8'});
+    g.appendChild(v2);
+    var vb;
+    if(sw.closed){
+      vb=el('line',{x1:a[0],y1:c[1]-half+16,x2:a[0],y2:c[1]+half-16,'class':'sw-on'});
+    }else{
+      vb=el('line',{x1:a[0]-24,y1:c[1]-half+16,x2:a[0]-2,y2:c[1]+half-16,'class':'sw-off'});
+    }
+    g.appendChild(vb);
+    var vk=el('circle',{r:5,fill:'#8fa4b8'});
+    vk.setAttribute('cx',a[0]); vk.setAttribute('cy',c[1]-half+16);
+    g.appendChild(vk);
+    var vk2=el('circle',{r:5,fill:'#8fa4b8'});
+    vk2.setAttribute('cx',a[0]); vk2.setAttribute('cy',c[1]+half-16);
+    g.appendChild(vk2);
+  }
+  var hit=el('circle',{r:Math.max(30,half+14),fill:'rgba(0,0,0,0)',style:'cursor:pointer'});
+  hit.setAttribute('cx',c[0]); hit.setAttribute('cy',c[1]);
+  hit.dataset.hit='switch';
+  g.appendChild(hit);
+  gParts.appendChild(g);
+  state.anchors['开关']={x:c[0], y:c[1]-(horiz?26:0)-2};
+}
+function padVisible(name){
+  var lv=LEVELS[state.lv];
+  if(lv.noPad && lv.noPad.indexOf(name)>=0) return false;
+  return true;
+}
+function drawPads(lv){
+  clearNode(gPads);
+  var names=Object.keys(lv.nodes);
+  var list=[];
+  names.forEach(function(n){
+    if(!padVisible(n)) return;
+    list.push(n);
+  });
+  list.forEach(function(n){
     var p=lv.nodes[n];
-    var hit=el('circle',{cx:p[0],cy:p[1],r:26,class:'padhit','data-node':n});
-    svg.appendChild(hit);
-    var pad=el('circle',{cx:p[0],cy:p[1],r:8.5,class:'pad','data-node':n});
-    if(state.sel===n) pad.classList.add('sel');
-    svg.appendChild(pad);
+    var hit=el('circle',{cx:p[0],cy:p[1],r:23,fill:'rgba(0,0,0,0)'});
+    hit.dataset.node=n;
+    hit.style.cursor='pointer';
+    hit.style.pointerEvents='all';
+    hit.setAttribute('class','hitpad');
+    gPads.appendChild(hit);
+    var vis=el('circle',{cx:p[0],cy:p[1],r:8.5,'class':'pad'+(state.sel===n?' sel':'')});
+    vis.dataset.node=n;
+    vis.style.pointerEvents='none';
+    gPads.appendChild(vis);
   });
+  fitHotspots();
+}
+function fitHotspots(){
+  if(!svg) return;
+  var vh=window.innerHeight||800;
+  var maxW=(vh*0.44)*VBW/VBH;
+  svg.style.maxWidth=Math.max(210,Math.min(9999,maxW))+'px';
+  svg.style.width='100%';
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return;
+  var k=rect.width/VBW;
+  var r=Math.max(22, 23/k);
+  var hits=gPads.querySelectorAll('.hitpad');
+  for(var i=0;i<hits.length;i++) hits[i].setAttribute('r', r);
+  var swHit=gParts.querySelectorAll('[data-hit="switch"]');
+  for(var j=0;j<swHit.length;j++){
+    var cur=parseFloat(swHit[j].getAttribute('r'))||30;
+    if(cur<r) swHit[j].setAttribute('r', r);
+  }
+  var box=$('bubbles');
+  if(box&&svg.parentNode){
+    var sr=svg.getBoundingClientRect(), pr=svg.parentNode.getBoundingClientRect();
+    box.style.left=(sr.left-pr.left)+'px';
+    box.style.top=(sr.top-pr.top)+'px';
+    box.style.right='auto'; box.style.bottom='auto';
+    box.style.width=sr.width+'px';
+    box.style.height=sr.height+'px';
+  }
+}
+function render(){
+  var lv=LEVELS[state.lv];
+  state.anchors={};
+  if(!svg) svg=$('board');
+  if(svg && !gWires){
+    gWires=el('g',{}); gFlow=el('g',{});
+    gParts=el('g',{}); gFx=el('g',{}); gPads=el('g',{});
+    gFx.style.pointerEvents='none';
+    svg.appendChild(gWires); svg.appendChild(gFlow);
+    svg.appendChild(gParts); svg.appendChild(gFx); svg.appendChild(gPads);
+  }
+  var r=analyze();
+  state.result=r;
+  clearNode(gFx); clearNode(gParts); clearNode(gFlow);
+  drawWires(lv,r);
+  drawPower(lv);
+  lv.lamps.forEach(function(l){ drawLamp(l, stateOfLamp(l,r)); });
+  drawSwitch(lv);
+  drawFlow(lv,r);
+  drawPads(lv);
+  lv.lamps.forEach(function(l){ state.anchors[l.id]={x:l.c[0], y:l.c[1]-27}; });
+  return r;
 }
 
-/* ================= 消息区 ================= */
-function setLines(list){
-  state.lines=list;
+/* ====================== 历史 / 撤销重做 ====================== */
+function snap(){
+  var lv=LEVELS[state.lv];
+  return {
+    wires: state.wires.map(function(w){ return {a:w.a,b:w.b,locked:!!w.locked,arc:!!w.arc}; }),
+    closed: !!(lv.sw && lv.sw.closed)
+  };
+}
+function pushHistory(){
+  state.history.push(snap());
+  if(state.history.length>150) state.history.shift();
+  state.future=[];
+  updateBtns();
+}
+function restore(s){
+  var lv=LEVELS[state.lv];
+  state.wires=s.wires.map(function(w){ return {a:w.a,b:w.b,locked:w.locked,arc:w.arc}; });
+  if(lv.sw) lv.sw.closed=s.closed;
+  state.powered=false;
+}
+function undo(){
+  if(!state.history.length){ toast('已经退到头了，没有可撤销的操作'); bumpStage(); haptic(18); return; }
+  state.future.push(snap());
+  restore(state.history.pop());
+  state.sel=null;
+  overSound(); haptic(12);
+  render(); refresh();
+  updateBtns();
+}
+function redo(){
+  if(!state.future.length){ toast('没有可以重做的操作'); bumpStage(); haptic(18); return; }
+  state.history.push(snap());
+  restore(state.future.pop());
+  state.sel=null;
+  popSound(); haptic(10);
+  render(); refresh();
+  updateBtns();
+}
+function updateBtns(){
+  var u=$('btnUndo'), r=$('btnRedo'), c=$('btnClear');
+  if(u) u.className=state.history.length?'':'off';
+  if(r) r.className=state.future.length?'':'off';
+  var free=state.wires.filter(function(w){ return !w.locked; }).length;
+  if(c) c.className=free?'':'off';
+}
+
+/* ====================== 气泡 / 消息区 ====================== */
+var bubbleNodes=[];
+var BUSY_PAD=25, BUSY_SW=33, BUSY_LAMP=29, BUSY_POWER=35;
+function bubbleBusy(){
+  var lv=LEVELS[state.lv], rect=svg?svg.getBoundingClientRect():null;
+  var k=(rect&&rect.width)?rect.width/VBW:0.7;
+  var list=[];
+  Object.keys(lv.nodes).forEach(function(n){
+    if(!padVisible(n)) return;
+    list.push({x:lv.nodes[n][0]*k, y:lv.nodes[n][1]*k, r:BUSY_PAD, hard:1});
+  });
+  if(lv.sw) list.push({x:lv.sw.c[0]*k, y:lv.sw.c[1]*k, r:BUSY_SW, hard:1});
+  (lv.lamps||[]).forEach(function(l){ list.push({x:l.c[0]*k, y:l.c[1]*k, r:BUSY_LAMP}); });
+  var pp=lv.nodes[lv.power.p], pn=lv.nodes[lv.power.n];
+  if(pp&&pn) list.push({x:(pp[0]+pn[0])/2*k, y:(pp[1]+pn[1])/2*k, r:BUSY_POWER});
+  return list;
+}
+function rectHit(rc, it){
+  if(it.w===undefined){
+    var dx=Math.max(rc.x, Math.min(it.x, rc.x+rc.w)) - it.x;
+    var dy=Math.max(rc.y, Math.min(it.y, rc.y+rc.h)) - it.y;
+    return (dx*dx+dy*dy) < it.r*it.r;
+  }
+  return !(rc.x+rc.w<=it.x || it.x+it.w<=rc.x || rc.y+rc.h<=it.y || it.y+it.h<=rc.y);
+}
+function rectOverlap(rc, it){
+  if(it.w===undefined){
+    var bx=Math.max(rc.x, it.x-it.r), by=Math.max(rc.y, it.y-it.r);
+    var ex=Math.min(rc.x+rc.w, it.x+it.r), ey=Math.min(rc.y+rc.h, it.y+it.r);
+    if(ex<=bx||ey<=by) return 0;
+    return (ex-bx)*(ey-by);
+  }
+  var ox=Math.min(rc.x+rc.w, it.x+it.w)-Math.max(rc.x, it.x);
+  var oy=Math.min(rc.y+rc.h, it.y+it.h)-Math.max(rc.y, it.y);
+  return (ox>0&&oy>0)?ox*oy:0;
+}
+function pickSpot(bw,bh,anchor,box,busy){
+  var W=box.clientWidth||300, H=box.clientHeight||260;
+  var pad=4;
+  var maxX=Math.max(pad, W-bw-pad), maxY=Math.max(pad, H-bh-pad);
+  var step=6;
+  var best=null, bestScore=1e18, safeSpot=null, safeDist=1e18;
+  for(var y=pad; y<=maxY; y+=step){
+    for(var x=pad; x<=maxX; x+=step){
+      var rc={x:x,y:y,w:bw,h:bh};
+      var sc=0;
+      for(var u=0;u<busy.length;u++){
+        var ov=rectOverlap(rc,busy[u]);
+        if(ov>0) sc += busy[u].hard ? 100000+ov : ov;
+      }
+      var d=Math.sqrt(Math.pow(x+bw/2-anchor.x,2)+Math.pow(y+bh/2-anchor.y,2));
+      if(sc===0 && d<safeDist){ safeDist=d; safeSpot={x:x,y:y,safe:true}; }
+      if(best===null || sc<bestScore || (sc===bestScore && d<best.d)){ bestScore=sc; best={x:x,y:y,d:d}; }
+    }
+  }
+  if(safeSpot) return safeSpot;
+  best.safe = (bestScore < 100000);
+  return best;
+}
+function renderBubbles(){
+  var box=$('bubbles');
+  if(!box) return;
+  clearNode(box);
+  bubbleNodes=[];
+  if(gFx){
+    var leads=gFx.querySelectorAll('.lead');
+    for(var i=0;i<leads.length;i++) leads[i].parentNode.removeChild(leads[i]);
+  }
+  var lv=LEVELS[state.lv];
+  var items=[];
+  for(var li=state.lines.length-1; li>=0; li--){
+    var ln0=state.lines[li];
+    if(ln0.who==='解析'||ln0.who==='提示'||ln0.who==='要点'||ln0.who==='完成') continue;
+    if(state.anchors[ln0.who]){ items.push({who:ln0.who, ln:ln0, a:state.anchors[ln0.who]}); break; }
+  }
+  if(!items.length) return;
+  var rect=svg?svg.getBoundingClientRect():null;
+  var k=(rect&&rect.width)?rect.width/VBW:0.7;
+  var busy=bubbleBusy();
+  items.forEach(function(it){
+    var ln=it.ln;
+    var b=document.createElement('div');
+    var bTone=ln.tone||ln.cls||'';
+    b.className='bubble'+(bTone?(' '+bTone):'');
+    b.style.pointerEvents='none';
+    var tag=document.createElement('span');
+    tag.className='bw';
+    tag.textContent=it.who;
+    var body=document.createElement('div');
+    body.className='bt';
+    body.textContent=ln.text;
+    b.appendChild(tag); b.appendChild(body);
+    b.style.visibility='hidden';
+    b.style.left='0px'; b.style.top='0px';
+    box.appendChild(b);
+    var bw=b.offsetWidth||120, bh=b.offsetHeight||58;
+    var spot=pickSpot(bw,bh,{x:it.a.x*k, y:it.a.y*k},box,busy);
+    if(!spot.safe){
+      b.classList.add('mini');
+      bw=b.offsetWidth||110; bh=b.offsetHeight||34;
+      spot=pickSpot(bw,bh,{x:it.a.x*k, y:it.a.y*k},box,busy);
+    }
+    b.style.left=spot.x+'px'; b.style.top=spot.y+'px';
+    b.style.visibility='';
+    var full={x:spot.x,y:spot.y,w:bw,h:bh};
+    for(var u2=0;u2<busy.length;u2++){
+      if(busy[u2].hard && rectOverlap(full,busy[u2])>0){ b.classList.add('soft'); break; }
+    }
+    var spk=document.createElement('button');
+    spk.type='button'; spk.className='bspk'; spk.textContent='读';
+    b.appendChild(spk);
+    var bsW=20, bsH=17, spotC=null;
+    var corners=[[bw-bsW-5,3],[5,3],[bw-bsW-5,bh-bsH-3],[5,bh-bsH-3]];
+    for(var ci=0;ci<corners.length && !spotC;ci++){
+      var tr={x:spot.x+corners[ci][0], y:spot.y+corners[ci][1], w:bsW, h:bsH};
+      var bad=false;
+      for(var u3=0;u3<busy.length;u3++){
+        if(busy[u3].hard && rectOverlap(tr,busy[u3])>0){ bad=true; break; }
+      }
+      if(!bad) spotC=corners[ci];
+    }
+    if(spotC){
+      spk.style.left=spotC[0]+'px'; spk.style.top=spotC[1]+'px';
+      spk.style.pointerEvents='auto';
+      spk.addEventListener('click',function(ev){
+        ev.stopPropagation();
+        readOne(ln.text, it.who);
+        b.classList.add('speaking');
+        setTimeout(function(){ b.classList.remove('speaking'); },1200);
+      });
+    }else{
+      spk.style.display='none';
+    }
+    busy.push({x:spot.x-5,y:spot.y-5,w:bw+10,h:bh+10});
+    bubbleNodes.push(b);
+    if(gFx){
+      var ax=it.a.x*k, ay=it.a.y*k;
+      var cx=Math.min(Math.max(ax,spot.x),spot.x+bw);
+      var cy=Math.min(Math.max(ay,spot.y),spot.y+bh);
+      if(Math.abs(cx-ax)>3||Math.abs(cy-ay)>3){
+        gFx.appendChild(el('path',{'class':'lead',
+          d:'M'+(cx/k)+' '+(cy/k)+' L'+it.a.x+' '+it.a.y}));
+      }
+    }
+  });
+}
+function renderMsg(){
   var box=$('lines');
-  while(box.firstChild) box.removeChild(box.firstChild);
-  list.forEach(function(ln){
-    var d=document.createElement('div');
-    d.className='say'+(ln.cls?(' '+ln.cls):'');
-    var w=document.createElement('span'); w.className='who'; w.textContent=ln.who;
-    var t=document.createElement('span'); t.className='txt'; t.innerHTML=ln.html||ln.text;
-    var b=document.createElement('button'); b.className='play'; b.textContent='朗读';
-    b.addEventListener('click',function(){ 
-      var m=state.muted; state.muted=false; speak(ln.text, ln.who); state.muted=m;
-    });
-    d.appendChild(w); d.appendChild(t); d.appendChild(b);
-    box.appendChild(d);
+  if(!box) return;
+  clearNode(box);
+  if(!state.lines.length) return;
+  var last=state.lines[state.lines.length-1];
+  var d=document.createElement('div');
+  var mTone=last.tone||last.cls||'';
+  d.className='say'+(mTone?(' '+mTone):'');
+  var w=document.createElement('span');
+  w.className='who';
+  w.textContent=last.who;
+  var t=document.createElement('span');
+  t.className='txt';
+  t.textContent=last.text;
+  var p=document.createElement('button');
+  p.className='play';
+  p.type='button';
+  p.textContent='朗读';
+  p.addEventListener('click',function(ev){
+    ev.stopPropagation();
+    readOne(last.text, last.who);
   });
-  if(state.auto && list.length) speakAll();
+  d.appendChild(w); d.appendChild(t); d.appendChild(p);
+  box.appendChild(d);
 }
-function setInstant(text){
-  setLines([{who:'提示',text:text}]);
-  state.auto=false;
-  try{ window.speechSynthesis.cancel(); }catch(e){}
-  state.auto=true;
+function setLines(lines){
+  state.lines=lines||[];
+  renderBubbles();
+  renderMsg();
+  if(state.auto && state.lines.length){
+    var first=state.lines[0];
+    if(first && first.text) readOne(first.text, first.who);
+  }
+}
+function setInstant(text,type){
+  state.lines=[{who:'提示', tone:type||'', text:text}];
+  renderMsg();
+  var box=$('bubbles');
+  if(box) clearNode(box);
+  bubbleNodes=[];
+  if(state.auto) readOne(text,'提示');
 }
 
-/* ================= 交互 ================= */
+/* ====================== 界面文案 ====================== */
+function bumpStage(){
+  var st=$('stage');
+  if(!st) return;
+  st.classList.remove('shake');
+  void st.offsetWidth;
+  st.classList.add('shake');
+  setTimeout(function(){ st.classList.remove('shake'); },430);
+}
+function refresh(){
+  var lv=LEVELS[state.lv];
+  $('tag').textContent=lv.tag;
+  $('title').textContent=lv.title;
+  $('goal').innerHTML=lv.goal;
+  var r=state.result||analyze();
+  var lines=buildLines(r);
+  if(state.powered && checkWin(r)){
+    lines.push({who:'完成', cls:'ok',
+      text:'第 '+(state.lv+1)+' 关过了。用了 '+state.tries+' 次通电。'});
+    if(!state.solved){
+      state.solved=true;
+      doneHash[state.lv]=true;
+      state.powered=true;
+      swanLake();
+      noteRain();
+    }
+  }
+  var pw=$('btnPower');
+  if(pw) pw.textContent=(state.solved?'本关已过':'合闸通电');
+  setLines(lines);
+  updateBtns();
+  updateLevelBar();
+}
+function updateLevelBar(){
+  var bar=$('lvbar');
+  if(!bar) return;
+  clearNode(bar);
+  LEVELS.forEach(function(lv,i){
+    var b=document.createElement('button');
+    b.type='button';
+    b.textContent=lv.tag.replace('第 ','').replace(' 关 ·',' ');
+    if(i===state.lv) b.className='on'+(doneHash[i]?' done':'');
+    else if(doneHash[i]) b.className='done';
+    b.addEventListener('click',function(){ loadLevel(i); });
+    bar.appendChild(b);
+  });
+}
+function noteRain(){
+  var lv=LEVELS[state.lv];
+  var pts=[];
+  lv.lamps.forEach(function(l){ pts.push(l.c); });
+  if(lv.sw) pts.push(lv.sw.c);
+  pts.forEach(function(p){
+    for(var i=0;i<3;i++){
+      var t=el('text',{x:p[0]+(i*16-16), y:p[1]-6,'class':'note','text-anchor':'middle'});
+      t.textContent='♪';
+      t.style.animationDelay=(i*0.12)+'s';
+      gFx.appendChild(t);
+      (function(node){
+        setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); },2500);
+      })(t);
+    }
+  });
+}
+
+/* ====================== 连线逻辑 ====================== */
 function findWire(a,b){
   for(var i=0;i<state.wires.length;i++){
     var w=state.wires[i];
@@ -715,165 +1321,329 @@ function findWire(a,b){
   }
   return -1;
 }
-function onPad(n){
-  if(state.solved) return;
-  if(state.sel===null){ state.sel=n; popSound(); render(); return; }
-  if(state.sel===n){ state.sel=null; render(); return; }
-  var i=findWire(state.sel,n);
-  if(i>=0){
-    if(state.wires[i].locked){
-      state.sel=null; render();
-      setInstant('这根线不能拆，它是这一关的固定线路。');
+function tapNode(name){
+  if(state.sel===null){
+    state.sel=name;
+    clickSound(); haptic(8);
+    render();
+    return;
+  }
+  if(state.sel===name){
+    state.sel=null;
+    render();
+    toast('同一个接线柱接不起来，换一个柱再点一下');
+    haptic(18);
+    return;
+  }
+  var a=state.sel, b=name;
+  state.sel=null;
+  var idx=findWire(a,b);
+  if(idx>=0){
+    var w=state.wires[idx];
+    if(w.locked){
+      render();
+      toast('这是固定导线，不能拆');
+      bumpStage(); haptic(22);
       return;
     }
-    state.wires.splice(i,1);
-    clickSound();
-  } else {
-    state.wires.push({a:state.sel,b:n,src:'player'});
-    clickSound();
+    pushHistory();
+    state.wires.splice(idx,1);
+    state.powered=false;
+    popSound(); haptic(12);
+    render(); refresh();
+    toast('拆掉了一根导线');
+    return;
   }
-  state.sel=null;
-  state.reading=null;
-  render();
-  setInstant('线路改了。合闸通电，看看现在会怎样。');
+  pushHistory();
+  state.wires.push({a:a,b:b});
+  state.powered=false;
+  attachSound(); haptic(10);
+  render(); refresh();
 }
-
-function powerOn(){
-  if(state.solved) return;
-  state.tries++;
+function toggleSwitch(){
   var lv=LEVELS[state.lv];
+  if(!lv.sw){ toast('这一关没有开关，直接接线就行'); bumpStage(); return; }
+  pushHistory();
+  lv.sw.closed=!lv.sw.closed;
+  state.powered=false;
+  state.sel=null;
+  if(lv.sw.closed) clickSound(); else popSound();
+  haptic(12);
+  render(); refresh();
+  toast(lv.sw.closed?'开关合上了':'开关断开了');
+}
+function powerOn(){
   var r=analyze();
-
-  // 计算每盏灯表现
-  var rd={};
-  lv.lamps.forEach(function(l){
-    var v=r.v[l.id]||0;
-    rd[l.id]={v:v, burned: v > l.rated*1.15};
-  });
-  state.reading=rd;
-  render();
-
-  var win = (r.kind===lv.target);
-  if(win){
-    for(var i=0;i<lv.lamps.length;i++){
-      var l=lv.lamps[i];
-      if(rd[l.id].v < l.rated*0.95){ win=false; break; }
-      if(rd[l.id].burned){ win=false; break; }
-    }
-  }
-
-  var lines=buildLines(r);
+  state.result=r;
+  state.powered=true;
+  state.tries++;
   if(r.kind==='short'){
-    var bd=$('board');
-    bd.classList.remove('boom'); void bd.offsetWidth; bd.classList.add('boom');
+    haptic(70);
+    bumpStage();
+    render(); refresh();
+    return;
   }
-  if(win){
-    state.solved=true;
-    doneHash[state.lv]=true;
-    renderLvBar();
-    swanLake();
-    noteRain();
-    lines.push({who:'完成',cls:'ok',text:'第 '+(state.lv+1)+' 关过了。用了 '+state.tries+' 次通电。'});
-    $('btnPower').disabled=true;
-    $('btnPower').textContent='本关已过';
-  }
-  setLines(lines);
+  render();
+  var win=checkWin(r);
+  if(win){ haptic(30); }
+  else{ overSound(); haptic(22); }
+  refresh();
+}
+function clearWires(){
+  var free=state.wires.filter(function(w){ return !w.locked; }).length;
+  if(!free){ toast('现在没有可以清空的导线'); bumpStage(); haptic(18); return; }
+  pushHistory();
+  state.wires=state.wires.filter(function(w){ return w.locked; });
+  state.powered=false; state.sel=null;
+  popSound(); haptic(14);
+  render(); refresh();
+  toast('已清空 '+free+' 根自由导线，固定导线保留');
 }
 
-function noteRain(){
-  var svg=$('board');
-  for(var i=0;i<6;i++){
-    (function(k){
-      setTimeout(function(){
-        var t=el('text',{class:'note',x:String(200+Math.random()*140),y:String(120+Math.random()*60)});
-        t.textContent='♪';
-        svg.appendChild(t);
-        setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },2400);
-      },k*170);
-    })(i);
+/* ====================== 指针交互 ====================== */
+function svgPoint(ev){
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return {x:0,y:0};
+  if(svg.getScreenCTM){
+    var m=svg.getScreenCTM();
+    if(m){ var p=svg.createSVGPoint(); p.x=ev.clientX; p.y=ev.clientY;
+      var q=p.matrixTransform(m.inverse()); return {x:q.x,y:q.y}; }
+  }
+  var k=VBW/rect.width;
+  return {x:(ev.clientX-rect.left)*k, y:(ev.clientY-rect.top)*k};
+}
+function hotRadius(){
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return 30;
+  var k=rect.width/VBW;
+  return Math.max(22, 22/k);
+}
+function nearestNode(pt,maxD){
+  var lv=LEVELS[state.lv], best=null, bd=1e9;
+  Object.keys(lv.nodes).forEach(function(n){
+    if(!padVisible(n)) return;
+    var p=lv.nodes[n];
+    var dx=p[0]-pt.x, dy=p[1]-pt.y;
+    var d=Math.sqrt(dx*dx+dy*dy);
+    if(d<bd){ bd=d; best=n; }
+  });
+  if(best===null) return null;
+  if(maxD && bd>maxD) return null;
+  return {name:best,d:bd};
+}
+function previewAt(pt){
+  var prev=gFx.querySelector('.preview');
+  var ring=gFx.querySelector('.snapRing');
+  if(!prev){
+    prev=el('path',{'class':'preview'});
+    gFx.appendChild(prev);
+  }
+  if(!ring){
+    ring=el('circle',{'class':'snapRing',r:17});
+    gFx.appendChild(ring);
+  }
+  if(!drag) return;
+  var a=LEVELS[state.lv].nodes[drag.from];
+  prev.setAttribute('d','M'+a[0]+' '+a[1]+' L'+pt.x+' '+pt.y);
+  var near=nearestNode(pt, hotRadius()+6);
+  if(near){
+    var p=LEVELS[state.lv].nodes[near.name];
+    ring.setAttribute('cx',p[0]); ring.setAttribute('cy',p[1]);
+    ring.style.display='';
+  }else{
+    ring.style.display='none';
   }
 }
+function clearPreview(){
+  var prev=gFx.querySelector('.preview');
+  var ring=gFx.querySelector('.snapRing');
+  if(prev&&prev.parentNode) prev.parentNode.removeChild(prev);
+  if(ring&&ring.parentNode) ring.parentNode.removeChild(ring);
+}
+function onDown(ev){
+  if(!svg) return;
+  var t=document.elementFromPoint(ev.clientX, ev.clientY);
+  var nodeEl=t&&t.closest?t.closest('[data-node]'):null;
+  if(nodeEl&&nodeEl.dataset.node){
+    var name=nodeEl.dataset.node;
+    if(!padVisible(name)) return;
+    ev.preventDefault();
+    drag={from:name, sx:ev.clientX, sy:ev.clientY, moved:false, pt:null};
+    var p=LEVELS[state.lv].nodes[name];
+    var v=el('circle',{r:13,fill:'rgba(47,124,246,.20)',stroke:'#2f7cf6','stroke-width':2,
+      'pointer-events':'none'});
+    v.setAttribute('cx',p[0]); v.setAttribute('cy',p[1]);
+    v.id='pressRing';
+    gFx.appendChild(v);
+    try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    return;
+  }
+  var swEl=t&&t.closest?t.closest('[data-hit="switch"]'):null;
+  if(swEl){ ev.preventDefault(); toggleSwitch(); return; }
+  var padHit=t&&t.closest?t.closest('.pad'):null;
+  if(!padHit){
+    toast('点在空白处了，按住接线柱再拖，或者点两下接线柱');
+    bumpStage();
+  }
+}
+function onMove(ev){
+  if(!drag) return;
+  var dx=ev.clientX-drag.sx, dy=ev.clientY-drag.sy;
+  if(!drag.moved && Math.sqrt(dx*dx+dy*dy)>9) drag.moved=true;
+  if(!drag.moved) return;
+  ev.preventDefault();
+  var pt=svgPoint(ev);
+  drag.pt=pt;
+  previewAt(pt);
+}
+function onUp(ev){
+  if(!drag) return;
+  var d=drag; drag=null;
+  var pr=document.getElementById('pressRing');
+  if(pr&&pr.parentNode) pr.parentNode.removeChild(pr);
+  clearPreview();
+  if(!d.moved){
+    tapNode(d.from);
+    return;
+  }
+  var pt=d.pt||svgPoint(ev);
+  var near=nearestNode(pt, hotRadius()+10);
+  if(!near){
+    toast('松手的地方没有接线柱，线没收上');
+    bumpStage(); haptic(16);
+    render();
+    return;
+  }
+  if(near.name===d.from){
+    toast('拖回自己身上了，换一个接线柱');
+    bumpStage(); haptic(16);
+    render();
+    return;
+  }
+  var idx=findWire(d.from, near.name);
+  if(idx>=0){
+    var w=state.wires[idx];
+    if(w.locked){ toast('这两个柱之间已经有固定导线了'); bumpStage(); haptic(18); render(); return; }
+    pushHistory();
+    state.wires.splice(idx,1);
+    state.powered=false;
+    popSound(); haptic(12);
+    render(); refresh();
+    toast('拆掉了一根导线');
+    return;
+  }
+  pushHistory();
+  state.wires.push({a:d.from,b:near.name});
+  state.powered=false;
+  attachSound(); haptic(10);
+  render(); refresh();
+}
 
+/* ====================== 关卡切换 ====================== */
 function loadLevel(i){
   state.lv=i;
-  state.sel=null; state.tries=0; state.solved=false; state.reading=null; state.lines=[];
   var lv=LEVELS[i];
-  state.wires=lv.wires.map(function(w){
-    var o={a:w.a,b:w.b,src:'pre'};
-    if(w.locked) o.locked=true;
-    if(w.arc) o.arc=true;
-    return o;
-  });
-  if(lv.sw) lv.sw.closed=lv.sw.init;
-
-  $('tag').textContent=lv.tag;
-  $('title').textContent=lv.title;
-  $('goal').innerHTML=lv.goal;
-  $('btnPower').disabled=false;
-  $('btnPower').textContent='合闸通电';
-  $('lines').innerHTML='';
-  renderLvBar();
+  state.wires=lv.wires.map(function(w){ return {a:w.a,b:w.b,locked:!!w.locked,arc:!!w.arc}; });
+  if(lv.sw) lv.sw.closed=!!lv.sw.init;
+  state.sel=null; state.powered=false; state.solved=false; state.tries=0;
+  state.history=[]; state.future=[]; state.lines=[];
   render();
-  setInstant('先看清线路，再动手。缺的地方点两个接线柱补上，合闸看看发生什么。');
+  refresh();
+  updateBtns();
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
 }
 
-function renderLvBar(){
-  var bar=$('lvbar');
-  bar.innerHTML='';
-  LEVELS.forEach(function(lv,i){
-    var b=document.createElement('button');
-    b.textContent=(i+1)+' '+lv.name;
-    if(i===state.lv) b.className='on';
-    if(doneHash[i]) b.className=(b.className+' done').trim();
-    b.addEventListener('click',function(){ loadLevel(i); });
-    bar.appendChild(b);
+/* ====================== 绑定 ====================== */
+function bind(){
+  svg=$('board');
+  if(!svg) return;
+  svg.addEventListener('pointerdown', onDown, {passive:false});
+  svg.addEventListener('pointermove', onMove, {passive:false});
+  svg.addEventListener('pointerup', onUp);
+  svg.addEventListener('pointercancel', function(){
+    drag=null;
+    var pr=document.getElementById('pressRing');
+    if(pr&&pr.parentNode) pr.parentNode.removeChild(pr);
+    clearPreview();
+  });
+  $('btnPower').addEventListener('click', function(){ powerOn(); });
+  $('btnUndo').addEventListener('click', function(){ undo(); });
+  $('btnClear').addEventListener('click', function(){ clearWires(); });
+  $('btnRedo').addEventListener('click', function(){ redo(); });
+  $('btnSound').addEventListener('click', function(){
+    state.muted=!state.muted;
+    this.textContent='音效 '+(state.muted?'关':'开');
+    this.className=state.muted?'off':'';
+    if(!state.muted) clickSound();
+    else { try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){} }
+  });
+  $('btnAuto').addEventListener('click', function(){
+    state.auto=!state.auto;
+    this.textContent='自动朗读 '+(state.auto?'开':'关');
+    this.className=state.auto?'':'off';
+    if(!state.auto){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){} }
+  });
+  $('btnReadAll').addEventListener('click', function(){ speakAll(); });
+  window.addEventListener('resize', function(){
+    fitHotspots();
+    if(state.lines.length) renderBubbles();
+  });
+  window.addEventListener('orientationchange', function(){
+    setTimeout(function(){ fitHotspots(); if(state.lines.length) renderBubbles(); },260);
   });
 }
 
-/* ================= 绑定 ================= */
-// 接线柱统一事件委托：命中任意带 data-node 的元素都能连线/拆线
-$('board').addEventListener('click',function(ev){
-  var t=ev.target;
-  while(t && t!==this){
-    if(t.getAttribute){
-      var n=t.getAttribute('data-node');
-      if(n){ onPad(n); return; }
-    }
-    t=t.parentNode;
-  }
-});
-$('btnPower').addEventListener('click',powerOn);
-$('btnClear').addEventListener('click',function(){ loadLevel(state.lv); });
-$('btnSound').addEventListener('click',function(){
-  state.muted=!state.muted;
-  this.textContent='音效：'+(state.muted?'关':'开');
-  if(state.muted){ try{ window.speechSynthesis.cancel(); }catch(e){} }
-});
-$('btnAuto').addEventListener('click',function(){
-  state.auto=!state.auto;
-  this.textContent='自动朗读：'+(state.auto?'开':'关');
-});
-$('btnReadAll').addEventListener('click',function(){
-  if(!state.lines.length){ return; }
-  speakAll();
-});
-
-// 测试钩子
-window.__judge=function(){ return analyze(); };
-window.__setWires=function(arr){
-  state.wires=arr.map(function(w){
-    var o={a:w[0],b:w[1],src:'player'};
-    if(w[2]==='arc') o.arc=true;
-    return o;
-  });
-  state.sel=null; state.reading=null; state.solved=false;
-  $('btnPower').disabled=false; $('btnPower').textContent='合闸通电';
-  render();
+/* ====================== 测试钩子 ====================== */
+window.__lv=function(i){ loadLevel(i); };
+window.__tap=function(n){ tapNode(n); };
+window.__sw=function(){ toggleSwitch(); };
+window.__power=function(){ powerOn(); };
+window.__undo=undo;
+window.__redo=redo;
+window.__judge=function(){ return checkWin(analyze()); };
+window.__state=function(){
+  var r=state.result||analyze();
+  return {lv:state.lv, kind:r.kind, powered:state.powered, solved:state.solved,
+          wires:state.wires.map(function(w){return w.a+'-'+w.b+(w.locked?'(lock)':'');}),
+          v:r.v, hist:state.history.length, fut:state.future.length,
+          swClosed:!!(LEVELS[state.lv].sw&&LEVELS[state.lv].sw.closed)};
 };
-window.__power=powerOn;
-window.__load=loadLevel;
-window.__state=state;
+window.__screenPoint=function(name){
+  var lv=LEVELS[state.lv];
+  var p=lv.nodes[name];
+  if(!p) return null;
+  var rect=svg.getBoundingClientRect();
+  var k=rect.width/VBW;
+  var m=svg.getScreenCTM();
+  if(m){
+    var pt=svg.createSVGPoint(); pt.x=p[0]; pt.y=p[1];
+    var q=pt.matrixTransform(m);
+    return {x:q.x+ (window.scrollX||0), y:q.y+(window.scrollY||0)};
+  }
+  return {x:rect.left+p[0]*k, y:rect.top+p[1]*k};
+};
+window.__switchPoint=function(){
+  var lv=LEVELS[state.lv];
+  if(!lv.sw) return null;
+  var p=lv.sw.c;
+  var m=svg.getScreenCTM();
+  if(m){ var pt=svg.createSVGPoint(); pt.x=p[0]; pt.y=p[1];
+    var q=pt.matrixTransform(m); return {x:q.x+(window.scrollX||0), y:q.y+(window.scrollY||0)}; }
+  var rect=svg.getBoundingClientRect();
+  var k=rect.width/VBW;
+  return {x:rect.left+p[0]*k, y:rect.top+p[1]*k};
+};
+window.__padDiameter=function(name){
+  var lv=LEVELS[state.lv];
+  var p=lv.nodes[name];
+  var hit=gPads.querySelector('[data-node="'+name+'"]');
+  var r=hit?parseFloat(hit.getAttribute('r')):0;
+  var rect=svg.getBoundingClientRect();
+  var k=rect.width/VBW;
+  return {r:r, k:k, px:r*2*k};
+};
 
+bind();
 loadLevel(0);
 })();
 </script>
