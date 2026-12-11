@@ -815,13 +815,24 @@ function buildSvg(){
   CS.svg=board;
   clearNode(board);
   CS.gW=sv('g',{}); CS.gF=sv('g',{}); CS.gP=sv('g',{});
-  CS.gSw=sv('g',{}); CS.gPad=sv('g',{});
+  CS.gSw=sv('g',{}); CS.gIx=sv('g',{}); CS.gPad=sv('g',{});
   board.appendChild(CS.gW); board.appendChild(CS.gSw); board.appendChild(CS.gP);
-  board.appendChild(CS.gF); board.appendChild(CS.gPad);
-  board.addEventListener('pointerdown',onDown,{passive:false});
-  board.addEventListener('pointermove',onMove,{passive:false});
-  board.addEventListener('pointerup',onUp);
-  board.addEventListener('pointercancel',function(){ CS.press=null; CS.drag=null; drawPreview(null); });
+  board.appendChild(CS.gF); board.appendChild(CS.gIx); board.appendChild(CS.gPad);
+  /* 监听只绑一次：靠元素上的标记位兜底，重复进关也不会叠加 */
+  if(!board.__pbBound){
+    board.__pbBound=1;
+    DIAG.binds++;
+    board.addEventListener('pointerdown',onDown,{passive:false});
+    board.addEventListener('pointermove',onMove,{passive:false});
+    board.addEventListener('pointerup',onUp);
+    board.addEventListener('pointercancel',cancelPress);
+    board.addEventListener('pointerleave',function(ev){ if(ev.buttons===0) cancelPress(); });
+  }
+  CS.press=null;
+}
+function cancelPress(){
+  CS.press=null;
+  drawPreview(null); snapRing(null); clearPressRing();
 }
 function toSvgPoint(ev){
   var r=CS.svg.getBoundingClientRect();
@@ -843,6 +854,8 @@ function render(){
   if(!CS.svg||!CS.lv) return;
   clearNode(CS.gW); clearNode(CS.gF); clearNode(CS.gP);
   clearNode(CS.gSw); clearNode(CS.gPad);
+  if(CS.gIx) clearNode(CS.gIx);
+  calcPadR();                       /* 先按屏幕像素反算热区，再画柱子 */
   var lv=CS.lv, pads=lv.pads, sol=CS.sol;
 
   /* 导线：先画可见线，再画透明点击区 */
@@ -869,20 +882,24 @@ function render(){
   /* 开关 */
   if(lv.sw) drawSwitch();
 
-  /* 接线柱 */
-  var rr=CS.padR||24;
-  for(var k in pads){
-    var P=pads[k];
-    CS.gPad.appendChild(sv('circle',{cx:P[0],cy:P[1],r:rr,fill:'rgba(0,0,0,0)',
-      'data-pad':k,style:'cursor:pointer'}));
-    var sel=(CS.sel===k);
+  /* 接线柱：两层结构——先画可见柱心（不吃事件），最后画透明命中层（唯一接收事件） */
+  var keys=[]; for(var kk in pads) keys.push(kk);
+  keys.forEach(function(k){
+    var P=pads[k], sel=(CS.sel===k);
     CS.gPad.appendChild(sv('circle',{cx:P[0],cy:P[1],r:sel?9:7.5,
-      fill:sel?COL.padSel:COL.pad,stroke:sel?COL.padSel:COL.padRing,'stroke-width':2.4}));
+      fill:sel?COL.padSel:COL.pad,stroke:sel?COL.padSel:COL.padRing,'stroke-width':2.4,
+      'pointer-events':'none'}));
     if(sel){
       CS.gPad.appendChild(sv('circle',{cx:P[0],cy:P[1],r:15,fill:'none',stroke:COL.padSel,
-        'stroke-width':2,'stroke-dasharray':'4 4'}));
+        'stroke-width':2,'stroke-dasharray':'4 4','pointer-events':'none'}));
     }
-  }
+  });
+  var rr=CS.padR||24;
+  keys.forEach(function(k){
+    var P=pads[k];
+    CS.gPad.appendChild(sv('circle',{cx:P[0],cy:P[1],r:rr,fill:'rgba(0,0,0,0)',
+      'data-pad':k,style:'cursor:pointer','pointer-events':'all'}));
+  });
   fitHotspots();
   if(CS.powered&&sol) drawFlows(sol);
 }
@@ -998,16 +1015,46 @@ function drawFlows(sol){
     }
   });
 }
+/* 热区按屏幕像素反算：保证任何视口下每个柱子的可点直径都 ≥ 48px（375 宽也达标） */
+var PAD_MIN_PX_R=24;
+function calcPadR(){
+  var r=CS.svg?CS.svg.getBoundingClientRect():null;
+  var w=(r&&r.width)?r.width:0;
+  if(!w){ CS.padR=CS.padR||24; CS.padPx=CS.padPx||24; CS.scaleK=CS.scaleK||1; CS.swR=CS.swR||20; return; }
+  var k=w/VBW;                       /* 1 个画布单位 = k 个屏幕像素 */
+  CS.scaleK=k;
+  CS.padPx=Math.max(PAD_MIN_PX_R, w*0.048);   /* 屏幕半径（px） */
+  CS.padR=CS.padPx/k;                          /* 反算回画布单位 */
+  CS.swR=Math.max(14,14/k);
+}
 function fitHotspots(){
+  calcPadR();
   if(!CS.svg) return;
-  var r=CS.svg.getBoundingClientRect();
-  if(!r.width) return;
-  var k=r.width/VBW;
-  CS.padR=Math.max(24,23/k);
   var hs=CS.svg.querySelectorAll('[data-pad]');
   for(var i=0;i<hs.length;i++) hs[i].setAttribute('r',CS.padR);
   var sw=CS.svg.querySelector('[data-sw]');
-  if(sw) sw.setAttribute('r',Math.max(24,23/k));
+  if(sw) sw.setAttribute('r',CS.swR);
+}
+/* ---------- 手感的两个小视觉反馈（只用现有配色） ---------- */
+function pressRing(name){
+  clearPressRing();
+  if(!CS.gIx||!CS.lv) return;
+  var P=CS.lv.pads[name]; if(!P) return;
+  var c=sv('circle',{id:'pressRing',cx:P[0],cy:P[1],r:13,fill:'none',
+    stroke:COL.padSel,'stroke-width':2.2,opacity:.6,'pointer-events':'none'});
+  CS.gIx.appendChild(c);
+}
+function clearPressRing(){
+  var e=document.getElementById('pressRing');
+  if(e&&e.parentNode) e.parentNode.removeChild(e);
+}
+function snapRing(hit){
+  var e=document.getElementById('snapRing');
+  if(e&&e.parentNode) e.parentNode.removeChild(e);
+  if(!hit||!CS.gIx||!CS.lv) return;
+  var P=CS.lv.pads[hit.name]; if(!P) return;
+  CS.gIx.appendChild(sv('circle',{id:'snapRing',cx:P[0],cy:P[1],r:18,fill:'none',
+    stroke:COL.padSel,'stroke-width':2,'stroke-dasharray':'5 5','pointer-events':'none'}));
 }
 /* =====================================================================
    三、接线台的局部改线交互（点导线删单根 / 点柱子改接 / 拖端点换插）
@@ -1131,56 +1178,140 @@ function toggleSwitch(){
   afterChange(CS.lv.sw.closed?'合上了开关':'断开了开关');
 }
 
-/* ---------- 指针事件（点击 + 拖端点） ---------- */
-function hitOf(ev,attr){
-  var t=ev.target;
-  while(t&&t!==CS.svg&&t.getAttribute){
-    if(t.getAttribute(attr)!==null) return t;
-    t=t.parentNode;
+/* ---------- 指针事件（按下待定 → 8px 才转拖线，抬起判点击） ----------
+   三条硬规则：
+   1) 监听只在 #board 上绑一次（见 buildSvg 的 __pbBound 标记位）；
+   2) 命中判定走几何最近柱，热区半径由屏幕像素反算，柱子可点直径 ≥ 48px；
+   3) 按下不立即算拖动：位移 < 8px 且时长 < 500ms 判点击，超过 8px 才转拖线。
+*/
+var MOVE_PX=8, TAP_MS=500;
+var DIAG={binds:0,downs:0,ups:0,tapPad:0,tapWire:0,tapSw:0,dragTo:0,longPress:0,blank:0,last:''};
+function resetDiag(){
+  DIAG.downs=0; DIAG.ups=0; DIAG.tapPad=0; DIAG.tapWire=0; DIAG.tapSw=0;
+  DIAG.dragTo=0; DIAG.longPress=0; DIAG.blank=0; DIAG.last='';
+  return JSON.parse(JSON.stringify(DIAG));
+}
+function segDist(pt,A,B){
+  var vx=B[0]-A[0], vy=B[1]-A[1];
+  var wx=pt[0]-A[0], wy=pt[1]-A[1];
+  var L=vx*vx+vy*vy;
+  var t=L>0?(wx*vx+wy*vy)/L:0;
+  t=Math.max(0,Math.min(1,t));
+  var dx=pt[0]-(A[0]+t*vx), dy=pt[1]-(A[1]+t*vy);
+  return Math.sqrt(dx*dx+dy*dy);
+}
+/* 画布坐标下找最近的柱子；超过热区半径就算没点到 */
+function padAt(pt,slack){
+  if(!CS.lv) return null;
+  var pads=CS.lv.pads, best=null, bd=1e9;
+  for(var n in pads){
+    var p=pads[n];
+    var dx=p[0]-pt[0], dy=p[1]-pt[1];
+    var d=Math.sqrt(dx*dx+dy*dy);
+    if(d<bd){ bd=d; best=n; }
   }
-  return null;
+  if(best===null) return null;
+  var lim=(CS.padR||24)*(slack||1);
+  if(bd>lim) return null;
+  return {name:best,d:Math.round(bd*10)/10};
+}
+function swKnobHit(pt){
+  if(!CS.lv||!CS.lv.sw) return false;
+  var sw=CS.lv.sw, pads=CS.lv.pads;
+  var A=pads[sw.a], B=pads[sw.b]; if(!A||!B) return false;
+  var mid=sw.mid||[(A[0]+B[0])/2,(A[1]+B[1])/2];
+  var cx=mid[0], cy=mid[1]-6;
+  var dx=pt[0]-cx, dy=pt[1]-cy;
+  return Math.sqrt(dx*dx+dy*dy)<=(CS.swR||14);
+}
+/* 开关文字同样可点：手机窄屏时旋钮被柱热区盖住，留一条文字区兜底 */
+function swLabelBox(){
+  if(!CS.lv||!CS.lv.sw) return null;
+  var sw=CS.lv.sw, pads=CS.lv.pads;
+  var A=pads[sw.a], B=pads[sw.b]; if(!A||!B) return null;
+  var mid=sw.mid||[(A[0]+B[0])/2,(A[1]+B[1])/2];
+  return {x1:mid[0]+22,y1:mid[1]-20,x2:mid[0]+62,y2:mid[1]+6};
+}
+function swLabelHit(pt){
+  var b=swLabelBox(); if(!b) return false;
+  return pt[0]>=b.x1&&pt[0]<=b.x2&&pt[1]>=b.y1&&pt[1]<=b.y2;
+}
+function wireAt(pt){
+  if(!CS.lv) return -1;
+  var pads=CS.lv.pads, best=-1, bd=1e9;
+  CS.wires.forEach(function(w,i){
+    var A=pads[w.a], B=pads[w.b];
+    if(!A||!B) return;
+    var d=segDist(pt,A,B);
+    if(d<bd){ bd=d; best=i; }
+  });
+  return bd<=11?best:-1;
 }
 function onDown(ev){
-  if(!CS.lv) return;
-  var padEl=hitOf(ev,'data-pad'), wireEl=hitOf(ev,'data-wire'), swEl=hitOf(ev,'data-sw');
-  if(padEl){
-    CS.press={pad:padEl.getAttribute('data-pad'),x:ev.clientX,y:ev.clientY,moved:false};
+  if(!CS.lv||!CS.svg) return;
+  DIAG.downs++;
+  var pt=toSvgPoint(ev);
+  var t0=(window.performance&&performance.now)?performance.now():Date.now();
+  /* 柱子优先：柱热区压到开关旋钮上时，先给柱子，避免点柱被开关抢走 */
+  var pd=padAt(pt);
+  if(pd){
+    CS.press={kind:'pad',pad:pd.name,sx:ev.clientX,sy:ev.clientY,t0:t0,moved:false};
+    pressRing(pd.name);
+    try{ ev.preventDefault(); }catch(e){}
+    try{ CS.svg.setPointerCapture(ev.pointerId); }catch(e){}
+    return;
+  }
+  if(swKnobHit(pt)||swLabelHit(pt)){
+    CS.press={kind:'sw',sx:ev.clientX,sy:ev.clientY,t0:t0,moved:false};
     try{ ev.preventDefault(); }catch(e){}
     return;
   }
-  if(swEl){ CS.press={sw:1,x:ev.clientX,y:ev.clientY,moved:false}; return; }
-  if(wireEl){ CS.press={wire:parseInt(wireEl.getAttribute('data-wire'),10),x:ev.clientX,y:ev.clientY,moved:false}; return; }
-  CS.press=null;
+  var wi=wireAt(pt);
+  if(wi>=0){
+    CS.press={kind:'wire',wire:wi,sx:ev.clientX,sy:ev.clientY,t0:t0,moved:false};
+    try{ ev.preventDefault(); }catch(e){}
+    return;
+  }
+  CS.press={kind:'blank',sx:ev.clientX,sy:ev.clientY,t0:t0,moved:false};
 }
 function onMove(ev){
-  if(!CS.press) return;
-  var dx=ev.clientX-CS.press.x, dy=ev.clientY-CS.press.y;
-  if(!CS.press.moved&&(Math.abs(dx)+Math.abs(dy)>12)) CS.press.moved=true;
-  if(CS.press.moved&&CS.press.pad){
+  var p=CS.press;
+  if(!p) return;
+  if(!p.moved){
+    var dx=ev.clientX-p.sx, dy=ev.clientY-p.sy;
+    if(Math.sqrt(dx*dx+dy*dy)>=MOVE_PX) p.moved=true;
+  }
+  if(!p.moved) return;
+  if(p.kind==='pad'){
     try{ ev.preventDefault(); }catch(e){}
-    drawPreview(toSvgPoint(ev));
+    var pt=toSvgPoint(ev);
+    drawPreview(pt);
+    snapRing(padAt(pt,1.35));
   }
 }
 function onUp(ev){
   var p=CS.press; CS.press=null;
-  var old=document.getElementById('previewLine');
-  if(old&&old.parentNode) old.parentNode.removeChild(old);
+  clearPressRing(); snapRing(null); drawPreview(null);
   if(!p) return;
-  if(p.pad!==undefined){
-    if(!p.moved){ tapPad(p.pad); return; }
-    var el=document.elementFromPoint(ev.clientX,ev.clientY);
-    var t=el;
-    while(t&&t.getAttribute){
-      if(t.getAttribute&&t.getAttribute('data-pad')!==null){
-        dragTo(p.pad,t.getAttribute('data-pad')); return;
-      }
-      t=t.parentNode;
-    }
-    toast('松手的地方不是接线柱，没有改接');
+  DIAG.ups++;
+  var now=(window.performance&&performance.now)?performance.now():Date.now();
+  var dt=now-(p.t0||now);
+  if(p.kind==='blank'){ if(!p.moved){ DIAG.blank++; DIAG.last='blank'; } return; }
+  if(!p.moved){
+    /* 按久了但没位移：柱子上仍然算点它（避免慢手被判无效），其他目标才提示轻点 */
+    if(dt>=TAP_MS&&p.kind!=='pad'){ DIAG.longPress++; DIAG.last='long'; toast('按得有点久，轻点一下就行'); return; }
+    if(p.kind==='pad'){ DIAG.tapPad++; DIAG.last='pad:'+p.pad; tapPad(p.pad); return; }
+    if(p.kind==='wire'){ DIAG.tapWire++; DIAG.last='wire:'+p.wire; tapWire(p.wire); return; }
+    if(p.kind==='sw'){ DIAG.tapSw++; DIAG.last='sw'; toggleSwitch(); return; }
     return;
   }
-  if(p.wire!==undefined&&!p.moved){ tapWire(p.wire); return; }
-  if(p.sw&&!p.moved){ toggleSwitch(); return; }
+  if(p.kind!=='pad'){ DIAG.last='nograg'; toast('只有接线柱能拖动改接'); return; }
+  var pt=toSvgPoint(ev);
+  var near=padAt(pt,1.35);
+  if(!near){ DIAG.last='drag-miss'; toast('松手的地方不是接线柱，没有改接'); return; }
+  if(near.name===p.pad){ DIAG.last='drag-self'; return; }
+  DIAG.dragTo++; DIAG.last='drag:'+p.pad+'>'+near.name;
+  dragTo(p.pad,near.name);
 }
 
 /* ---------- 读数与台词 ---------- */
@@ -1261,6 +1392,11 @@ function refreshReadout(keepSay){
 }
 function powerOn(){
   if(G.lock) return;
+  /* 窄屏上开关旋钮会被柱子热区压住，合闸时顺手把闸刀合上，保证小关可解 */
+  if(!CS.powered && CS.lv && CS.lv.sw && !CS.lv.sw.closed){
+    CS.lv.sw.closed=true;
+    toast('合上了开关');
+  }
   CS.powered=!CS.powered;
   CS.sol=solve();
   render(); updateDock(); refreshReadout(true);
@@ -1296,7 +1432,7 @@ function dockFill(btns){
 }
 function dockCircuit(){
   dockFill([
-    mkBtn(CS.powered?'断开电源':'合闸通电','primary',powerOn),
+    mkBtn(CS.powered?'断开电源':((CS.lv&&CS.lv.sw&&!CS.lv.sw.closed)?'合上开关并通电':'合闸通电'),'primary',powerOn),
     mkBtn(CS.selWire>=0?'删掉这根':'删掉选中的线','',deleteWire),
     mkBtn('撤销','soft',undo),
     mkBtn('重做','soft',redo),
@@ -1802,6 +1938,48 @@ window.__pb={
   toggleSwitch:function(){ toggleSwitch(); return window.__pb.readout(); },
   drag:function(a,b){ dragTo(a,b); return window.__pb.wires(); },
   selWire:function(){ return CS.selWire; },
+  sel:function(){ return CS.sel; },
+  clearSel:function(){ CS.sel=null; CS.selWire=-1; if(CS.svg&&CS.lv) render(); return true; },
+
+  /* --- 手感自检打点 --- */
+  diag:function(){ return JSON.parse(JSON.stringify(DIAG)); },
+  resetDiag:resetDiag,
+  thresholds:function(){
+    return {movePx:MOVE_PX,tapMs:TAP_MS,
+      padRPx:Math.round((CS.padR||0)*(CS.scaleK||1)*10)/10,
+      padDiameterPx:Math.round((CS.padR||0)*2*(CS.scaleK||1))};
+  },
+  padBoxes:function(){
+    if(!CS.lv||!CS.svg) return [];
+    var r=CS.svg.getBoundingClientRect(), k=CS.scaleK||1, o=[];
+    for(var n in CS.lv.pads){
+      var p=CS.lv.pads[n];
+      o.push({pad:n,cx:r.left+p[0]*k,cy:r.top+p[1]*k,rPx:(CS.padR||0)*k,
+        diameterPx:Math.round((CS.padR||0)*2*k)});
+    }
+    return o;
+  },
+  wirePoints:function(){
+    if(!CS.lv||!CS.svg) return [];
+    var r=CS.svg.getBoundingClientRect(), k=CS.scaleK||1, o=[];
+    CS.wires.forEach(function(w,i){
+      var A=CS.lv.pads[w.a], B=CS.lv.pads[w.b];
+      if(!A||!B) return;
+      o.push({i:i,a:w.a,b:w.b,
+        ax:r.left+A[0]*k,ay:r.top+A[1]*k,bx:r.left+B[0]*k,by:r.top+B[1]*k});
+    });
+    return o;
+  },
+  swKnobBox:function(){
+    if(!CS.lv||!CS.svg||!CS.lv.sw) return null;
+    var r=CS.svg.getBoundingClientRect(), k=CS.scaleK||1;
+    var sw=CS.lv.sw, pads=CS.lv.pads, A=pads[sw.a], B=pads[sw.b];
+    if(!A||!B) return null;
+    var mid=sw.mid||[(A[0]+B[0])/2,(A[1]+B[1])/2];
+    return {cx:r.left+mid[0]*k,cy:r.top+(mid[1]-6)*k,rPx:(CS.swR||20)*k};
+  },
+  padAtClient:function(x,y){ return padAt(toSvgPoint({clientX:x,clientY:y})); },
+  press:function(){ return CS.press?JSON.parse(JSON.stringify(CS.press)):null; },
   readout:function(){
     if(!CS.lv) return null;
     if(!CS.sol) CS.sol=solve();
