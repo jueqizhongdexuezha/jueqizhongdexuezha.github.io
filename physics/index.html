@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfdff">
+<title>物理闯关 · 电学与力学三世界</title>
+<style>
+:root{
+  --bg1:#fbfdff; --bg2:#e7eff9;
+  --card:#ffffff; --line:#dbe4f0; --ink:#20303f; --dim:#6a7c8e;
+  --blue:#2f7cf6; --gold:#f0a20c; --green:#12a06a; --red:#e04a3f; --purple:#7a5cd6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);
+  color:var(--ink);
+  font-family:system-ui,"Microsoft YaHei",sans-serif;
+  -webkit-user-select:none;user-select:none;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+  padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));
+}
+button{font-family:inherit}
+.topbar{position:sticky;top:0;z-index:40;background:rgba(251,253,255,.95);
+  border-bottom:1px solid rgba(219,228,240,.85);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.bar-inner{max-width:620px;margin:0 auto;padding:7px 12px;display:flex;align-items:center;gap:8px}
+.ghost{
+  flex:0 0 auto;min-height:36px;padding:6px 11px;font-size:12.5px;border-radius:10px;
+  border:1px solid var(--line);background:#fff;color:var(--dim);cursor:pointer;
+}
+.ghost:active{background:#eef5ff}
+.crumb{flex:1;font-size:13.5px;font-weight:700;text-align:center;color:#20303f;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrap{max-width:620px;margin:0 auto;padding:8px 12px 26px}
+
+/* ---------- 地图 ---------- */
+header.mh{padding:2px 2px 6px}
+.tag{font-size:11.5px;letter-spacing:2px;color:var(--gold);font-weight:700}
+h1{font-size:20px;margin:5px 0 0;font-weight:700;letter-spacing:.5px}
+.lead-txt{font-size:13.5px;line-height:1.68;color:#4a5f73;margin-top:6px}
+.lead-txt b{color:#12202e}
+.world{
+  margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 3px 14px rgba(40,80,130,.07);padding:12px 12px 10px;position:relative;overflow:hidden;
+}
+.world:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+.world[data-w="w2"]:before{background:var(--green)}
+.world[data-w="w3"]:before{background:var(--purple)}
+.world.lock{opacity:.62}
+.whead{display:flex;align-items:center;gap:7px}
+.wnum{font-size:11.5px;font-weight:700;letter-spacing:1px;color:var(--blue);
+  background:#eef4fb;padding:2px 7px;border-radius:7px}
+.world[data-w="w2"] .wnum{color:var(--green);background:#eafaf2}
+.world[data-w="w3"] .wnum{color:var(--purple);background:#f1edfd}
+.wname{font-size:16px;font-weight:700}
+.wtag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:8px;color:var(--dim);background:#f2f6fb}
+.wtag.ok{color:var(--green);background:#eafaf2;font-weight:700}
+.wtag.ing{color:var(--gold);background:#fdf6e6;font-weight:700}
+.wsub{font-size:12px;color:#63788c;margin-top:5px;line-height:1.55}
+.wsub.src{color:#93a3b3;font-size:11.5px;margin-top:2px}
+.nodes{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.node{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  min-height:52px;padding:7px 10px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--line);background:#f9fbfe;
+}
+.node:active{transform:translateY(1px)}
+.node .dot{
+  flex:0 0 auto;width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:#fff;background:var(--blue);
+  box-shadow:0 2px 6px rgba(47,124,246,.28);
+}
+.node.boss .dot{background:var(--red);box-shadow:0 2px 6px rgba(224,74,63,.3);width:36px;height:36px}
+.node.done .dot{background:var(--green);box-shadow:0 2px 6px rgba(18,160,106,.3)}
+.node.lock{opacity:.55;background:#f4f7fb;cursor:not-allowed}
+.node.lock .dot{background:#b6c4d2;box-shadow:none}
+.node .nl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.node .nl b{font-size:14px;font-weight:700;color:#1e2e3d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .nl i{font-style:normal;font-size:11.5px;color:#7b8d9f}
+.node .go{flex:0 0 auto;font-size:11.5px;color:var(--dim)}
+
+/* ---------- 关卡页 ---------- */
+.bossBar{
+  display:flex;align-items:center;gap:8px;margin:2px 0 9px;
+  padding:9px 11px;border-radius:14px;background:#fff6f5;border:1px solid #f7d7d3;
+}
+.bossBar .bname{font-size:12.5px;font-weight:700;color:var(--red);flex:0 0 auto}
+.hp{display:flex;gap:5px;flex:1}
+.hp i{
+  flex:1;height:14px;border-radius:7px;background:linear-gradient(180deg,#ff8a7e,#e04a3f);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.08);transition:background .3s,opacity .3s;
+}
+.hp i.gone{background:#e6ecf3;box-shadow:none;opacity:.85}
+.hp i.hit{animation:hpHit .5s}
+@keyframes hpHit{0%{transform:scaleY(1)}40%{transform:scaleY(.4);background:#ffd23f}100%{transform:scaleY(1)}}
+.bossBar .bstep{font-size:11.5px;color:#a5564e;flex:0 0 auto}
+.stepTag{font-size:12px;color:var(--dim);margin:0 2px 6px;line-height:1.55}
+.stepTag b{color:#20303f}
+.stage{position:relative;margin-top:2px;background:#fff;border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 3px 14px rgba(40,80,130,.07);padding:2px;
+  display:flex;justify-content:center;align-items:center}
+svg#board{display:block;width:100%;height:auto;touch-action:none;overflow:visible}
+.shake{animation:shake .42s}
+@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}
+  60%{transform:translate(-6px,-2px)}80%{transform:translate(5px,3px)}
+}
+
+/* 电路图元 */
+.pad{fill:#fff;stroke:#8ea6bd;stroke-width:2.6;pointer-events:none;transition:fill .16s,stroke .16s}
+.pad.sel{fill:#f0a20c;stroke:#a86f00}
+.wire{stroke-linecap:round;fill:none;pointer-events:none}
+.glass{fill:#eef5fb;stroke:#9db3c8;stroke-width:3;transition:fill .3s,stroke .3s}
+.glass.on{fill:#ffe680;stroke:#f0a20c}
+.glass.dim{fill:#fdf1cd;stroke:#dcc27a}
+.glass.burned{fill:#9aa6b2;stroke:#6d7b88}
+.eye{fill:#7d92a6}
+.on-blk .eye{fill:#7a5200}
+.mouth{fill:none;stroke:#7d92a6;stroke-width:2.4;stroke-linecap:round}
+.on-blk .mouth{stroke:#7a5200}
+.glow{fill:#ffd23f;opacity:0;transition:opacity .3s}
+.glow.on{opacity:.28;animation:breath 1.8s infinite}
+@keyframes breath{0%,100%{opacity:.16}50%{opacity:.32}}
+.sw-off{stroke:#8fa4b8;stroke-width:5;stroke-linecap:round}
+.sw-on{stroke:#12a06a;stroke-width:5;stroke-linecap:round}
+.flow{fill:none;stroke:#ffb020;stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:11 19;pointer-events:none;opacity:.95;animation:flowRun .78s linear infinite}
+@keyframes flowRun{to{stroke-dashoffset:-30}}
+.flow.short{stroke:#e04a3f;stroke-width:5.5;stroke-dasharray:none;animation:shortPulse .55s ease-in-out infinite}
+@keyframes shortPulse{0%,100%{opacity:.26}50%{opacity:1}}
+.spark{fill:#ffd23f;pointer-events:none;transform-box:fill-box;transform-origin:center;
+  animation:sparkFly .68s ease-out forwards}
+@keyframes sparkFly{
+  0%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:.9}
+  100%{opacity:0;transform:translate(var(--dx,10px),var(--dy,-20px)) scale(.35)}
+}
+.tripbg{fill:#e04a3f;opacity:0;pointer-events:none;animation:tripFlash .7s ease-in-out 2}
+@keyframes tripFlash{0%,100%{opacity:0}45%{opacity:.5}}
+.preview{fill:none;stroke:#2f7cf6;stroke-width:4.5;stroke-linecap:round;
+  stroke-dasharray:8 8;pointer-events:none;opacity:.85;animation:dashRun .6s linear infinite}
+@keyframes dashRun{to{stroke-dashoffset:-32}}
+.snapRing{fill:rgba(47,124,246,.16);stroke:#2f7cf6;stroke-width:2.5;pointer-events:none}
+.bubbles{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:12}
+.bubble{
+  position:absolute;pointer-events:none;max-width:40%;padding:5px 7px 6px;border-radius:10px;
+  background:#fff;border:1px solid #cfe0f6;border-left:3px solid #2f7cf6;
+  box-shadow:0 5px 16px rgba(40,80,130,.16);font-size:11.5px;line-height:1.45;color:#33475b;
+  animation:bubbleIn .18s ease-out;
+}
+.bubble .bw{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;
+  background:#eef4fb;color:var(--blue);margin-right:4px}
+.bubble.warn{border-color:#f6c9c4;background:#fff8f7;border-left-color:#e04a3f}
+.bubble.warn .bw{background:#ffefed;color:var(--red)}
+.bubble.ok{border-color:#bfe8d6;background:#f7fdfa;border-left-color:#12a06a}
+.bubble.ok .bw{background:#e9faf2;color:var(--green)}
+.bubble .bt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bubble.mini{max-width:32%;font-size:10.5px}
+.bubble.mini .bt{-webkit-line-clamp:1}
+@keyframes bubbleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.toast{
+  position:absolute;left:50%;bottom:8px;transform:translate(-50%,10px);
+  background:rgba(32,48,63,.9);color:#fff;font-size:12.5px;line-height:1.4;
+  padding:7px 13px;border-radius:20px;max-width:84%;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.sayBox{min-height:56px;margin-top:10px}
+.say{
+  background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px;
+  font-size:13px;line-height:1.62;color:#33475b;display:flex;gap:8px;align-items:flex-start;
+  box-shadow:0 2px 8px rgba(40,80,130,.05);
+}
+.say .who{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:7px;
+  background:#eef4fb;color:var(--blue);margin-top:2px}
+.say.warn .who{background:#fff1ef;color:var(--red)}
+.say.ok .who{background:#eefaf3;color:var(--green)}
+.say .txt{flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.say .play{flex:0 0 auto;font-size:11.5px;padding:4px 8px;border-radius:8px;min-height:28px;
+  border:1px solid #cfe0f6;background:#f4f9ff;color:var(--blue);cursor:pointer}
+.tip{font-size:11.5px;color:var(--dim);margin-top:9px;text-align:center;line-height:1.65}
+
+/* 底部操作栏 */
+.dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:45;margin:0 auto;max-width:620px;
+  display:flex;gap:9px;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(247,251,255,0),rgba(246,250,255,.95) 38%,#f2f8ff);
+  border-top:1px solid rgba(219,228,240,.9);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.dock button{
+  flex:1;min-height:50px;font-size:15px;border-radius:13px;border:1px solid var(--line);
+  background:#fff;color:#33475b;cursor:pointer;padding:6px 4px;
+  box-shadow:0 2px 8px rgba(40,80,130,.06);
+}
+.dock button.primary{background:linear-gradient(180deg,#ffc247,#f0a20c);border-color:#e09a10;
+  color:#3a2600;box-shadow:0 4px 12px rgba(240,162,12,.28);font-weight:700;flex:1.6}
+.dock button.okbtn{background:linear-gradient(180deg,#5fd4a4,#12a06a);border-color:#0e8b5c;
+  color:#00301e;font-weight:700;flex:1.6;box-shadow:0 4px 12px rgba(18,160,106,.25)}
+.dock button.off{opacity:.45;background:#f4f7fb;box-shadow:none}
+.dock button:active{transform:translateY(1px)}
+
+/* 拖卡配对 */
+.pickWrap{padding:10px 8px 4px}
+.pickPrompt{font-size:13.5px;line-height:1.68;color:#33475b;padding:0 4px 8px}
+.pickPrompt b{color:#12202e}
+.slots{display:flex;flex-wrap:wrap;gap:9px;padding:2px 4px 10px}
+.slot{
+  flex:1 1 130px;min-height:56px;border-radius:12px;border:2px dashed #b9cde4;
+  background:#f7fbff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:6px;cursor:pointer;transition:border-color .16s,background .16s;
+}
+.slot .sl{font-size:11.5px;color:#7b8d9f}
+.slot .sv{font-size:14.5px;font-weight:700;color:#20303f;min-height:20px}
+.slot.hot{border-color:var(--blue);background:#eaf2ff}
+.slot.ok{border-style:solid;border-color:var(--green);background:#f0fbf6}
+.slot.bad{border-style:solid;border-color:var(--red);background:#fdf3f2}
+.cards{display:flex;flex-wrap:wrap;gap:9px;padding:4px}
+.card{
+  min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:#20303f;font-size:14px;font-weight:600;cursor:grab;
+  box-shadow:0 2px 8px rgba(40,80,130,.07);touch-action:none;display:flex;align-items:center;
+}
+.card.sel{border-color:var(--gold);background:#fff8e8;box-shadow:0 0 0 2px rgba(240,162,12,.3)}
+.card.used{opacity:.35;pointer-events:none}
+.card.ghost{position:fixed;z-index:80;pointer-events:none;opacity:.92;transform:translate(-50%,-50%)}
+
+/* 调参 */
+.labWrap{padding:8px 6px 4px}
+.scene{background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 3px 14px rgba(40,80,130,.07);padding:2px;display:flex;justify-content:center}
+svg#scene{display:block;width:100%;height:auto;overflow:visible}
+.readRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.readBox{flex:1 1 130px;background:#f7fbff;border:1px solid #dfeaf7;border-radius:12px;padding:8px 10px}
+.readBox .k{font-size:11.5px;color:#7b8d9f}
+.readBox .v{font-size:17px;font-weight:700;color:#20303f;margin-top:1px}
+.readBox.hit .v{color:var(--green)}
+.readBox.over .v{color:var(--red)}
+.slideBox{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px 10px}
+.slideBox .sl{font-size:12.5px;color:#5b7086;font-weight:600}
+.slideBox .sd{font-size:11.5px;color:#93a3b3;margin-top:1px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:44px;margin:4px 0 0;
+  background:transparent;touch-action:pan-y;
+}
+input[type=range]::-webkit-slider-runnable-track{
+  height:10px;border-radius:6px;background:linear-gradient(90deg,#cfe0f6,#e6eef8);
+  border:1px solid #d5e2f0;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,#ffffff,#f0a20c 62%,#c98100);
+  border:2px solid #fff;box-shadow:0 2px 8px rgba(200,140,10,.4);margin-top:-11px;
+}
+input[type=range].over::-webkit-slider-thumb{
+  background:radial-gradient(circle at 35% 32%,#ffffff,#e04a3f 62%,#b8342b);
+  box-shadow:0 2px 8px rgba(224,74,63,.4);
+}
+input[type=range]::-moz-range-track{height:10px;border-radius:6px;background:#dbe7f4}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#f0a20c;border:2px solid #fff}
+
+/* 结果弹层 */
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:90;margin:0 auto;max-width:620px;
+  transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+}
+.sheet.on{transform:translateY(0)}
+.sheet .in{
+  margin:0 10px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;
+  border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;
+  box-shadow:0 -6px 30px rgba(40,80,130,.18);
+}
+.sheet h3{margin:0 0 6px;font-size:17px}
+.sheet p{margin:0 0 12px;font-size:13px;line-height:1.68;color:#41566a}
+.sheet .row{display:flex;gap:9px}
+.sheet .row button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;font-size:15px;color:#33475b;cursor:pointer}
+.sheet .row button.pri{background:linear-gradient(180deg,#ffc247,#f0a20c);border-color:#e09a10;
+  color:#3a2600;font-weight:700}
+@media (min-width:900px){
+  .nodes{flex-direction:row}
+  .node{flex:1 1 0;min-width:0}
+  .wrap{max-width:760px}
+  .bar-inner,.dock{max-width:760px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="bar-inner">
+  <button class="ghost" id="btnBack" hidden>&#8249; 地图</button>
+  <div class="crumb" id="crumb">物理闯关</div>
+  <button class="ghost" id="btnSound">音效 开</button>
+</div></div>
+
+<div class="wrap">
+  <section id="viewMap">
+    <header class="mh">
+      <div class="tag">电学 · 力学 · 综合</div>
+      <h1>物理闯关：三个世界，九个关卡</h1>
+      <div class="lead-txt">每个世界都是先练<b>两个小技能</b>，再打<b>一道真题大题</b>当关底 BOSS。小关只练一个动作，BOSS 按设问一格一格掉血。世界一全部通关，才解锁世界二。</div>
+    </header>
+    <div id="mapList"></div>
+    <div class="tip">题目全部取自河南中考物理真题，题干未改动。</div>
+
+    <details style="margin-top:12px;background:#fff;border:1px solid #e3edf7;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.85;color:#5b7086">
+      <summary style="cursor:pointer;font-weight:700;color:#2f7cf6;font-size:13.5px">展开核对：所选三道真题原文、答案要点与文件路径</summary>
+      <div style="margin-top:10px">
+        <p style="font-weight:700;color:#20303f;margin:8px 0 4px">世界一 · 电学｜2020 年河南中考物理 第 21 题（8 分）</p>
+        <p style="margin:0 0 6px">21. 在家电博览会上，小亮家买了一款标有“220 V 3 000 W”的电热水器。<br>
+        (1)电热水器中的电热管工作时利用的是电流的______效应。智能化遥控器通过红外线对热水器进行温度设置，红外线是______(选填“可见”或“不可见”)光。<br>
+        (2)大功率家用电器需要使用专用插座，插座的常用规格有“10 A”和“16 A”两种，通过计算说明该电热水器应选用哪种规格的插座。<br>
+        (3)已知该电热水器的加热效率为90%，求它正常工作时把30 L水从20 ℃加热到47 ℃需要的时间。[ρ水＝1.0×10³ kg/m³，c水＝4.2×10³ J/(kg·℃)]</p>
+        <p style="margin:0 0 10px;color:#12a06a">答案要点：(1) 热；不可见。(2) I＝P/U＝3000 W÷220 V≈13.6 A，大于 10 A，故选 16 A 插座。(3) m＝30 kg，Q吸＝4.2×10³×30×27＝3.402×10⁶ J，W＝Q吸/90%＝3.78×10⁶ J，t＝W/P＝1260 s＝21 min。</p>
+
+        <p style="font-weight:700;color:#20303f;margin:8px 0 4px">世界二 · 力学｜2020 年河南中考物理 第 20 题（9 分）</p>
+        <p style="margin:0 0 6px">20. 河南素有“中原粮仓”之称。随着农业机械化水平的提高，收割机已成为我省收割小麦的主要工具。<br>
+        (1)收割过程中，空气中弥漫着成熟的麦香味，这是由于分子在不停地做______。收割机的四冲程柴油发动机工作时，内能转化为机械能的是______冲程。<br>
+        (2)为了防止对耕地过分压实影响秋作物的播种，收割机对耕地的压强一般不超过80 kPa。已知空载收割机的质量为1 000 kg，轮胎与耕地的总接触面积始终为0.2 m²，则收割机储粮仓中的小麦不能超过多少千克？g取10 N/kg。<br>
+        (3)若收割机的收割宽度为2 m，如图17所示。正常收割时前进速度为1 m/s，则每小时能收割小麦多少亩？1 m²＝0.0015亩，不考虑收割机调头及卸粮时间。<br>
+        (4)为了交通安全，禁止在公路上晒粮。请用摩擦力的知识解释在公路上晒粮的危害。</p>
+        <p style="margin:0 0 10px;color:#12a06a">答案要点：(1) 无规则运动；做功。(2) p＝F/S，满载时 (1000+m)g/0.2 ＝ 80×10³ Pa，得 m＝600 kg。(3) 每小时面积 S＝3600×1×2＝7200 m²＝10.8 亩。(4) 麦粒使路面变滑，车轮与路面由滚动摩擦变为滑动摩擦、摩擦力减小，刹车距离变长，易发生事故。</p>
+
+        <p style="font-weight:700;color:#20303f;margin:8px 0 4px">世界三 · 电学+力学综合｜2019 年河南中考物理 第 21 题（9 分）</p>
+        <p style="margin:0 0 6px">21. 某款水位自动测控仪的测量原理如图甲所示，电源电压U恒为15 V，定值电阻R0＝10 Ω，R1为一竖直固定光滑金属棒，总长40 cm，阻值为20 Ω，其接入电路的阻值与对应棒长成正比。弹簧上端固定，滑片P固定在弹簧下端且与R1接触良好，滑片及弹簧的阻值、重力均不计。圆柱体M通过无伸缩的轻绳挂在弹簧下端，重80 N，高60 cm，底面积为100 cm²。当水位处于最高位置A时，M刚好浸没在水中，此时滑片P恰在R1最上端；当水位降至最低位置B时，M的下表面刚好离开水面。已知弹簧所受拉力F与其伸长量ΔL的关系如图乙所示。闭合开关S，试问：<br>
+        (1)当水位下降时，金属棒接入电路的长度______，电压表示数______。(两空均选填“增大”或“减小”)<br>
+        (2)当水位处于位置A时，电压表的示数为多少？<br>
+        (3)水位由位置A降至B这一过程，弹簧的长度增加了多少？电压表的示数变化了多少？(已知ρ水＝1.0×10³ kg/m³，g取10 N/kg)</p>
+        <p style="margin:0 0 10px;color:#12a06a">答案要点：(1) 减小；减小。(2) V排＝100 cm²×60 cm＝6×10⁻³ m³，F浮＝60 N，弹簧拉力 20 N，R1 全部接入 20 Ω，I＝15/(20+10)＝0.5 A，U1＝0.5×20＝10 V。(3) A处 F1＝80−60＝20 N，ΔL1＝10 cm；B处浮力为0，F2＝80 N，ΔL2＝40 cm，弹簧长度增加30 cm；此时 R1 接入 10 cm 为 5 Ω，I′＝15/(10+5)＝1 A，U1′＝5 V，示数变化 5 V。</p>
+
+        <p style="font-weight:700;color:#20303f;margin:10px 0 4px">原文件绝对路径</p>
+        <p style="margin:0;word-break:break-all;font-size:12px;color:#7b8d9f">
+        L:\01考试相关\被选的题目\2018-2024中考真题\2018-2022中考真题（分科）\04 物理\2020年河南中考物理试卷及答案解析.pdf<br>
+        L:\01考试相关\被选的题目\2018-2024中考真题\2018-2022中考真题（分科）\04 物理\2019年河南中考物理试卷及答案解析.pdf</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="viewNode" hidden>
+    <div class="bossBar" id="bossBar" hidden>
+      <span class="bname" id="bossName">BOSS</span>
+      <span class="hp" id="hpBox"></span>
+      <span class="bstep" id="bossStep"></span>
+    </div>
+    <div class="stepTag" id="stepTag"></div>
+    <div id="panel"></div>
+    <div class="sayBox" id="sayBox"></div>
+    <div class="tip" id="nodeTip"></div>
+  </section>
+</div>
+
+<div class="dock" id="dock" hidden></div>
+
+<div class="sheet" id="sheet"><div class="in">
+  <h3 id="shTitle">过关</h3>
+  <p id="shText"></p>
+  <div class="row">
+    <button id="shStay">留在本关</button>
+    <button class="pri" id="shBack">回地图</button>
+  </div>
+</div></div>
+
+<script>
+(function(){
+'use strict';
+var NS='http://www.w3.org/2000/svg';
+var $=function(id){ return document.getElementById(id); };
+function el(tag,attrs){
+  var e=document.createElementNS(NS,tag);
+  if(attrs) for(var k in attrs) e.setAttribute(k,attrs[k]);
+  return e;
+}
+function clearNode(n){ while(n&&n.firstChild) n.removeChild(n.firstChild); }
+function fv(x){
+  var r=Math.round(x*10)/10;
+  return (Math.abs(r-Math.round(r))<0.001)?String(Math.round(r)):String(r);
+}
+/* =====================================================================
+   一、题目与关卡数据（题目全部来自河南中考物理真题，题干未改动）
+   ===================================================================== */
+var LV_SERIES1={           /* 世界一·小关1：一条完整的路（串联接通） */
+  tag:'串成一条路', V:6,
+  nodes:{A:[64,80],L1a:[150,80],L1b:[300,80],B:[430,80],
+         Sa:[64,160],Sb:[64,250],D:[64,340],C:[430,340],P:[180,340],N:[315,340]},
+  power:{p:'P',n:'N',c:true},
+  lamps:[{id:'H1',a:'L1a',b:'L1b',c:[225,80],rate:6,label:'电热管'}],
+  sw:{a:'Sa',b:'Sb',c:[64,205],dir:'v',closed:false,init:false},
+  wires:[{a:'A',b:'L1a',locked:true},{a:'D',b:'Sb',locked:true},
+         {a:'P',b:'D',locked:true},{a:'N',b:'C',locked:true}],
+  target:'series'
+};
+var LV_PARALLEL2={         /* 世界一·小关2：各走各的路（并联） */
+  tag:'各走各的路', V:6,
+  nodes:{A1:[64,90],L1a:[196,90],L1b:[298,90],B1:[430,90],
+         A2:[64,215],L2a:[196,215],L2b:[298,215],B2:[430,215],
+         A3:[64,340],D1:[430,340],P:[180,340],N:[315,340]},
+  power:{p:'P',n:'N',c:true},
+  lamps:[{id:'H1',a:'L1a',b:'L1b',c:[247,90],rate:6,label:'电热管'},
+         {id:'H2',a:'L2a',b:'L2b',c:[247,215],rate:6,label:'风扇'}],
+  sw:null,
+  wires:[{a:'A1',b:'A2',locked:true},{a:'A2',b:'A3',locked:true},{a:'A3',b:'P',locked:true},
+         {a:'B1',b:'B2',locked:true},{a:'B2',b:'D1',locked:true},{a:'D1',b:'N',locked:true}],
+  target:'parallel'
+};
+var LV_BOSS_E={            /* 世界一·BOSS阶段1：220 V 电热水器接进回路 */
+  tag:'220 V 通电', V:220,
+  nodes:{A:[64,80],L1a:[150,80],L1b:[300,80],B:[430,80],
+         Sa:[64,160],Sb:[64,250],D:[64,340],C:[430,340],P:[180,340],N:[315,340]},
+  power:{p:'P',n:'N',c:true},
+  lamps:[{id:'H1',a:'L1a',b:'L1b',c:[225,80],rate:220,label:'电热管'}],
+  sw:{a:'Sa',b:'Sb',c:[64,205],dir:'v',closed:false,init:false},
+  wires:[{a:'N',b:'C',locked:true},{a:'P',b:'D',locked:true},{a:'D',b:'Sb',locked:true},{a:'A',b:'L1a',locked:true}],
+  target:'series'
+};
+
+/* --- 力学 / 综合 的调参计算（全部按真实公式，实时算） --- */
+var GRAV=10;
+
+function calcPressure(m){
+  var F=(1000+m)*GRAV, S=0.2, p=F/S;      /* Pa */
+  var kPa=p/1000;
+  var ok=(p<=80000.5 && m>=560);
+  return {
+    read:[{k:'小麦质量 m',v:fv(m)+' kg',state:''},
+          {k:'对地压强 p = F/S',v:fv(kPa)+' kPa',state:p>80000.5?'over':'ok'},
+          {k:'压力 F = (1000+m)g',v:fv(F)+' N',state:''}],
+    note:'耕地能承受的上限是 80 kPa，装得越多压得越狠。',
+    ok:ok
+  };
+}
+function calcArea(v){
+  var S=3600*v*2;                /* m² */
+  var mu=S*0.0015;               /* 亩 */
+  var ok=Math.abs(mu-10.8)<=0.4;
+  return {
+    read:[{k:'1 h 前进距离 l = vt',v:fv(3600*v)+' m',state:''},
+          {k:'收割面积 S = l·d',v:fv(S)+' m²',state:''},
+          {k:'折合亩数',v:fv(mu)+' 亩',state:ok?'ok':''}],
+    note:'割幅 d=2 m，亩数 = 面积 × 0.0015。',
+    ok:ok
+  };
+}
+function calcTime(tmin){
+  var Q=4200*30*27;                 /* 3.402e6 J */
+  var W=3000*tmin*60*0.9;           /* 有效热量 */
+  var dt=W/(4200*30);
+  var T=20+dt;
+  var ok=Math.abs(tmin-21)<=0.5;
+  return {
+    read:[{k:'水吸收 Q吸 = cmΔt',v:'3.402×10⁶ J',state:''},
+          {k:'加热时间 t',v:fv(tmin)+' min',state:ok?'ok':''},
+          {k:'能把水加热到',v:fv(T)+' ℃',state:Math.abs(T-47)<=0.6?'ok':'over'}],
+    note:'效率 90%，只有 2 700 W 真正进了水里；要烧到 47 ℃，得给够时间。',
+    ok:ok
+  };
+}
+function calcBuoy(h){
+  var S=0.01;                      /* 100 cm² */
+  var V=S*h;
+  var F=1000*GRAV*V;
+  var ok=(Math.abs(h-0.6)<=0.001);
+  return {
+    read:[{k:'浸入深度 h',v:fv(h*100)+' cm',state:''},
+          {k:'排开水的体积 V排 = S·h',v:fv(V*1e6)+' cm³',state:''},
+          {k:'浮力 F浮 = ρ水gV排',v:fv(F)+' N',state:ok?'ok':''}],
+    note:'M 高 60 cm，全部没进水里，排水量最大，浮力也最大。',
+    ok:ok
+  };
+}
+function calcDivider(L){
+  var R1=L/40*20;
+  var U1=15*R1/(10+R1);
+  var ok=Math.abs(U1-10)<=0.2;
+  return {
+    read:[{k:'R1 接入长度 L',v:fv(L)+' cm',state:''},
+          {k:'接入阻值 R1',v:fv(R1)+' Ω',state:''},
+          {k:'电压表示数 U1 = U·R1/(R0+R1)',v:fv(U1)+' V',state:ok?'ok':''}],
+    note:'滑片越往下，接入的棒越长，电阻越大，分的电压也越多。',
+    ok:ok
+  };
+}
+function calcSpring(dL){
+  var L=40-dL;
+  if(L<0) L=0;
+  var R1=L/40*20;
+  var I=15/(10+R1);
+  var U1=I*R1;
+  var dU=10-U1;
+  var ok=Math.abs(dL-30)<=0.6;
+  return {
+    read:[{k:'弹簧长度增加 ΔL',v:fv(dL)+' cm',state:ok?'ok':''},
+          {k:'R1 接入长度 40-ΔL',v:fv(L)+' cm',state:''},
+          {k:'电压表示数变化 ΔU',v:fv(dU)+' V',state:ok?'ok':''}],
+    note:'水位降到 B，M 离开水面，浮力归零，弹簧被拉得更长。',
+    ok:ok
+  };
+}
+
+/* --- 三个世界：每个世界 2 个小关 + 1 个 BOSS --- */
+var WORLDS=[
+ { id:'w1', tag:'世界一', name:'电学', sub:'电流 · 电压 · 电功率',
+   source:'2020 河南中考物理 第21题（电热水器）',
+   nodes:[
+     {id:'w1-1',kind:'skill',icon:'1',name:'电热管要成回路',skill:'技能 · 串联接通',
+      steps:[{type:'circuit', goal:'把开关和电热管串进同一条回路，再合上开关、合闸通电。',
+              level:LV_SERIES1}]},
+     {id:'w1-2',kind:'skill',icon:'2',name:'各拿满电压',skill:'技能 · 并联支路',
+      steps:[{type:'circuit', goal:'两只用电器各占一条支路，两端电压都等于电源电压。',
+              level:LV_PARALLEL2}]},
+     {id:'w1-3',kind:'boss',icon:'★',name:'电热水器 BOSS',hp:3,skill:'真题 · 2020 第21题',
+      source:'2020 河南中考物理 第21题',
+      steps:[
+        {type:'circuit', goal:'第一问：把 220 V 电热管接进回路并通电，看它能不能正常工作。',
+         level:LV_BOSS_E},
+        {type:'pick', goal:'第二问：大功率用电器要用专用插座，选出正确规格。',
+         prompt:'电热水器标着“220 V 3000 W”，它正常工作时的电流 I = P/U 是多少？该配哪种插座？',
+         slots:[{label:'专用插座选',accept:['s16'],
+                 why:'I = P/U = 3000 W ÷ 220 V ≈ 13.6 A，比 10 A 大，只能选 16 A 插座。'}],
+         cards:[{id:'s10',text:'10 A 插座',bad:'13.6 A 的电流灌进 10 A 插座，插片很快发热，塑料壳都要烤软，这样选会出事。'},
+                {id:'s16',text:'16 A 插座'},
+                {id:'s6',text:'6 A 插座',bad:'6 A 插座能过的电流更小，13.6 A 一进去就直接烧了。'}]},
+        {type:'slider', goal:'第三问：效率 90%，把 30 L 水从 20 ℃ 加热到 47 ℃ 要多久？',
+         scene:'time', label:'通电加热时间', sub:'拖动滑块设定加热时间', unit:'min',
+         min:0,max:40,step:0.5,value:6,calc:calcTime}
+      ]}
+   ]},
+ { id:'w2', tag:'世界二', name:'力学', sub:'压强 · 功和功率 · 速度',
+   source:'2020 河南中考物理 第20题（收割机）',
+   nodes:[
+     {id:'w2-1',kind:'skill',icon:'1',name:'压强不超标',skill:'技能 · p = F/S',
+      steps:[{type:'slider', goal:'装小麦，但别把耕地压坏：让对地压强不超过 80 kPa。',
+              scene:'pressure', label:'储粮仓里的小麦质量', sub:'拖着滑块慢慢加粮', unit:'kg',
+              min:0,max:1000,step:10,value:200,calc:calcPressure}]},
+     {id:'w2-2',kind:'skill',icon:'2',name:'一小时收多少亩',skill:'技能 · 面积换算',
+      steps:[{type:'slider', goal:'调车速，让每小时收割面积正好是 10.8 亩。',
+              scene:'area', label:'收割机前进速度', sub:'割幅固定 2 m', unit:'m/s',
+              min:0.4,max:2.5,step:0.1,value:0.5,calc:calcArea}]},
+     {id:'w2-3',kind:'boss',icon:'★',name:'收割机 BOSS',hp:3,skill:'真题 · 2020 第20题',
+      source:'2020 河南中考物理 第20题',
+      steps:[
+        {type:'pick', goal:'第一问：分子在不停地做哪种运动？哪个冲程把内能变成机械能？',
+         prompt:'收割时空气里满是麦香味，因为分子在不停地做＿＿；柴油机的＿＿冲程把内能转化为机械能。',
+         slots:[{label:'分子在不停地做',accept:['c1'],
+                 why:'麦香飘满空气，说明分子在不停地做无规则运动。'},
+                {label:'内能→机械能的是',accept:['c2'],
+                 why:'做功冲程里燃气推动活塞，内能变成机械能。'}],
+         cards:[{id:'c1',text:'无规则运动'},
+                {id:'c2',text:'做功冲程'},
+                {id:'c3',text:'压缩冲程',bad:'压缩冲程是活塞压燃气，机械能变成内能，方向反了。'},
+                {id:'c4',text:'热传递',bad:'热传递只是内能从高温物体跑到低温物体，不会变成机械能。'}]},
+        {type:'slider', goal:'第二问：压强不超 80 kPa，储粮仓里的小麦最多多少千克？',
+         scene:'pressure', label:'储粮仓里的小麦质量', sub:'答案要尽量装满又不超标', unit:'kg',
+         min:0,max:1000,step:10,value:200,calc:calcPressure},
+        {type:'slider', goal:'第三问：割幅 2 m、速度 1 m/s，每小时能割多少亩？',
+         scene:'area', label:'收割机前进速度', sub:'割幅固定 2 m', unit:'m/s',
+         min:0.4,max:2.5,step:0.1,value:0.5,calc:calcArea}
+      ]}
+   ]},
+ { id:'w3', tag:'世界三', name:'电学 + 力学', sub:'浮力 · 弹簧 · 串联分压',
+   source:'2019 河南中考物理 第21题（水位自动测控仪）',
+   nodes:[
+     {id:'w3-1',kind:'skill',icon:'1',name:'浮力看排水量',skill:'技能 · F浮 = ρgV排',
+      steps:[{type:'slider', goal:'把圆柱体 M 慢慢放进水里，让它刚好全部浸没。',
+              scene:'buoyancy', label:'M 浸入水中的深度', sub:'M 高 60 cm，底面积 100 cm²', unit:'cm',
+              min:0,max:60,step:1,value:10,
+              calc:function(v){ return calcBuoy(v/100); }}]},
+     {id:'w3-2',kind:'skill',icon:'2',name:'串联分压',skill:'技能 · U1 = U·R1/(R0+R1)',
+      steps:[{type:'slider', goal:'拖动滑片，让电压表的示数正好是 10 V。',
+              scene:'divider', label:'R1 接入电路的长度', sub:'R1 总长 40 cm、共 20 Ω', unit:'cm',
+              min:0,max:40,step:1,value:8,calc:calcDivider}]},
+     {id:'w3-3',kind:'boss',icon:'★',name:'水位测控仪 BOSS',hp:3,skill:'真题 · 2019 第21题',
+      source:'2019 河南中考物理 第21题',
+      steps:[
+        {type:'pick', goal:'第一问：水位下降时，金属棒接入的长度和电压表示数怎么变？',
+         prompt:'水位下降，M 受到的浮力变小，弹簧被拉长，滑片 P 向下移。于是金属棒接入电路的长度＿＿，电压表示数＿＿。',
+         slots:[{label:'接入电路的长度',accept:['d1','d2'],
+                 why:'滑片 P 下移，接入的金属棒变短，电阻变小。'},
+                {label:'电压表示数',accept:['d1','d2'],
+                 why:'R1 变小，它分到的电压也变小，所以示数减小。'}],
+         cards:[{id:'d1',text:'减小'},{id:'d2',text:'减小'},{id:'d3',text:'增大',
+                 bad:'水位下降时浮力变小、弹簧被拉长，接入的棒反而变短，不该是增大。'}]},
+        {type:'slider', goal:'第二问：水位在最高位置 A 时，电压表的示数是多少？',
+         scene:'divider', label:'R1 接入电路的长度', sub:'A 位置滑片恰在最上端', unit:'cm',
+         min:0,max:40,step:1,value:8,calc:calcDivider},
+        {type:'slider', goal:'第三问：从 A 降到 B，弹簧长度增加了多少？电压表示数变化了多少？',
+         scene:'spring', label:'弹簧长度增加量 ΔL', sub:'水位由 A 降到 B 的过程中', unit:'cm',
+         min:0,max:40,step:1,value:6,calc:calcSpring}
+      ]}
+   ]}
+];
+
+/* =====================================================================
+   二、全局状态 / 进度 / 音效 / 提示
+   ===================================================================== */
+var G={view:'map',node:null,step:0,hp:0,hpMax:0,progress:{},muted:false,auto:true,lock:false};
+try{ var saved=localStorage.getItem('pb_progress_v1'); if(saved) G.progress=JSON.parse(saved)||{}; }catch(e){}
+function saveProgress(){ try{ localStorage.setItem('pb_progress_v1',JSON.stringify(G.progress)); }catch(e){} }
+
+var AC=null;
+function ac(){
+  if(G.muted) return null;
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(AC&&AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
+  return AC;
+}
+function tone(freq,dur,type,vol){
+  var c=ac(); if(!c) return;
+  try{
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.value=vol===undefined?0.06:vol;
+    o.connect(g); g.connect(c.destination);
+    var t=c.currentTime;
+    g.gain.setValueAtTime(g.gain.value,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sndTap(){ tone(660,0.07,'triangle',0.05); }
+function sndLink(){ tone(880,0.1,'sine',0.06); }
+function sndOk(){ tone(784,0.11,'sine',0.07); setTimeout(function(){ tone(1046,0.16,'sine',0.07); },110); }
+function sndBad(){ tone(220,0.16,'sawtooth',0.05); }
+function sndBoom(){ tone(120,0.3,'sawtooth',0.08); }
+
+var toastTimer=null;
+function toast(text){
+  var box=$('toast'); if(!box) return;
+  box.textContent=text; box.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ box.classList.remove('on'); },1700);
+}
+var sayText='', sayWho='提示', sayTone='';
+function say(who,text,tone2){
+  sayWho=who; sayText=text; sayTone=tone2||'';
+  var box=$('sayBox'); if(!box) return;
+  box.innerHTML='';
+  var d=document.createElement('div');
+  d.className='say'+(sayTone?' '+sayTone:'');
+  var w=document.createElement('span'); w.className='who'; w.textContent=who;
+  var t=document.createElement('span'); t.className='txt'; t.textContent=text;
+  var p=document.createElement('button'); p.className='play'; p.type='button'; p.textContent='朗读';
+  p.addEventListener('click',function(ev){ ev.stopPropagation(); speak(text); });
+  d.appendChild(w); d.appendChild(t); d.appendChild(p);
+  box.appendChild(d);
+  if(G.auto) speak(text);
+}
+var voiceZh=null;
+function pickVoice(){
+  try{
+    var vs=window.speechSynthesis.getVoices()||[];
+    for(var i=0;i<vs.length;i++){
+      if(/zh[-_]?(CN|Hans)/i.test(vs[i].lang)||/Chinese|中文|普通话/i.test(vs[i].name)){ voiceZh=vs[i]; return; }
+    }
+  }catch(e){}
+}
+if(window.speechSynthesis){ pickVoice(); window.speechSynthesis.onvoiceschanged=pickVoice; }
+function speak(text){
+  if(G.muted||!text) return;
+  try{
+    if(!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=1.02; u.pitch=1.04;
+    if(voiceZh) u.voice=voiceZh;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* =====================================================================
+   三、地图与视图切换
+   ===================================================================== */
+function findNode(id){
+  for(var i=0;i<WORLDS.length;i++){
+    for(var j=0;j<WORLDS[i].nodes.length;j++){
+      if(WORLDS[i].nodes[j].id===id) return WORLDS[i].nodes[j];
+    }
+  }
+  return null;
+}
+function worldOf(id){
+  for(var i=0;i<WORLDS.length;i++){
+    for(var j=0;j<WORLDS[i].nodes.length;j++) if(WORLDS[i].nodes[j].id===id) return WORLDS[i];
+  }
+  return null;
+}
+function isWorldDone(wid){
+  var w=null;
+  for(var i=0;i<WORLDS.length;i++) if(WORLDS[i].id===wid) w=WORLDS[i];
+  if(!w) return false;
+  return !!G.progress[w.nodes[w.nodes.length-1].id];
+}
+function worldUnlocked(wi){ return wi===0 || isWorldDone(WORLDS[wi-1].id); }
+function nodeUnlocked(w,ni){
+  var wi=0; for(var i=0;i<WORLDS.length;i++) if(WORLDS[i].id===w.id) wi=i;
+  if(!worldUnlocked(wi)) return false;
+  if(ni===0) return true;
+  return !!G.progress[w.nodes[ni-1].id];
+}
+function renderMap(){
+  var html='';
+  WORLDS.forEach(function(w,wi){
+    var wu=worldUnlocked(wi), wd=isWorldDone(w.id);
+    html+='<div class="world'+(wu?'':' lock')+'" data-w="'+w.id+'">'
+      + '<div class="whead"><span class="wnum">'+w.tag+'</span><span class="wname">'+w.name+'</span>'
+      + (wd?'<span class="wtag ok">已通关</span>':(wu?'<span class="wtag ing">进行中</span>':'<span class="wtag">未解锁</span>'))
+      + '</div>'
+      + '<div class="wsub">'+w.sub+'</div>'
+      + '<div class="wsub src">真题来源：'+w.source+'</div>'
+      + '<div class="nodes">';
+    w.nodes.forEach(function(n,ni){
+      var open=nodeUnlocked(w,ni), done=!!G.progress[n.id];
+      html+='<button class="node'+(open?'':' lock')+(n.kind==='boss'?' boss':'')+(done?' done':'')+'"'
+        + ' data-node="'+n.id+'"'+(open?'':' data-locked="1"')+'>'
+        + '<span class="dot">'+(done?'✓':n.icon)+'</span>'
+        + '<span class="nl"><b>'+n.name+'</b><i>'+n.skill+'</i></span>'
+        + '<span class="go">'+(done?'重玩':(open?'进入':'锁定'))+'</span>'
+        + '</button>';
+    });
+    html+='</div></div>';
+  });
+  $('mapList').innerHTML=html;
+}
+function showView(){
+  if(G.view==='map'){
+    $('viewMap').hidden=false; $('viewNode').hidden=true;
+    $('dock').hidden=true; $('btnBack').hidden=true;
+    $('crumb').textContent='物理闯关';
+    renderMap();
+  }else{
+    $('viewMap').hidden=true; $('viewNode').hidden=false;
+    $('btnBack').hidden=false;
+    $('crumb').textContent=(worldOf(G.node.id)?worldOf(G.node.id).name+' · ':'')+G.node.name;
+  }
+  window.scrollTo(0,0);
+}
+$('mapList').addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('[data-node]'):null;
+  if(!b) return;
+  var id=b.getAttribute('data-node');
+  if(b.getAttribute('data-locked')){ toast('先通过前面那一关，才会解锁这一关'); sndBad(); return; }
+  openNode(id);
+});
+$('btnBack').addEventListener('click',function(){ goMap(); });
+$('btnSound').addEventListener('click',function(){
+  G.muted=!G.muted;
+  this.textContent='音效 '+(G.muted?'关':'开');
+  if(G.muted){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){} }
+  else sndTap();
+});
+
+/* =====================================================================
+   四、关卡调度
+   ===================================================================== */
+function openNode(id){
+  var n=findNode(id); if(!n) return;
+  G.node=n; G.step=0; G.lock=false;
+  G.hpMax=n.hp||0; G.hp=n.hp||0;
+  G.view='node';
+  showView();
+  renderStep();
+}
+function goMap(){
+  G.view='map'; G.node=null;
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  var bb=$('bossBar'); if(bb) bb.hidden=true;
+  var dk=$('dock'); if(dk) dk.hidden=true;
+  showView();
+}
+function curStep(){ return G.node?G.node.steps[G.step]:null; }
+function renderBossBar(){
+  var bar=$('bossBar');
+  if(!G.node||G.node.kind!=='boss'){ bar.hidden=true; return; }
+  bar.hidden=false;
+  $('bossName').textContent=G.node.name;
+  var box=$('hpBox'); clearNode(box);
+  for(var i=0;i<G.hpMax;i++){
+    var s=document.createElement('i');
+    if(i>=G.hp) s.className='gone';
+    box.appendChild(s);
+  }
+  $('bossStep').textContent='第 '+Math.min(G.step+1,G.hpMax)+' / '+G.hpMax+' 问';
+}
+function renderStep(){
+  var st=curStep();
+  renderBossBar();
+  $('dock').hidden=false;
+  $('dock').innerHTML='';
+  $('stepTag').innerHTML='<b>'+(G.node.kind==='boss'?'关底 BOSS':'小关')+'</b> · '+st.goal;
+  $('panel').innerHTML='';
+  $('sayBox').innerHTML='';
+  $('nodeTip').textContent='';
+  if(st.type==='circuit') buildCircuit(st);
+  else if(st.type==='pick') buildPick(st);
+  else if(st.type==='slider') buildSlider(st);
+}
+function passStep(){
+  if(G.lock) return;
+  var n=G.node;
+  if(n.kind==='boss'){
+    G.lock=true;
+    var box=$('hpBox').children;
+    if(box[G.hp-1]) box[G.hp-1].classList.add('hit');
+    G.hp--;
+    sndBoom();
+    setTimeout(function(){
+      renderBossBar();
+      if(G.hp<=0){ finishNode(); }
+      else{
+        G.step++;
+        G.lock=false;
+        renderStep();
+        say('提示','第 '+(G.step+1)+' 问来了，BOSS 掉了 1 格血，继续。','ok');
+      }
+    },680);
+  }else{
+    finishNode();
+  }
+}
+function finishNode(){
+  var n=G.node;
+  G.progress[n.id]=true;
+  saveProgress();
+  sndOk();
+  var isBoss=n.kind==='boss';
+  $('shTitle').textContent=isBoss?'BOSS 通关！':'小关通过！';
+  var t='';
+  if(n.id==='w1-3'){
+    t='2020 河南中考物理第21题全部答完：I=3000/220≈13.6 A，所以配 16 A 插座；把 30 L 水从 20 ℃ 烧到 47 ℃ 要吸热 3.402×10⁶ J，效率 90%，耗时 1 260 s＝21 min。';
+  }else if(n.id==='w2-3'){
+    t='2020 河南中考物理第20题全部答完：压强上限 80 kPa 时总重 1.6×10⁴ N，小麦最多 600 kg；每小时前进 3 600 m，收割 7 200 m²＝10.8 亩。';
+  }else if(n.id==='w3-3'){
+    t='2019 河南中考物理第21题全部答完：A 位置 R1=20 Ω，电压表示数 10 V；降到 B 时弹簧伸长量由 10 cm 增到 40 cm，增加 30 cm，R1 只剩 5 Ω，示数变 5 V，变化了 5 V。';
+  }else{
+    t='这一关过了，进度已记录。';
+  }
+  $('shText').textContent=t;
+  $('sheet').classList.add('on');
+  $('dock').hidden=true;
+  say('完成',isBoss?'BOSS 血条清空，这一世界通关了。':'小关通过，后面一关解锁了。','ok');
+  renderMap();
+}
+$('shBack').addEventListener('click',function(){ $('sheet').classList.remove('on'); goMap(); });
+$('shStay').addEventListener('click',function(){
+  $('sheet').classList.remove('on');
+  if(G.node&&G.node.kind==='boss'){ G.step=0; G.hp=G.hpMax; G.lock=false; renderStep(); }
+  else { $('dock').hidden=false; renderStep(); }
+});
+/* =====================================================================
+   五、电学接线台（沿用 output\电学互动 的做法：SVG 电路 + 两次点击/拖拽成线
+       + 底部固定操作栏 + 电流流动动画 + 短路红脉冲 + 元件台词气泡与朗读）
+   ===================================================================== */
+var VBW=494, VBH=402;
+var CS={level:null,wires:[],sel:null,powered:false,result:null,history:[],future:[],
+        lines:[],press:null,justWired:false};
+var svg=null,gWires=null,gLamps=null,gPower=null,gSw=null,gPads=null,gFx=null;
+var drag=null,curStepObj=null;
+
+/* 建电路舞台（接线台 DOM + 底部固定操作栏），再交给 initCircuit */
+function buildCircuit(st){
+  $('panel').innerHTML=
+      '<div class="stage" id="stage">'
+    +   '<svg id="board" viewBox="0 0 '+VBW+' '+VBH+'" aria-label="电路接线台"></svg>'
+    +   '<div class="bubbles" id="bubbles"></div>'
+    +   '<div class="toast" id="toast"></div>'
+    + '</div>';
+  $('dock').innerHTML='<button class="primary" id="btnPower">合闸通电</button>'
+    + '<button id="btnUndo">撤销</button><button id="btnClear">清空</button>';
+  initCircuit(st);
+  setTimeout(function(){ try{ fitHotspots(); renderBubbles(); }catch(e){} },60);
+}
+
+function initCircuit(st){
+  curStepObj=st;
+  CS.level=st.level;
+  CS.wires=st.level.wires.map(function(w){ return {a:w.a,b:w.b,locked:!!w.locked}; });
+  if(st.level.sw) st.level.sw.closed=!!st.level.sw.init;
+  CS.sel=null; CS.powered=false; CS.result=null; CS.history=[]; CS.future=[]; CS.lines=[];
+  buildSvg();
+  render();
+  say('任务',st.goal,'');
+  $('btnPower').addEventListener('click',powerOn);
+  $('btnUndo').addEventListener('click',undo);
+  $('btnClear').addEventListener('click',clearWires);
+}
+function buildSvg(){
+  svg=$('board');
+  clearNode(svg);
+  gWires=el('g',{}); gLamps=el('g',{}); gPower=el('g',{});
+  gSw=el('g',{}); gPads=el('g',{}); gFx=el('g',{});
+  svg.appendChild(gWires); svg.appendChild(gSw); svg.appendChild(gLamps);
+  svg.appendChild(gPower); svg.appendChild(gPads); svg.appendChild(gFx);
+  svg.addEventListener('pointerdown',onDown,{passive:false});
+  svg.addEventListener('pointermove',onMove,{passive:false});
+  svg.addEventListener('pointerup',onUp);
+  svg.addEventListener('pointercancel',function(){
+    drag=null;
+    var pr=document.getElementById('pressRing');
+    if(pr&&pr.parentNode) pr.parentNode.removeChild(pr);
+    clearPreview();
+  });
+}
+/* ---- 电路求解：并查集找短路 / DFS 枚举路径找串并联 ---- */
+function analyze(){
+  var lv=CS.level, nodes=lv.nodes;
+  var par={};
+  for(var k in nodes) par[k]=k;
+  function find(x){ var r=x; while(par[r]!==r) r=par[r]; while(par[x]!==r){ var n=par[x]; par[x]=r; x=n; } return r; }
+  function uni(a,b){ var ra=find(a), rb=find(b); if(ra!==rb) par[ra]=rb; }
+
+  /* 导线（含闭合开关）构成的无向图 */
+  var adj={};
+  for(var k2 in nodes) adj[k2]=[];
+  var wires=CS.wires.slice();
+  if(lv.sw&&lv.sw.closed) wires.push({a:lv.sw.a,b:lv.sw.b});
+  wires.forEach(function(w){
+    if(!nodes[w.a]||!nodes[w.b]) return;
+    uni(w.a,w.b);
+    adj[w.a].push(w.b); adj[w.b].push(w.a);
+  });
+  /* 电源两极被导线直接连通 = 短路 */
+  var sourceShort=(find(lv.power.p)===find(lv.power.n));
+
+  /* 灯被导线跨接 = 该灯短路 */
+  var lampShort={};
+  lv.lamps.forEach(function(l){ if(find(l.a)===find(l.b)) lampShort[l.id]=true; });
+
+  /* 灯本身也是一条可以通过的边（未被跨接短路的灯） */
+  lv.lamps.forEach(function(l){
+    if(lampShort[l.id]) return;
+    if(!nodes[l.a]||!nodes[l.b]) return;
+    adj[l.a].push(l.b); adj[l.b].push(l.a);
+  });
+
+  /* 枚举从电源正极到负极的简单路径（导线上走） */
+  var paths=[], lim=4000;
+  (function dfs(cur,visited,lampsOnPath){
+    if(paths.length>lim) return;
+    if(cur===lv.power.n){ paths.push(lampsOnPath.slice()); return; }
+    var nb=adj[cur]||[];
+    for(var i=0;i<nb.length;i++){
+      var nx=nb[i];
+      if(visited[nx]) continue;
+      visited[nx]=true;
+      var add=[];
+      lv.lamps.forEach(function(l){
+        if(lampShort[l.id]) return;
+        if((l.a===cur&&l.b===nx)||(l.b===cur&&l.a===nx)){ lampsOnPath.push(l.id); add.push(l.id); }
+      });
+      dfs(nx,visited,lampsOnPath);
+      add.forEach(function(){ lampsOnPath.pop(); });
+      visited[nx]=false;
+    }
+  })(lv.power.p, (function(){ var o={}; o[lv.power.p]=true; return o; })(), []);
+
+  var allIds=lv.lamps.map(function(l){ return l.id; });
+  var res={kind:'open',paths:paths,v:{},sourceShort:sourceShort,lampShort:lampShort};
+
+  if(sourceShort){ res.kind='short'; }
+  else if(!paths.length){ res.kind='open'; }
+  else if(paths.some(function(p){ return p.length===0; })){ res.kind='short'; }
+  else{
+    var first=paths[0], same=true, union={};
+    paths.forEach(function(p){
+      p.forEach(function(id){ union[id]=true; });
+      if(p.length!==first.length) same=false;
+      else for(var i=0;i<p.length;i++) if(p[i]!==first[i]) same=false;
+    });
+    var uCount=Object.keys(union).length;
+    if(uCount<allIds.length) res.kind='partial';
+    else if(same&&first.length===allIds.length&&allIds.length>1) res.kind='series';
+    else if(same&&first.length===allIds.length) res.kind='series';
+    else if(!same&&paths.length===allIds.length) res.kind='parallel';
+    else res.kind='mixed';
+  }
+
+  /* 各灯电压 */
+  var V=lv.V;
+  if(res.kind==='short'){ allIds.forEach(function(id){ res.v[id]=0; }); }
+  else if(res.kind==='open'){ allIds.forEach(function(id){ res.v[id]=0; }); }
+  else{
+    var lit=allIds.filter(function(id){ return !lampShort[id]; });
+    /* 判断是否全部灯在同一条串路上（串联） */
+    var seriesLike=(res.kind==='series');
+    if(seriesLike){
+      var sum=0;
+      lit.forEach(function(id){ var l=findLamp(id); sum+=l.rate*l.rate; });
+      lit.forEach(function(id){
+        var l=findLamp(id);
+        res.v[id]=V*(l.rate*l.rate)/sum;
+      });
+    }else if(res.kind==='parallel'){
+      lit.forEach(function(id){ res.v[id]=V; });
+    }else{
+      /* 部分被跨接或混联：按路径里出现最多的结构估算 */
+      var cnt={};
+      paths.forEach(function(p){ p.forEach(function(id){ cnt[id]=(cnt[id]||0)+1; }); });
+      var nPaths=paths.length;
+      lit.forEach(function(id){
+        if(!cnt[id]){ res.v[id]=0; return; }
+        res.v[id]=(cnt[id]===nPaths)?V:V*cnt[id]/nPaths;
+      });
+    }
+    allIds.forEach(function(id){ if(lampShort[id]) res.v[id]=0; });
+  }
+  return res;
+}
+function findLamp(id){
+  var ls=CS.level.lamps;
+  for(var i=0;i<ls.length;i++) if(ls[i].id===id) return ls[i];
+  return {rate:6,label:''};
+}
+function lampState(id,r){
+  var l=findLamp(id), v=r.v[id]||0;
+  if(r.lampShort[id]) return 'short';
+  if(r.kind==='short'||r.kind==='open') return 'off';
+  if(v>=l.rate*0.95) return 'on';
+  if(v>l.rate*1.15) return 'burn';
+  if(v>0.01) return 'dim';
+  return 'off';
+}
+function checkWin(r){
+  if(!r) return false;
+  var target=CS.level.target;
+  if(r.kind==='short') return false;
+  var allOn=true;
+  CS.level.lamps.forEach(function(l){ if(lampState(l.id,r)!=='on') allOn=false; });
+  if(target==='series') return r.kind==='series'&&allOn;
+  if(target==='parallel') return r.kind==='parallel'&&allOn;
+  return allOn;
+}
+
+/* ---- 台词（按真实电压/电路结构说，面向初中生） ---- */
+function buildLines(r){
+  var lv=CS.level, out=[];
+  if(r.kind==='short'){
+    out.push({who:'解析',text:'电源正负极被导线直接连通了，电流抄近道不走用电器，这就是短路。',tone:'warn'});
+    out.push({who:'保险丝',text:'电流一下子太大，我要熔断了！',tone:'warn'});
+    out.push({who:'电源',text:'快把那条近道拆掉，我撑不住。',tone:'warn'});
+    return out;
+  }
+  if(r.kind==='open'){
+    out.push({who:'解析',text:'这条路还没闭合，电流从电源出来转一圈回不去，什么都不工作。',tone:'warn'});
+    if(lv.sw&&!lv.sw.closed) out.push({who:'开关',text:'我还断着呢，先把我合上再通电。',tone:'warn'});
+    return out;
+  }
+  if(r.kind==='series'){
+    out.push({who:'解析',text:'这是串联：电流只有一条路，过一个用电器就少一点电压。',tone:''});
+  }else if(r.kind==='parallel'){
+    out.push({who:'解析',text:'这是并联：两条支路各走各的，每一支都直接接在电源两端。',tone:''});
+  }else if(r.kind==='partial'){
+    out.push({who:'解析',text:'还有用电器没接进回路，它两端没有电压。',tone:'warn'});
+  }else{
+    out.push({who:'解析',text:'这个接法既有串联又有并联，电流分配不太对。',tone:''});
+  }
+  lv.lamps.forEach(function(l){
+    var v=r.v[l.id]||0, s=lampState(l.id,r);
+    if(s==='on') out.push({who:l.label||'用电器',text:'我两端分到 '+fv(v)+' V，正好等于额定电压 '+(l.rate)+' V，正常干活。',tone:'ok'});
+    else if(s==='burn') out.push({who:l.label||'用电器',text:'我两端有 '+fv(v)+' V，比额定 '+(l.rate)+' V 高出好多，灯丝烧了。',tone:'warn'});
+    else if(s==='short') out.push({who:l.label||'用电器',text:'有一根线把我跨过去了，电流不走我这儿，我一点电压都没有。',tone:'warn'});
+    else if(s==='dim') out.push({who:l.label||'用电器',text:'我只分到 '+fv(v)+' V，离额定 '+(l.rate)+' V 差得远，亮不起来。',tone:'warn'});
+    else out.push({who:l.label||'用电器',text:'我两端是 0 V，根本没有电流通过。',tone:'warn'});
+  });
+  return out;
+}
+
+/* ---- 渲染 ---- */
+function render(){
+  if(!svg||!CS.level) return;
+  clearNode(gWires); clearNode(gLamps); clearNode(gPower);
+  clearNode(gSw); clearNode(gPads); clearNode(gFx);
+  var lv=CS.level, nodes=lv.nodes;
+
+  CS.wires.forEach(function(w){
+    var A=nodes[w.a], B=nodes[w.b];
+    if(!A||!B) return;
+    gWires.appendChild(el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],
+      'class':'wire',stroke:w.locked?'#93a9bf':'#4a88e8',
+      'stroke-width':w.locked?4:5.5}));
+  });
+
+  lv.lamps.forEach(function(l){ drawLamp(l); });
+  drawPower();
+  if(lv.sw) drawSwitch(lv.sw);
+
+  for(var k in nodes){
+    var p=nodes[k];
+    gPads.appendChild(el('circle',{cx:p[0],cy:p[1],r:26,fill:'transparent',
+      'data-node':k,style:'cursor:pointer'}));
+    var dot=el('circle',{cx:p[0],cy:p[1],r:7,'class':'pad'+(CS.sel===k?' sel':'')});
+    gPads.appendChild(dot);
+    if(CS.sel===k){
+      gPads.appendChild(el('circle',{cx:p[0],cy:p[1],r:15,fill:'none',
+        stroke:'#f0a20c','stroke-width':2.5,'stroke-dasharray':'5 4'}));
+    }
+  }
+  if(CS.powered&&CS.result) drawFlows(CS.result);
+  fitHotspots();
+  renderBubbles();
+}
+function drawLamp(l){
+  var c=l.c, s=CS.powered&&CS.result?lampState(l.id,CS.result):'off';
+  var g=el('g',{});
+  var gl=el('circle',{cx:c[0],cy:c[1],r:36,'class':'glow'+(s==='on'?' on':'')});
+  g.appendChild(gl);
+  var body=el('circle',{cx:c[0],cy:c[1],r:24,
+    'class':'glass'+(s==='on'?' on':(s==='dim'?' dim':(s==='burn'||s==='short'?' burned':'')))});
+  if(s==='on'||s==='dim') body.setAttribute('class','glass on');
+  g.appendChild(body);
+  /* 电热丝：圆内锯齿 */
+  var zig='M'+(c[0]-12)+' '+(c[1]+6);
+  for(var i=0;i<4;i++) zig+=' L'+(c[0]-12+i*6+3)+' '+(c[1]-6)+' L'+(c[0]-12+i*6+6)+' '+(c[1]+6);
+  g.appendChild(el('path',{d:zig,fill:'none',stroke:s==='burn'?'#6d7b88':'#e2a33a','stroke-width':2.4,
+    'stroke-linejoin':'round'}));
+  g.appendChild(el('circle',{cx:c[0]-8,cy:c[1]-13,r:3.1,'class':'eye'}));
+  g.appendChild(el('circle',{cx:c[0]+8,cy:c[1]-13,r:3.1,'class':'eye'}));
+  var mouth=el('path',{d:s==='on'?'M'+(c[0]-7)+' '+(c[1]-3)+' Q'+c[0]+' '+(c[1]+4)+' '+(c[0]+7)+' '+(c[1]-3)
+    :'M'+(c[0]-7)+' '+(c[1]+2)+' Q'+c[0]+' '+(c[1]-4)+' '+(c[0]+7)+' '+(c[1]+2),'class':'mouth'});
+  g.appendChild(mouth);
+  if(l.label){
+    var tx=el('text',{x:c[0],y:c[1]+43,'text-anchor':'middle','font-size':12.5,fill:'#738799',
+      'font-weight':'600'});
+    tx.textContent=l.label;
+    g.appendChild(tx);
+  }
+  gLamps.appendChild(g);
+}
+function drawPower(){
+  var lv=CS.level, nodes=lv.nodes;
+  var A=nodes[lv.power.p], B=nodes[lv.power.n];
+  if(!A||!B) return;
+  var g=el('g',{});
+  var x1=A[0]+18, x2=B[0]-18, y=A[1];
+  g.appendChild(el('line',{x1:x1,y1:y,x2:x1+8,y2:y,stroke:'#20303f','stroke-width':3}));
+  g.appendChild(el('line',{x1:x1+8,y1:y-16,x2:x1+8,y2:y+16,stroke:'#20303f','stroke-width':3.6}));
+  g.appendChild(el('line',{x1:x1+20,y1:y-9,x2:x1+20,y2:y+9,stroke:'#20303f','stroke-width':3.6}));
+  g.appendChild(el('line',{x1:x1+20,y1:y,x2:x2,y2:y,stroke:'#20303f','stroke-width':3}));
+  var tx=el('text',{x:(x1+x2)/2+6,y:y-24,'text-anchor':'middle','font-size':13.5,fill:'#20303f',
+    'font-weight':'700'});
+  tx.textContent=lv.V+' V';
+  g.appendChild(tx);
+  var pl=el('text',{x:A[0]-4,y:y+26,'text-anchor':'middle','font-size':11.5,fill:'#8fa2b4'});
+  pl.textContent='+';
+  g.appendChild(pl);
+  var nl=el('text',{x:B[0]+4,y:y+26,'text-anchor':'middle','font-size':11.5,fill:'#8fa2b4'});
+  nl.textContent='−';
+  g.appendChild(nl);
+  gPower.appendChild(g);
+}
+function drawSwitch(sw){
+  var nodes=CS.level.nodes, A=nodes[sw.a], B=nodes[sw.b];
+  if(!A||!B) return;
+  var g=el('g',{});
+  var closed=!!sw.closed;
+  var c=sw.c;
+  var half=sw.dir==='v'?Math.abs(B[1]-A[1])/2:Math.abs(B[0]-A[0])/2;
+  /* 两柱到触点的短引线 */
+  if(sw.dir==='v'){
+    g.appendChild(el('line',{x1:A[0],y1:A[1]+10,x2:A[0],y2:c[1]-half+18,stroke:'#93a9bf','stroke-width':4}));
+    g.appendChild(el('line',{x1:B[0],y1:B[1]-10,x2:B[0],y2:c[1]+half-18,stroke:'#93a9bf','stroke-width':4}));
+  }else{
+    g.appendChild(el('line',{x1:A[0]+10,y1:A[1],x2:c[0]-half+18,y2:A[1],stroke:'#93a9bf','stroke-width':4}));
+    g.appendChild(el('line',{x1:B[0]-10,y1:B[1],x2:c[0]+half-18,y2:B[1],stroke:'#93a9bf','stroke-width':4}));
+  }
+  /* 闸刀 */
+  var x1,y1,x2,y2;
+  if(sw.dir==='v'){
+    x1=c[0]; y1=c[1]-half+18;
+    x2=c[0]+(closed?0:22); y2=closed?c[1]+half-18:c[1]+4;
+  }else{
+    x1=c[0]-half+18; y1=c[1];
+    x2=closed?c[0]+half-18:c[0]+4; y2=c[1]+(closed?0:20);
+  }
+  g.appendChild(el('line',{x1:x1,y1:y1,x2:x2,y2:y2,'class':closed?'sw-on':'sw-off'}));
+  var hit=el('circle',{cx:c[0],cy:c[1],r:24,fill:'transparent','data-hit':'switch',
+    style:'cursor:pointer'});
+  g.appendChild(hit);
+  var tx=el('text',{x:c[0]+(sw.dir==='v'?32:0),y:c[1]+(sw.dir==='v'?4:32),
+    'text-anchor':sw.dir==='v'?'start':'middle','font-size':11.5,fill:'#8fa2b4'});
+  tx.textContent='开关'+(closed?'（合）':'（断）');
+  g.appendChild(tx);
+  gSw.appendChild(g);
+}
+function drawFlows(r){
+  if(r.kind==='short'||r.kind==='open'||!r.paths||!r.paths.length) return;
+  var nodes=CS.level.nodes, lv=CS.level;
+  /* 沿第一条路径画流动光带 */
+  var p=r.paths[0];
+  var pts=[lv.power.p];
+  /* 简化：把路径上的灯逐段连接 */
+  var chain=[];
+  chain.push(lv.power.p);
+  p.forEach(function(id){
+    var l=findLamp(id);
+    chain.push(l.a); chain.push(l.b);
+  });
+  chain.push(lv.power.n);
+  for(var i=0;i<chain.length-1;i++){
+    var A=nodes[chain[i]], B=nodes[chain[i+1]];
+    if(!A||!B) continue;
+    gFx.appendChild(el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],'class':'flow'}));
+  }
+}
+function fitHotspots(){
+  if(!svg) return;
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return;
+  var k=rect.width/VBW;
+  var r=Math.max(24, 23/k);
+  var hs=gPads.querySelectorAll('[data-node]');
+  for(var i=0;i<hs.length;i++) hs[i].setAttribute('r',r);
+  var sw=svg.querySelector('[data-hit="switch"]');
+  if(sw) sw.setAttribute('r',Math.max(22,22/k));
+}
+function renderBubbles(){
+  var box=$('bubbles'); if(!box||!CS.level) return;
+  clearNode(box);
+  if(!CS.lines.length) return;
+  var lv=CS.level, nodes=lv.nodes;
+  var show=CS.lines.slice(-2);
+  show.forEach(function(ln,i){
+    var target=null;
+    if(ln.ref&&nodes[ln.ref]) target=nodes[ln.ref];
+    else if(ln.lamp){ var l=findLamp(ln.lamp); target=l.c; }
+    var d=document.createElement('div');
+    d.className='bubble'+(ln.tone?' '+ln.tone:'')+(show.length>1?' mini':'');
+    var w=document.createElement('span'); w.className='bw'; w.textContent=ln.who;
+    var t=document.createElement('span'); t.className='bt'; t.textContent=ln.text;
+    d.appendChild(w); d.appendChild(t);
+    var left=50, top=8+i*34;
+    if(target){
+      var px=target[0]/VBW*100, py=target[1]/VBH*100;
+      if(px<50){ d.style.left=Math.min(56,px+13)+'%'; }
+      else{ d.style.right=Math.min(56,100-px+13)+'%'; }
+      top=Math.max(4,Math.min(72,py-16));
+      if(!d.style.right) d.style.left=Math.max(2,px-42)+'%';
+    }else{
+      d.style.left='6%';
+    }
+    d.style.top=top+'%';
+    box.appendChild(d);
+  });
+}
+function pushHistory(){
+  CS.history.push(CS.wires.map(function(w){ return {a:w.a,b:w.b,locked:!!w.locked}; }));
+  if(CS.history.length>40) CS.history.shift();
+  CS.future=[];
+}
+function undo(){
+  if(!CS.history.length){ toast('没有可以撤销的操作'); haptic(14); return; }
+  CS.future.push(CS.wires.map(function(w){ return {a:w.a,b:w.b,locked:!!w.locked}; }));
+  CS.wires=CS.history.pop();
+  CS.powered=false; CS.sel=null;
+  render(); toast('撤销了一步'); sndTap();
+}
+function clearWires(){
+  var free=CS.wires.filter(function(w){ return !w.locked; }).length;
+  if(!free){ toast('现在没有可以清空的导线'); haptic(14); return; }
+  pushHistory();
+  CS.wires=CS.wires.filter(function(w){ return w.locked; });
+  CS.powered=false; CS.sel=null;
+  render(); toast('已清空 '+free+' 根自由导线，固定导线保留'); sndTap();
+}
+function haptic(ms){
+  try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){}
+}
+function bumpStage(){
+  var s=$('stage'); if(!s) return;
+  s.classList.remove('shake');
+  void s.offsetWidth;
+  s.classList.add('shake');
+}
+function findWire(a,b){
+  for(var i=0;i<CS.wires.length;i++){
+    var w=CS.wires[i];
+    if((w.a===a&&w.b===b)||(w.a===b&&w.b===a)) return i;
+  }
+  return -1;
+}
+function tapNode(name){
+  if(!CS.level||!CS.level.nodes[name]) return;
+  if(CS.sel===null){ CS.sel=name; sndTap(); haptic(8); render();
+    toast('已选中接线柱，再点另一个接线柱连成导线'); return; }
+  if(CS.sel===name){ CS.sel=null; render(); toast('取消了选中'); return; }
+  var a=CS.sel, b=name;
+  var idx=findWire(a,b);
+  if(idx>=0){
+    var w=CS.wires[idx];
+    if(w.locked){ toast('这两个柱子之间是固定导线，拆不掉'); haptic(16); bumpStage(); return; }
+    pushHistory(); CS.wires.splice(idx,1); CS.powered=false; CS.sel=null;
+    render(); toast('拆掉了一根导线'); sndTap(); return;
+  }
+  pushHistory();
+  CS.wires.push({a:a,b:b});
+  CS.powered=false; CS.sel=null;
+  render(); sndLink(); haptic(9);
+  toast('接上了一根导线');
+}
+function powerOn(){
+  var r=analyze();
+  CS.result=r; CS.powered=true;
+  CS.lines=buildLines(r);
+  var win=checkWin(r);
+  render();
+  if(r.kind==='short'){
+    haptic(60); bumpStage();
+    if(svg){
+      var lv=CS.level, P=lv.nodes[lv.power.p], N=lv.nodes[lv.power.n];
+      for(var i=0;i<7;i++){
+        var sp=el('circle',{cx:(P[0]+N[0])/2,cy:P[1],r:3+i%3,'class':'spark'});
+        sp.style.setProperty('--dx',((i%2?1:-1)*(12+i*4))+'px');
+        sp.style.setProperty('--dy',(-(18+i*5))+'px');
+        gFx.appendChild(sp);
+      }
+      var flash=el('rect',{x:0,y:0,width:VBW,height:VBH,'class':'tripbg'});
+      gFx.appendChild(flash);
+    }
+    say(CS.lines[0].who,CS.lines[0].text,'warn');
+    toast('短路了！合闸跳闸，检查是不是有导线直接连通了电源两极'); sndBoom();
+    return;
+  }
+  var last=CS.lines[CS.lines.length-1];
+  if(win){
+    say('通电成功',last?last.text:'回路接通了。','ok');
+    sndOk();
+    haptic(24);
+    setTimeout(function(){ passStep(); },560);
+  }else{
+    say(last?last.who:'提示',last?last.text:'还不对。','warn');
+    sndBad();
+    bumpStage();
+    haptic(20);
+  }
+}
+
+/* ---- 指针交互 ---- */
+function svgPoint(ev){
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return {x:0,y:0};
+  var k=VBW/rect.width;
+  return {x:(ev.clientX-rect.left)*k, y:(ev.clientY-rect.top)*k};
+}
+function hotRadius(){
+  var rect=svg.getBoundingClientRect();
+  if(!rect.width) return 30;
+  var k=rect.width/VBW;
+  return Math.max(22, 23/k);
+}
+function nearestNode(pt,maxD){
+  var lv=CS.level, best=null, bd=1e9;
+  for(var n in lv.nodes){
+    var p=lv.nodes[n];
+    var dx=p[0]-pt.x, dy=p[1]-pt.y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<bd){ bd=d; best=n; }
+  }
+  if(best===null) return null;
+  if(maxD&&bd>maxD) return null;
+  return {name:best,d:bd};
+}
+function previewAt(pt){
+  var prev=gFx.querySelector('.preview');
+  var ring=gFx.querySelector('.snapRing');
+  if(!prev){ prev=el('path',{'class':'preview'}); gFx.appendChild(prev); }
+  if(!ring){ ring=el('circle',{'class':'snapRing',r:17}); gFx.appendChild(ring); }
+  if(!drag) return;
+  var a=CS.level.nodes[drag.from];
+  prev.setAttribute('d','M'+a[0]+' '+a[1]+' L'+pt.x+' '+pt.y);
+  var near=nearestNode(pt,hotRadius()+6);
+  if(near){
+    var p=CS.level.nodes[near.name];
+    ring.setAttribute('cx',p[0]); ring.setAttribute('cy',p[1]);
+    ring.style.display='';
+  }else ring.style.display='none';
+}
+function clearPreview(){
+  var prev=gFx.querySelector('.preview');
+  var ring=gFx.querySelector('.snapRing');
+  if(prev&&prev.parentNode) prev.parentNode.removeChild(prev);
+  if(ring&&ring.parentNode) ring.parentNode.removeChild(ring);
+}
+function onDown(ev){
+  if(!svg) return;
+  var t=document.elementFromPoint(ev.clientX,ev.clientY);
+  var nodeEl=t&&t.closest?t.closest('[data-node]'):null;
+  if(nodeEl&&nodeEl.getAttribute('data-node')){
+    var name=nodeEl.getAttribute('data-node');
+    ev.preventDefault();
+    drag={from:name,sx:ev.clientX,sy:ev.clientY,moved:false,pt:null};
+    var p=CS.level.nodes[name];
+    var v=el('circle',{r:13,fill:'rgba(47,124,246,.20)',stroke:'#2f7cf6','stroke-width':2,
+      'pointer-events':'none'});
+    v.setAttribute('cx',p[0]); v.setAttribute('cy',p[1]); v.id='pressRing';
+    gFx.appendChild(v);
+    try{ svg.setPointerCapture(ev.pointerId); }catch(e){}
+    return;
+  }
+  var swEl=t&&t.closest?t.closest('[data-hit="switch"]'):null;
+  if(swEl){ ev.preventDefault(); toggleSwitch(); return; }
+  var padHit=t&&t.closest?t.closest('.stage'):null;
+  if(padHit){ toast('按住接线柱再拖，或者点两下接线柱'); bumpStage(); haptic(14); }
+}
+function onMove(ev){
+  if(!drag) return;
+  var dx=ev.clientX-drag.sx, dy=ev.clientY-drag.sy;
+  if(!drag.moved&&Math.sqrt(dx*dx+dy*dy)>9) drag.moved=true;
+  if(!drag.moved) return;
+  ev.preventDefault();
+  var pt=svgPoint(ev);
+  drag.pt=pt;
+  previewAt(pt);
+}
+function onUp(ev){
+  if(!drag) return;
+  var d=drag; drag=null;
+  var pr=document.getElementById('pressRing');
+  if(pr&&pr.parentNode) pr.parentNode.removeChild(pr);
+  clearPreview();
+  if(!d.moved){ tapNode(d.from); return; }
+  var pt=d.pt||svgPoint(ev);
+  var near=nearestNode(pt,hotRadius()+10);
+  if(!near){ toast('松手的地方没有接线柱，线没收上'); bumpStage(); haptic(16); render(); return; }
+  if(near.name===d.from){ toast('拖回自己身上了，换一个接线柱'); bumpStage(); haptic(16); render(); return; }
+  var idx=findWire(d.from,near.name);
+  if(idx>=0){
+    var w=CS.wires[idx];
+    if(w.locked){ toast('这两个柱之间已经有固定导线了'); bumpStage(); haptic(18); render(); return; }
+    pushHistory(); CS.wires.splice(idx,1); CS.powered=false;
+    render(); toast('拆掉了一根导线'); sndTap(); return;
+  }
+  pushHistory();
+  CS.wires.push({a:d.from,b:near.name});
+  CS.powered=false;
+  render(); sndLink(); haptic(9);
+  toast('接上了一根导线');
+}
+function toggleSwitch(){
+  var lv=CS.level;
+  if(!lv.sw){ toast('这一关没有开关，直接接线就行'); bumpStage(); return; }
+  pushHistory();
+  lv.sw.closed=!lv.sw.closed;
+  CS.powered=false; CS.sel=null;
+  render();
+  toast(lv.sw.closed?'开关合上了':'开关断开了');
+  if(lv.sw.closed) sndLink(); else sndTap();
+  haptic(10);
+}
+window.addEventListener('resize',function(){ fitHotspots(); renderBubbles(); });
+window.addEventListener('orientationchange',function(){
+  setTimeout(function(){ fitHotspots(); renderBubbles(); },240);
+});
+/* =====================================================================
+   六、第二问：拖卡片填空（拖动配对，不是选择题）
+   ===================================================================== */
+var PK={st:null,fill:{},sel:null,drag:null,ghost:null};
+
+function buildPick(st){
+  PK.st=st; PK.fill={}; PK.sel=null; PK.drag=null;
+  var html='<div class="pickWrap"><div class="pickPrompt">'+st.prompt+'</div><div class="slots" id="slots">';
+  st.slots.forEach(function(s,i){
+    html+='<div class="slot" data-slot="'+i+'"><span class="sl">'+s.label+'</span>'
+      + '<span class="sv" id="sv'+i+'">拖到这里</span></div>';
+  });
+  html+='</div><div class="cards" id="cards">';
+  st.cards.forEach(function(c){
+    html+='<div class="card" data-card="'+c.id+'">'+c.text+'</div>';
+  });
+  html+='</div></div>';
+  $('panel').innerHTML=html;
+  $('dock').innerHTML='<button id="btnReset">重来</button>';
+  $('btnReset').addEventListener('click',function(){ buildPick(st); });
+  $('slots').addEventListener('click',function(ev){
+    if(PK.just) return;
+    var s=ev.target.closest?ev.target.closest('[data-slot]'):null;
+    if(!s) return;
+    var idx=parseInt(s.getAttribute('data-slot'),10);
+    if(PK.sel) placeCard(idx,PK.sel);
+    else toast('先把下面的一张卡片拖到空上，或者先点卡片再点空');
+  });
+  $('cards').addEventListener('pointerdown',pickDown);
+  say('任务',st.goal,'');
+}
+
+function pickDown(ev){
+  var c=ev.target.closest?ev.target.closest('[data-card]'):null;
+  if(!c) return;
+  if(c.classList.contains('used')) return;
+  ev.preventDefault();
+  PK.drag={id:c.getAttribute('data-card'),sx:ev.clientX,sy:ev.clientY,moved:false};
+}
+/* 拖拽全局监听（只绑一次） */
+document.addEventListener('pointermove',function(ev){
+  if(!PK.drag) return;
+  var dx=ev.clientX-PK.drag.sx, dy=ev.clientY-PK.drag.sy;
+  if(!PK.drag.moved&&Math.sqrt(dx*dx+dy*dy)>8){
+    PK.drag.moved=true;
+    var src=document.querySelector('.card[data-card="'+PK.drag.id+'"]');
+    if(src){
+      var g=src.cloneNode(true);
+      g.className='card ghost';
+      g.style.width=src.getBoundingClientRect().width+'px';
+      document.body.appendChild(g);
+      PK.ghost=g;
+    }
+  }
+  if(PK.drag.moved&&PK.ghost){
+    PK.ghost.style.left=ev.clientX+'px';
+    PK.ghost.style.top=ev.clientY+'px';
+    var el2=document.elementFromPoint(ev.clientX,ev.clientY);
+    var over=el2&&el2.closest?el2.closest('[data-slot]'):null;
+    var all=document.querySelectorAll('.slot');
+    for(var i=0;i<all.length;i++) all[i].classList.remove('hot');
+    if(over) over.classList.add('hot');
+  }
+},{passive:true});
+document.addEventListener('pointerup',function(ev){
+  if(!PK.drag) return;
+  var d=PK.drag; PK.drag=null;
+  if(PK.ghost&&PK.ghost.parentNode) PK.ghost.parentNode.removeChild(PK.ghost);
+  PK.ghost=null;
+  var all=document.querySelectorAll('.slot');
+  for(var i=0;i<all.length;i++) all[i].classList.remove('hot');
+  if(!d.moved){
+    PK.sel=(PK.sel===d.id?null:d.id);
+    refreshCards();
+    if(PK.sel) toast('卡片拿起来了，再点上面的空把它放进去');
+    return;
+  }
+  var t=document.elementFromPoint(ev.clientX,ev.clientY);
+  var slot=t&&t.closest?t.closest('[data-slot]'):null;
+  if(!slot){ toast('松手的地方不是空，卡片弹回去了'); haptic(14); return; }
+  placeCard(parseInt(slot.getAttribute('data-slot'),10), d.id);
+  PK.just=true;
+  setTimeout(function(){ PK.just=false; },0);
+});
+function refreshCards(){
+  var cs=document.querySelectorAll('.card');
+  for(var i=0;i<cs.length;i++){
+    var id=cs[i].getAttribute('data-card');
+    var used=false;
+    for(var k in PK.fill) if(PK.fill[k]===id) used=true;
+    cs[i].classList.toggle('used',used);
+    cs[i].classList.toggle('sel',PK.sel===id);
+  }
+}
+function placeCard(idx,cardId){
+  var st=PK.st;
+  if(!st) return;
+  /* 同一张卡放到别的空里，先从原来的空撤掉 */
+  for(var k in PK.fill) if(PK.fill[k]===cardId) delete PK.fill[k];
+  PK.fill[idx]=cardId;
+  PK.sel=null;
+  refreshCards();
+  var card=null;
+  st.cards.forEach(function(c){ if(c.id===cardId) card=c; });
+  var sv=$('sv'+idx);
+  if(sv) sv.textContent=card?card.text:'';
+  var full=true;
+  st.slots.forEach(function(s,i){ if(!PK.fill[i]) full=false; });
+  if(!full){ toast('这一个空填好了，继续填完剩下的'); sndTap(); haptic(9); return; }
+  /* 全部填满 → 判定 */
+  var bad=[];
+  st.slots.forEach(function(s,i){
+    var acc=s.accept instanceof Array?s.accept:[s.accept];
+    if(acc.indexOf(PK.fill[i])<0) bad.push(i);
+  });
+  if(!bad.length){
+    st.slots.forEach(function(s,i){
+      var el3=$('sv'+i);
+      if(el3&&el3.parentNode) el3.parentNode.classList.add('ok');
+    });
+    var why=[];
+    st.slots.forEach(function(s){ if(s.why) why.push(s.why); });
+    say('判定正确',why.join(' '),'ok');
+    sndOk(); haptic(26);
+    setTimeout(function(){ passStep(); },620);
+  }else{
+    bad.forEach(function(i){
+      var el4=$('sv'+i);
+      if(el4&&el4.parentNode) el4.parentNode.classList.add('bad');
+    });
+    var wrongCard=null;
+    st.cards.forEach(function(c){ if(c.id===PK.fill[bad[0]]) wrongCard=c; });
+    var txt=(wrongCard&&wrongCard.bad)?wrongCard.bad:(st.slots[bad[0]].bad||'这个空填得不对。');
+    say('判定错误',txt,'warn');
+    sndBad(); haptic(22);
+    setTimeout(function(){
+      st.slots.forEach(function(s,i){
+        var el5=$('sv'+i);
+        if(el5){ el5.textContent='拖到这里'; if(el5.parentNode) el5.parentNode.classList.remove('ok','bad'); }
+      });
+      PK.fill={}; PK.sel=null; refreshCards();
+      toast('填错了，重新拖一次');
+    },900);
+  }
+}
+
+/* =====================================================================
+   七、力学 / 综合调参台（拖滑块改参数，按真实公式实时算）
+   ===================================================================== */
+function buildSlider(st){
+  var panel=$('panel');
+  panel.innerHTML=
+    '<div class="labWrap">'
+    + '<div class="scene"><svg id="scene" viewBox="0 0 480 300" aria-label="物理情境图"></svg></div>'
+    + '<div class="readRow" id="readRow"></div>'
+    + '<div class="slideBox">'
+    +   '<div class="sl">'+st.label+'</div>'
+    +   '<div class="sd">'+st.sub+'</div>'
+    +   '<input type="range" id="rng" min="'+st.min+'" max="'+st.max+'" step="'+st.step+'" value="'+st.value+'">'
+    +   '<div class="sd" style="display:flex;justify-content:space-between">'
+    +     '<span>'+st.min+' '+st.unit+'</span><span>'+st.max+' '+st.unit+'</span></div>'
+    + '</div></div>';
+  $('dock').innerHTML='<button class="primary" id="btnCheck">判定一下</button>'
+    + '<button id="btnReset">复位</button>';
+  var rng=$('rng');
+  rng.setAttribute('data-guide','1');
+  function upd(){
+    var v=parseFloat(rng.value);
+    var r=st.calc(v);
+    var rows='';
+    r.read.forEach(function(it){
+      rows+='<div class="readBox '+(it.state||'')+'"><div class="k">'+it.k+'</div><div class="v">'+it.v+'</div></div>';
+    });
+    $('readRow').innerHTML=rows;
+    var over=false;
+    r.read.forEach(function(it){ if(it.state==='over') over=true; });
+    rng.classList.toggle('over',over);
+    drawScene(st.scene,v,r);
+  }
+  rng.addEventListener('input',upd);
+  rng.addEventListener('change',function(){
+    var v=parseFloat(rng.value);
+    var r=st.calc(v);
+    if(r.ok) judgeSlider(st,v);
+    else{
+      var over=null;
+      r.read.forEach(function(it){ if(it.state==='over'&&!over) over=it; });
+      var txt=over?(over.k.split('=')[0].trim()+' '+over.v+'，'+r.note):r.note;
+      say('还没达标',txt+' 再调一调。','warn');
+      haptic(14);
+    }
+  });
+  $('btnCheck').addEventListener('click',function(){ judgeSlider(st,parseFloat(rng.value)); });
+  $('btnReset').addEventListener('click',function(){ rng.value=st.value; upd(); toast('参数已复位'); sndTap(); });
+  upd();
+  say('任务',st.goal,'');
+}
+function judgeSlider(st,v){
+  var r=st.calc(v);
+  var rows=[];
+  r.read.forEach(function(it){ rows.push(it.k+'='+it.v); });
+  if(r.ok){
+    say('判定正确',r.note+' 数值对上了：'+rows.join('，')+'。','ok');
+    sndOk(); haptic(26);
+    setTimeout(function(){ passStep(); },520);
+  }else{
+    var over=null;
+    r.read.forEach(function(it){ if(it.state==='over'&&!over) over=it; });
+    var txt=over?(over.k.split('=')[0].trim()+' 已经到 '+over.v+'，'+r.note):(r.note+' 现在的数值还没对上。');
+    say('判定错误',txt,'warn');
+    sndBad(); haptic(22);
+  }
+}
+
+/* ---- 情境示意图 ---- */
+function drawScene(kind,v,r){
+  var s=$('scene'); if(!s) return;
+  var g='';
+  if(kind==='pressure') g=scenePressure(v);
+  else if(kind==='area') g=sceneArea(v);
+  else if(kind==='time') g=sceneTime(v);
+  else if(kind==='buoyancy') g=sceneBuoy(v);
+  else if(kind==='divider') g=sceneDivider(v);
+  else if(kind==='spring') g=sceneSpring(v);
+  s.innerHTML=g;
+}
+function txt(x,y,str,size,fill,anchor,weight){
+  return '<text x="'+x+'" y="'+y+'" font-size="'+(size||12.5)+'" fill="'+(fill||'#5b7086')+'"'
+    + ' text-anchor="'+(anchor||'middle')+'" font-family="system-ui,Microsoft YaHei,sans-serif"'
+    + (weight?' font-weight="'+weight+'"':'')+'>'+str+'</text>';
+}
+function scenePressure(m){
+  var kPa=(1000+m)*GRAV/0.2/1000;
+  var heapH=Math.max(2,m/1000*44);
+  var barW=Math.min(1,kPa/120)*360;
+  var over=kPa>80;
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  g+='<line x1="26" y1="242" x2="454" y2="242" stroke="#c9d8e6" stroke-width="3" stroke-linecap="round"/>';
+  /* 麦仓 */
+  g+='<rect x="112" y="'+(150-heapH)+'" width="92" height="'+heapH+'" fill="#f7d986" stroke="#dcb349" stroke-width="2.2" rx="4"/>';
+  /* 车体 */
+  g+='<rect x="88" y="150" width="252" height="66" rx="12" fill="#eef5fc" stroke="#7fa6c9" stroke-width="3"/>';
+  g+='<rect x="230" y="166" width="86" height="34" rx="7" fill="#dceaf8" stroke="#9db9d2" stroke-width="2"/>';
+  g+=txt(273,188,'收割机',13,'#42627f');
+  g+='<circle cx="136" cy="224" r="18" fill="#dfe9f3" stroke="#7fa6c9" stroke-width="3"/>';
+  g+='<circle cx="300" cy="224" r="18" fill="#dfe9f3" stroke="#7fa6c9" stroke-width="3"/>';
+  /* 接触面 */
+  g+='<rect x="120" y="240" width="196" height="7" rx="3.5" fill="#9fb7cd"/>';
+  g+=txt(218,268,'总接触面积 S = 0.2 m²',12,'#7b8d9f');
+  g+=txt(158,142,'小麦 '+fv(m)+' kg',13,'#8a6a1d','middle','700');
+  /* 压强条 */
+  g+='<rect x="60" y="280" width="360" height="12" rx="6" fill="#eef3f9" stroke="#dfe9f3"/>';
+  g+='<rect x="60" y="280" width="'+barW+'" height="12" rx="6" fill="'+(over?'#e04a3f':'#12a06a')+'"/>';
+  g+='<line x1="300" y1="276" x2="300" y2="296" stroke="#c0392b" stroke-width="2" stroke-dasharray="3 3"/>';
+  g+=txt(300,272,'80 kPa 上限',11,'#c0392b');
+  g+=txt(240,20,'对地压强 '+fv(kPa)+' kPa',14,over?'#e04a3f':'#12a06a','middle','700');
+  return g;
+}
+function sceneArea(v){
+  var S=3600*v*2, mu=S*0.0015;
+  var w=Math.min(300,60+v*90);
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  g+='<rect x="40" y="60" width="400" height="170" rx="10" fill="#f2f9ef" stroke="#bcd9c0" stroke-width="2.5"/>';
+  for(var i=1;i<8;i++) g+='<line x1="'+(40+i*50)+'" y1="60" x2="'+(40+i*50)+'" y2="230" stroke="#d8ead5" stroke-width="1.5"/>';
+  for(var j=1;j<4;j++) g+='<line x1="40" y1="'+(60+j*42.5)+'" x2="440" y2="'+(60+j*42.5)+'" stroke="#d8ead5" stroke-width="1.5"/>';
+  /* 已割过的窄条 */
+  g+='<rect x="60" y="150" width="'+w+'" height="34" fill="#f7d986" stroke="#dcb349" stroke-width="2" rx="6"/>';
+  g+=txt(70,144,'割幅 2 m',12,'#8a6a1d','start');
+  /* 车速箭头 */
+  g+='<line x1="70" y1="205" x2="'+(70+40+v*40)+'" y2="205" stroke="#2f7cf6" stroke-width="3.5" stroke-linecap="round"/>';
+  g+='<path d="M'+(70+40+v*40)+' 199 l12 6 l-12 6 z" fill="#2f7cf6"/>';
+  g+=txt(120,196,'v = '+fv(v)+' m/s',13,'#2f7cf6','start','700');
+  g+=txt(240,262,'1 小时前进 '+fv(3600*v)+' m，割 '+fv(S)+' m²',12.5,'#5b7086');
+  g+=txt(240,16,'折合 '+fv(mu)+' 亩',17,Math.abs(mu-10.8)<=0.4?'#12a06a':'#c0392b','middle','700');
+  return g;
+}
+function sceneTime(tmin){
+  var dt=(3000*tmin*60*0.9)/(4200*30);
+  var T=20+dt;
+  var lvl=Math.max(0,Math.min(1,(T-20)/40));
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  /* 水箱 */
+  g+='<rect x="70" y="70" width="130" height="170" rx="14" fill="#eef6fd" stroke="#8fb4d3" stroke-width="3"/>';
+  g+='<rect x="78" y="'+(232-160*lvl)+'" width="114" height="'+(160*lvl+4)+'" rx="8" fill="#bfe0f6" opacity="0.9"/>';
+  g+='<rect x="86" y="200" width="98" height="8" rx="4" fill="#e0a13a"/>';
+  g+=txt(135,60,'电热水器 30 L',12.5,'#5b7086');
+  /* 温度计 */
+  g+='<rect x="300" y="60" width="26" height="180" rx="13" fill="#f1f6fb" stroke="#c6d8e8" stroke-width="2.5"/>';
+  var hh=Math.max(4,Math.min(180,(T)/80*180));
+  g+='<rect x="304" y="'+(236-hh)+'" width="18" height="'+hh+'" rx="9" fill="'+(T>=46.4?'#e0733f':'#f0a20c')+'"/>';
+  g+=txt(313,272,T>=46.4?'47 ℃':'?',13,T>=46.4?'#12a06a':'#8a6a1d','middle','700');
+  g+=txt(378,120,'目标 20 ℃ → 47 ℃',12.5,'#5b7086');
+  g+=txt(378,146,'当前约 '+fv(T)+' ℃',14,Math.abs(T-47)<=0.6?'#12a06a':'#5b7086','middle','700');
+  g+=txt(378,186,'I = P/U ≈ 13.6 A',12,'#5b7086');
+  g+=txt(378,210,'Q吸 = 3.402×10⁶ J',12,'#5b7086');
+  g+=txt(240,24,'通电 '+fv(tmin)+' min',17,'#2f7cf6','middle','700');
+  return g;
+}
+function sceneBuoy(h){
+  var depth=h/0.6;
+  var surf=200-depth*140;
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  g+='<rect x="90" y="60" width="300" height="210" rx="12" fill="#f7fbff" stroke="#8fb4d3" stroke-width="3"/>';
+  g+='<rect x="96" y="'+surf+'" width="288" height="'+(266-surf)+'" rx="6" fill="#cfe8fa" opacity="0.85"/>';
+  g+='<line x1="96" y1="'+surf+'" x2="384" y2="'+surf+'" stroke="#4a95c9" stroke-width="2.5"/>';
+  /* 弹簧 */
+  var spr='M240 62';
+  for(var i=0;i<7;i++) spr+=' L'+(i%2?252:228)+' '+(70+i*9);
+  spr+=' L240 '+(70+63)+' L240 148';
+  g+='<path d="'+spr+'" fill="none" stroke="#8ea6bd" stroke-width="3" stroke-linejoin="round"/>';
+  /* M 圆柱 */
+  g+='<rect x="206" y="148" width="68" height="52" rx="6" fill="#e8eef6" stroke="#7f96ad" stroke-width="3"/>';
+  g+=txt(240,180,'M',14,'#4a6076','middle','700');
+  g+=txt(288,206,'M 高 60 cm，底面积 100 cm²',12,'#7b8d9f','start');
+  /* 浮力箭头 */
+  var fa=depth*40+4;
+  g+='<line x1="180" y1="'+(200)+'" x2="180" y2="'+(200-fa)+'" stroke="#12a06a" stroke-width="3.5" stroke-linecap="round"/>';
+  g+='<path d="M175 '+(200-fa)+' l5 -10 l5 10 z" fill="#12a06a"/>';
+  g+=txt(150,196,'F浮',12.5,'#12a06a','end','700');
+  g+=txt(240,20,'浸入 '+fv(h*100)+' cm',17,'#2f7cf6','middle','700');
+  g+=txt(240,290,'水面',12,'#4a95c9');
+  return g;
+}
+function sceneDivider(L){
+  var R1=L/40*20, U1=15*R1/(10+R1);
+  var py=60+L/40*170;
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  /* 金属棒 */
+  g+='<rect x="352" y="56" width="18" height="180" rx="9" fill="#e8eef6" stroke="#7f96ad" stroke-width="3"/>';
+  g+=txt(392,70,'R1 总长 40 cm',12,'#7b8d9f','start');
+  g+=txt(392,88,'共 20 Ω',12,'#7b8d9f','start');
+  /* 导线 */
+  g+='<path d="M70 236 L70 60 L352 60" fill="none" stroke="#93a9bf" stroke-width="4" stroke-linejoin="round"/>';
+  g+='<path d="M370 236 L430 236 L430 200" fill="none" stroke="#93a9bf" stroke-width="4" stroke-linejoin="round"/>';
+  g+='<path d="M70 236 L150 236" fill="none" stroke="#93a9bf" stroke-width="4"/>';
+  /* 电源 */
+  g+='<line x1="150" y1="236" x2="176" y2="236" stroke="#20303f" stroke-width="3"/>';
+  g+='<line x1="176" y1="220" x2="176" y2="252" stroke="#20303f" stroke-width="3.6"/>';
+  g+='<line x1="188" y1="227" x2="188" y2="245" stroke="#20303f" stroke-width="3.6"/>';
+  g+='<line x1="188" y1="236" x2="214" y2="236" stroke="#20303f" stroke-width="3"/>';
+  g+=txt(182,272,'15 V',12.5,'#20303f','middle','700');
+  /* R0 */
+  g+='<rect x="214" y="224" width="46" height="24" rx="5" fill="#fff" stroke="#7f96ad" stroke-width="3"/>';
+  g+='<line x1="260" y1="236" x2="300" y2="236" stroke="#93a9bf" stroke-width="4"/>';
+  g+=txt(237,222,'R0=10 Ω',11.5,'#7b8d9f');
+  /* 电压表 */
+  g+='<circle cx="330" cy="236" r="17" fill="#fff" stroke="#2f7cf6" stroke-width="3"/>';
+  g+=txt(330,241,'V',14,'#2f7cf6','middle','700');
+  g+='<line x1="300" y1="236" x2="313" y2="236" stroke="#2f7cf6" stroke-width="3"/>';
+  g+='<line x1="347" y1="236" x2="370" y2="236" stroke="#2f7cf6" stroke-width="3"/>';
+  /* 滑片 P */
+  g+='<line x1="318" y1="'+py+'" x2="352" y2="'+py+'" stroke="#f0a20c" stroke-width="4" stroke-linecap="round"/>';
+  g+='<circle cx="352" cy="'+py+'" r="6" fill="#f0a20c"/>';
+  g+=txt(310,py+18,'滑片 P',11.5,'#a5760a','end');
+  g+=txt(240,24,'接入 '+fv(L)+' cm  →  电压表 '+fv(U1)+' V',17,
+    Math.abs(U1-10)<=0.2?'#12a06a':'#2f7cf6','middle','700');
+  return g;
+}
+function sceneSpring(dL){
+  var L=40-dL; if(L<0) L=0;
+  var R1=L/40*20, I=15/(10+R1), U1=I*R1, dU=10-U1;
+  var g='<rect x="0" y="0" width="480" height="300" fill="#fbfdff"/>';
+  /* 支架 */
+  g+='<line x1="60" y1="40" x2="300" y2="40" stroke="#b9cde4" stroke-width="5" stroke-linecap="round"/>';
+  var spr='M180 42';
+  var n=7, seg=Math.max(3,Math.min(12,60+dL*1.2));
+  for(var i=0;i<n;i++) spr+=' L'+(i%2?196:164)+' '+(48+i*seg/2*1.2);
+  var botEnd=48+n*seg/2*1.2;
+  spr+=' L180 '+botEnd;
+  g+='<path d="'+spr+'" fill="none" stroke="#8ea6bd" stroke-width="3" stroke-linejoin="round"/>';
+  /* M */
+  g+='<rect x="148" y="'+botEnd+'" width="64" height="46" rx="6" fill="#e8eef6" stroke="#7f96ad" stroke-width="3"/>';
+  g+=txt(180,botEnd+30,'M',14,'#4a6076','middle','700');
+  /* 水面 */
+  var surf=Math.max(botEnd+8, 250-dL*3.2);
+  g+='<rect x="90" y="'+surf+'" width="230" height="'+(286-surf)+'" rx="6" fill="#cfe8fa" opacity="0.7"/>';
+  g+='<line x1="90" y1="'+surf+'" x2="320" y2="'+surf+'" stroke="#4a95c9" stroke-width="2.5"/>';
+  g+=txt(320,surf+16,'水面',11.5,'#4a95c9','start');
+  /* 右侧读数 */
+  g+='<rect x="344" y="70" width="112" height="150" rx="12" fill="#f7fbff" stroke="#dfeaf7" stroke-width="2.5"/>';
+  g+=txt(400,100,'电压表示数',12,'#7b8d9f');
+  g+=txt(400,132,fv(U1)+' V',18,'#2f7cf6','middle','700');
+  g+=txt(400,166,'变化了',12,'#7b8d9f');
+  g+=txt(400,196,fv(dU)+' V',18,Math.abs(dU-5)<=0.2?'#12a06a':'#5b7086','middle','700');
+  g+=txt(240,22,'弹簧长度增加 '+fv(dL)+' cm',17,'#2f7cf6','middle','700');
+  return g;
+}
+
+/* =====================================================================
+   八、启动 + 浏览器自检钩子
+   ===================================================================== */
+renderMap();
+(function(){ var a=G.auto; G.auto=false;
+  say('欢迎','三个世界，每个世界两个小技能加一个关底 BOSS。点第一个小关开始。',null);
+  G.auto=a; })();
+
+window.__pb={
+  version:1,
+  mapState:function(){
+    return WORLDS.map(function(w,wi){
+      return {id:w.id,name:w.name,unlocked:worldUnlocked(wi),done:isWorldDone(w.id),
+        nodes:w.nodes.map(function(n,ni){
+          return {id:n.id,name:n.name,kind:n.kind,open:nodeUnlocked(w,ni),done:!!G.progress[n.id]};
+        })};
+    });
+  },
+  view:function(){ return G.view; },
+  open:function(id){ openNode(id); },
+  back:function(){ goMap(); },
+  step:function(){
+    var st=curStep();
+    return {node:G.node?G.node.id:null,idx:G.step,hp:G.hp,hpMax:G.hpMax,
+      type:st?st.type:null,goal:st?st.goal:null,sheet:$('sheet').classList.contains('on')};
+  },
+  /* 电路：返回某个接线柱在屏幕上的坐标 */
+  point:function(name){
+    var rect=svg.getBoundingClientRect(), p=CS.level.nodes[name];
+    if(!p) return null;
+    var k=rect.width/VBW;
+    return {x:rect.left+p[0]*k, y:rect.top+p[1]*k};
+  },
+  switchPoint:function(){
+    var lv=CS.level; if(!lv.sw) return null;
+    var rect=svg.getBoundingClientRect(), k=rect.width/VBW, c=lv.sw.c;
+    return {x:rect.left+c[0]*k, y:rect.top+c[1]*k};
+  },
+  circuit:function(){
+    var r=CS.result;
+    return {level:CS.level.tag,target:CS.level.target,wires:CS.wires.length,
+      powered:CS.powered,kind:r?r.kind:null,v:r?r.v:null,
+      switchClosed:CS.level.sw?!!CS.level.sw.closed:null,
+      wiresList:CS.wires.map(function(w){ return w.a+'-'+w.b;}),
+      win:r?checkWin(r):false};
+  },
+  /* 卡片 / 空 / 滑块坐标 */
+  cardPoint:function(id){
+    var c=document.querySelector('.card[data-card="'+id+'"]');
+    if(!c) return null;
+    var b=c.getBoundingClientRect();
+    return {x:b.left+b.width/2, y:b.top+b.height/2};
+  },
+  slotPoint:function(i){
+    var s=document.querySelector('.slot[data-slot="'+i+'"]');
+    if(!s) return null;
+    var b=s.getBoundingClientRect();
+    return {x:b.left+b.width/2, y:b.top+b.height/2};
+  },
+  rng:function(){
+    var r=$('rng'); if(!r) return null;
+    return {min:parseFloat(r.min),max:parseFloat(r.max),step:parseFloat(r.step),
+      value:parseFloat(r.value),
+      box:(function(){ var b=r.getBoundingClientRect(); return {x:b.left,y:b.top,w:b.width,h:b.height}; })()};
+  },
+  setRng:function(v){
+    var r=$('rng'); if(!r) return false;
+    r.value=String(v);
+    r.dispatchEvent(new Event('input',{bubbles:true}));
+    r.dispatchEvent(new Event('change',{bubbles:true}));
+    return true;
+  },
+  readout:function(){
+    var box=$('readRow'); if(!box) return [];
+    var out=[];
+    var items=box.querySelectorAll('.readBox');
+    for(var i=0;i<items.length;i++){
+      out.push({k:items[i].querySelector('.k').textContent,
+                v:items[i].querySelector('.v').textContent,
+                cls:items[i].className});
+    }
+    return out;
+  },
+  slots:function(){
+    var out=[]; var ss=document.querySelectorAll('.slot');
+    for(var i=0;i<ss.length;i++){
+      out.push({i:i,label:ss[i].querySelector('.sl').textContent,
+                value:ss[i].querySelector('.sv').textContent,cls:ss[i].className});
+    }
+    return out;
+  },
+  say:function(){
+    var t=document.querySelector('.say .txt');
+    return t?t.textContent:'';
+  },
+  padMinPx:function(){
+    var rect=svg?svg.getBoundingClientRect():null;
+    if(!rect||!rect.width) return 0;
+    var k=rect.width/VBW;
+    return 2*Math.max(22,23/k)*k;
+  },
+  overflow:function(){
+    return {docW:document.documentElement.scrollWidth,
+            winW:window.innerWidth,
+            over:document.documentElement.scrollWidth>window.innerWidth+1};
+  }
+};
+
+})();
+</script>
+</body>
+</html>
