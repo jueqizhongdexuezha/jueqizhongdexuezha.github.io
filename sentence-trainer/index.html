@@ -298,6 +298,13 @@
   }
   .pTtl { font-size: 14px; font-weight: 700; color: #6b5643; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .pTtl span { font-size: 11px; font-weight: 400; color: #b09a84; }
+  /* 20261219 P3：从词库带词过来时的提示条 */
+  .carryTip {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    background: #fff6e6; border: 1px solid #f2dfbe;
+    font-size: 13px; line-height: 1.55; color: #8a6a3c;
+  }
+  .carryTip b { color: #b5713a; }
   #taInput {
     width: 100%; margin-top: 10px; padding: 11px 12px; min-height: 128px; flex: 1 1 auto;
     border-radius: 11px; border: 1px solid #e8dac6; background: #fdfaf5;
@@ -1383,6 +1390,8 @@
 
     <div class="pasteBox">
       <div class="pTtl">新学会的词粘这儿 <span>空格、逗号、换行都行，一次好几个</span></div>
+      <!-- 20261219 P3：从词库点「投喂给小松鼠」过来时，这里显示带过来了几个词 -->
+      <div class="carryTip" id="carryTip" style="display:none;"></div>
       <textarea id="taInput" placeholder="例如：&#10;harvest, orchard, curious&#10;squirrel acorn gather" spellcheck="false"></textarea>
       <div class="pasteBar">
         <span class="hint" id="parseHint">识别到 0 个单词</span>
@@ -2036,6 +2045,10 @@
   .chip.sag { opacity: .6; }
   .chip.sag .cone { filter: grayscale(1); }
   .chip.dry { border-color: #d99b56; box-shadow: 0 1.5px 0 #f0d3ae; }
+
+  /* ===== 20261220 P4：答错就在题面提示栏（红标那块）写清错在哪 ===== */
+  .qTip.wrong { background:#fff1ef; border-color:#f0b4ab; color:#a5372a; }
+  .qTip.wrong i, .qTip.wrong b { color:#c0392b; }
 </style>
 <div id="vrMask" aria-hidden="true">
   <div class="vrCard" role="dialog" aria-label="变式关">
