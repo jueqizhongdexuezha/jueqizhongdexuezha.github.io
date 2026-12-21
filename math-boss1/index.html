@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BOSS 1 · 三分角器</title>
+<style>
+:root{
+  --bg:#FBF7F0;--card:#FFFFFF;--line:#E7DECD;--pri:#2F5FD0;--sec:#C2410C;
+  --ok:#17855A;--tx:#2A2118;--mu:#7A6C58;--soft:#F5EEE2;--bar:#F1E9DB;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+
+#topbar{flex:0 0 auto;height:42px;display:flex;align-items:center;gap:8px;padding:0 12px}
+#topbar .crumb{font-size:14px;font-weight:800;color:var(--mu);letter-spacing:.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#topbar .sp{flex:1 1 auto}
+.tbtn{height:30px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  color:var(--pri);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;flex:0 0 auto}
+.tbtn:active{transform:translateY(1px)}
+
+.view{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:none;padding:0 12px 12px}
+.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 2px 8px rgba(120,100,70,.06)}
+
+.hero{padding:2px 2px 8px}
+.hero h1{margin:0;font-size:20px;line-height:1.25;font-weight:800;letter-spacing:.3px}
+.hero .sub{margin:4px 0 0;font-size:12.5px;color:var(--mu);font-weight:600}
+
+.qcard{padding:10px 12px 8px}
+.qbody p{margin:0;font-size:12.8px;line-height:1.55}
+.qbody p+p{margin-top:5px}
+.qbody b{font-weight:800}
+.ifline{font-size:12px;color:var(--mu)}
+.qfig{position:relative;height:186px;margin-top:8px;border:1px solid #F0E8DA;border-radius:12px;
+  background:#FFFDF9;overflow:hidden}
+.qfig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* 主厅自适应：图形区吃掉剩余高度（下方不再留大块空白），下限只保底不裁字 */
+#v-hall.on{display:flex;flex-direction:column}
+#v-hall .hero,#v-hall .skgroup,#v-hall #bossBtn,#v-hall .hint{flex:0 0 auto}
+#v-hall .qcard{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#v-hall .qcard>.qbody{flex:0 0 auto}
+#v-hall .qfig{flex:1 1 auto;height:226px;min-height:118px;max-height:none}
+/* 进度条与技能卡贴成一组 */
+.skgroup{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.skgroup .prog{margin-top:0}
+.skgroup .sks{margin-top:0}
+.qnote{margin:7px 0 0;font-size:12px;font-weight:700;color:var(--ok);display:flex;gap:5px;align-items:flex-start;line-height:1.4}
+.qnote i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;margin-top:5px}
+/* 关卡页纵向自适应：画布吃掉剩余高度（原固定高度降级为下限），图形按等比放大居中，不会裁切 */
+#v-skill.on{display:flex;flex-direction:column}
+#v-skill>*{flex:0 0 auto;min-height:0}
+#v-skill>.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#v-skill .stage>*{flex:0 0 auto;min-height:0}
+#v-skill .cvsWrap{flex:1 1 auto;min-height:min(252px,33vh)}
+
+.prog{padding:9px 12px 11px;margin-top:10px}
+.progTop{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;color:var(--mu);font-weight:700}
+.progTop b{color:var(--tx);font-size:13.5px}
+.bar{height:8px;border-radius:5px;background:#E1D6C1;overflow:hidden;margin-top:7px;
+  box-shadow:inset 0 0 0 1px #D6C9B0}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:5px;transition:width .35s ease}
+
+.sks{display:grid;gap:8px;margin-top:10px}
+.sk{display:flex;align-items:center;gap:10px;padding:9px 12px;width:100%;text-align:left;
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 2px 8px rgba(120,100,70,.06);font:inherit;color:inherit;min-width:0}
+.sk:active{transform:translateY(1px)}
+.sk .ic{flex:0 0 auto;width:36px;height:36px;border-radius:11px;background:var(--soft);
+  display:flex;align-items:center;justify-content:center}
+.sk .tx{flex:1 1 auto;min-width:0;overflow:hidden}
+.sk .tx b{display:block;font-size:14px;font-weight:800;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .tx i{display:block;font-style:normal;font-size:11.5px;color:var(--mu);font-weight:600;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .go{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--pri)}
+.sk.lock{opacity:.66}
+.sk.lock .go{color:var(--mu)}
+
+.bossBtn{margin-top:10px;width:100%;height:50px;border-radius:15px;border:0;background:var(--pri);
+  color:#fff;font:inherit;font-size:16.5px;font-weight:800;letter-spacing:.5px}
+.bossBtn[disabled]{background:#E7DECD;color:#9C8E78}
+.bossBtn:not([disabled]):active{transform:translateY(1px)}
+.hint{margin:7px 0 0;text-align:center;font-size:12px;color:var(--mu);font-weight:800;letter-spacing:.2px}
+
+.skhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0}
+.skhead .sktitle{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skhead .sklv{flex:0 0 auto;font-size:12.5px;font-weight:800;color:var(--tx);background:#F3EAD9;
+  border:1px solid #E3D7C0;border-radius:8px;padding:3px 9px;white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.sktip{margin:6px 0 0;padding:0 2px;font-size:12.5px;font-weight:700;color:var(--sec)}
+.tabs{display:flex;align-items:center;flex-wrap:nowrap;gap:3px;margin-top:9px}
+.tab{flex:1 1 0;min-width:0;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--mu);
+  font:inherit;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;
+  padding:0 2px;white-space:nowrap;overflow:hidden}
+.tab .lb{overflow:hidden;text-overflow:clip}
+.flow{flex:0 0 auto;font-size:11.5px;font-weight:800;line-height:1;color:var(--mu);
+  pointer-events:none;user-select:none;-webkit-user-select:none}
+.flow.on{color:var(--ok)}
+.tab.done{background:#EAF5EF;border-color:#BFE0CE;color:var(--ok)}
+.tab.on{border-color:var(--pri);color:var(--pri);box-shadow:0 0 0 2px rgba(47,95,208,.14)}
+.tab.on.done{color:var(--ok);border-color:var(--ok);box-shadow:0 0 0 2px rgba(23,133,90,.14)}
+.tab .tk{font-size:11px}
+
+.stage{padding:10px 12px 12px;margin-top:9px}
+.stageT{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:7px}
+.stageT .num{flex:0 0 auto;width:19px;height:19px;border-radius:50%;background:var(--pri);color:#fff;
+  font-size:11.5px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.cvsWrap{position:relative;height:min(252px,33vh);margin-top:7px;border-radius:12px;
+  background:#FFFDF9;border:1px solid #F0E8DA;overflow:hidden;touch-action:none}
+.cvsWrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.cvsWrap canvas.drag{cursor:grabbing}
+/* 拖动时图形区内的实时读数 */
+.hud{position:absolute;top:8px;right:8px;z-index:3;pointer-events:none;text-align:right;
+  background:rgba(255,253,249,.95);border:1px solid var(--line);border-radius:11px;
+  padding:5px 9px 6px;box-shadow:0 2px 8px rgba(120,100,70,.12);max-width:calc(100% - 16px)}
+.hud .v{display:block;font-size:19px;line-height:1.15;font-weight:800;color:var(--pri);
+  white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.hud .h{display:block;margin-top:2px;font-size:11.5px;line-height:1.3;font-weight:800;color:var(--sec)}
+.hud .h.ok{color:var(--ok)}
+.hud.bump .v{animation:hbump .2s ease-out}
+@keyframes hbump{from{transform:translateY(-1px) scale(1.07);opacity:.6}to{transform:none;opacity:1}}
+.read{margin:8px 0 0;font-size:12.8px;line-height:1.5;color:var(--tx);font-weight:600;min-height:19px}
+.feed{margin:5px 0 0;font-size:12.8px;line-height:1.5;font-weight:800;min-height:19px}
+.feed.ok{color:var(--ok)}
+.feed.no{color:var(--sec)}
+.chk{width:100%;height:52px;min-height:48px;margin-top:9px;border:0;border-radius:14px;
+  background:var(--pri);color:#fff;font:inherit;font-size:17px;font-weight:800;letter-spacing:.5px}
+.chk:active{transform:translateY(1px)}
+.skfoot{margin:9px 0 0;text-align:center;font-size:12px;color:var(--mu);font-weight:600;line-height:1.5}
+
+/* 题目要的数值 小卡 */
+.val{margin:8px 0 0;padding:7px 10px 8px;border:1.5px solid var(--ok);border-radius:11px;
+  background:#F0F8F3;font-size:12.2px;font-weight:700;line-height:1.42;color:#14624A}
+.val.lock{border:1.5px dashed #C9BCA4;background:#F7F1E6;color:#8B7C66}
+.val .vt{display:flex;align-items:center;gap:6px;font-size:11.4px;font-weight:800;
+  letter-spacing:.4px;margin:0 0 3px;color:var(--ok)}
+.val.lock .vt{color:#8B7C66}
+.val .vt::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:currentColor}
+.val ul{margin:0;padding-left:14px}
+.val li{margin:1px 0}
+.val li::marker{color:currentColor}
+
+.collTop{padding:2px 2px 10px}
+.collTop h2{margin:0;font-size:16px;font-weight:800}
+.collTop .sum{margin:6px 0 0;font-size:12.5px;color:var(--mu);font-weight:700;display:flex;
+  align-items:baseline;justify-content:space-between}
+.collTop .sum b{color:var(--tx);font-size:13px}
+.ck{padding:12px;margin-bottom:16px;box-shadow:0 3px 12px rgba(120,100,70,.10)}
+.ck:last-child{margin-bottom:0}
+.ckTop{display:flex;align-items:center;gap:10px}
+.ckTop .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--soft);
+  display:flex;align-items:center;justify-content:center}
+.ckTop .nm{flex:1 1 auto;min-width:0}
+.ckTop .nm b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckTop .nm i{display:block;font-style:normal;font-size:11.5px;color:var(--mu);font-weight:700;margin-top:3px}
+.ckTop .lv{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--pri);background:#EEF3FE;
+  border-radius:8px;padding:3px 8px;white-space:nowrap}
+.ckBar{height:7px;border-radius:4px;background:#E1D6C1;overflow:hidden;margin-top:9px;
+  box-shadow:inset 0 0 0 1px #D6C9B0}
+.ckBar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .35s}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;
+  padding:4px 9px;border-radius:9px;background:#EDE7DC;color:#8B7C66;
+  border:1px dashed #D3C8B4;white-space:nowrap;line-height:1.25}
+.chip::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:2px;
+  background:#B9AC96;box-shadow:inset 0 0 0 1px #A18F76}
+.chip.lit{background:#E3F2EA;color:#14624A;border:1px solid #CDE7DA}
+.chip.lit::before{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:none}
+.ckFoot{margin:9px 0 0;font-size:11.5px;color:var(--mu);font-weight:600;line-height:1.5}
+.ckFoot b{color:var(--tx)}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;
+  max-width:min(92vw,420px);padding:11px 14px;border-radius:14px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 8px 24px rgba(80,64,40,.16);
+  font-size:12.8px;font-weight:700;line-height:1.5;color:var(--tx);
+  transition:opacity .22s ease,transform .22s ease;pointer-events:none;z-index:50}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:352px){
+  .hero h1{font-size:18px}
+  .hero .sub{font-size:11.5px}
+  .hero{padding-bottom:6px}
+  .qbody p{font-size:11.9px;line-height:1.5}
+  .ifline{font-size:11.3px}
+  .qfig{height:150px}
+  #v-hall .qfig{height:178px}
+  .qnote{font-size:11.2px}
+  .sk{padding:8px 10px;gap:8px}
+  .sk .ic{width:32px;height:32px;border-radius:10px}
+  .sk .tx b{font-size:13.2px}
+  .sk .tx i{font-size:11px}
+  .bossBtn{height:46px;font-size:15.5px}
+  .stageT{font-size:12.8px}
+  .read,.feed{font-size:12px}
+  .chk{font-size:16px;height:50px}
+  .hud{top:6px;right:6px;padding:4px 8px 5px}
+  .hud .v{font-size:18px}
+  .hud .h{font-size:11px}
+  .chip{font-size:11px;padding:3px 8px}
+}
+@media (max-height:720px){
+  #topbar{height:38px}
+  .hero{padding:0 2px 3px}
+  .hero h1{font-size:17px}
+  .hero .sub{font-size:11px;margin-top:3px}
+  .qcard{padding:8px 10px 7px}
+  .qbody p{font-size:11px;line-height:1.42}
+  .qbody p+p{margin-top:3px}
+  .ifline{font-size:10.6px}
+  .qfig{height:108px;margin-top:6px}
+  #v-hall .qfig{height:112px;margin-top:6px}
+  .qnote{font-size:10.6px;margin-top:4px}
+  .qnote i{margin-top:4px}
+  .prog{padding:6px 10px 7px;margin-top:6px}
+  .progTop{font-size:11.5px}
+  .progTop b{font-size:12.5px}
+  .bar{height:7px;margin-top:5px}
+  .sks{margin-top:6px;gap:4px}
+  .sk{padding:5px 10px;gap:8px}
+  .sk .ic{width:26px;height:26px;border-radius:8px}
+  .sk .tx b{font-size:12.8px}
+  .sk .tx i{font-size:10.4px;margin-top:2px}
+  .sk .go{font-size:11px}
+  .bossBtn{height:40px;margin-top:6px;font-size:14.5px}
+  .hint{margin-top:3px;font-size:11.2px}
+  .cvsWrap{height:min(230px,32vh)}
+  .hud{top:6px;right:6px;padding:4px 8px 5px}
+  .hud .v{font-size:18px}
+  .hud .h{font-size:11px}
+}
+@media (max-height:600px){
+  .sks{gap:2px}
+  .sk{padding:4px 10px}
+  .bossBtn{height:38px}
+  .hint{margin-top:2px}
+  .prog{padding:5px 10px 6px}
+  .hero .sub{margin-top:2px}
+  .ck{padding:9px 10px;margin-bottom:14px}
+  .ckTop .ic{width:32px;height:32px;border-radius:10px}
+  .ckTop .nm b{font-size:13px}
+  .ckTop .nm i{font-size:10.8px;margin-top:2px}
+  .ckBar{margin-top:6px;height:6px}
+  .chips{margin-top:6px;gap:5px}
+  .chip{font-size:10.8px;padding:3px 7px}
+  .ckFoot{margin-top:6px;font-size:10.8px;line-height:1.42}
+}
+@media (max-width:352px){
+  .val{font-size:11.4px;padding:6px 8px 7px}
+  .val .vt{font-size:10.8px}
+}
+@media (max-height:720px){
+  .val{margin-top:6px;font-size:11.7px;padding:6px 9px 7px}
+}
+@media (max-height:600px){
+  .val{font-size:11px;line-height:1.36;padding:5px 8px 6px}
+  .val .vt{font-size:10.6px;margin-bottom:2px}
+}
+/* 矮屏（如 320x568 / 320x480）：技能页整页压进一屏，保证数值卡、检查按钮、底部题解都不出屏 */
+@media (max-height:620px){
+  #v-skill .stage{padding:8px 10px 9px;margin-top:6px}
+  #v-skill .cvsWrap{height:min(206px,27vh);margin-top:5px}
+  #v-skill .read{margin-top:6px;font-size:12px;min-height:18px}
+  #v-skill .feed{margin-top:4px;font-size:12px;min-height:18px}
+  #v-skill .tabs{margin-top:7px}
+  #v-skill .val{margin-top:5px;padding:5px 8px 6px}
+  #v-skill .chk{height:46px;min-height:46px;margin-top:7px;font-size:15.5px}
+  #v-skill .skfoot{margin-top:6px;font-size:11.4px;line-height:1.45;padding-bottom:2px}
+}
+/* 320×568 折叠档：原理卡收起后继续压掉约 30px 竖向余量，
+   保证收起态（含读数两行 + 提示一行）底部「检查一下」完整落在视口内，不用滚 */
+@media (max-width:352px) and (max-height:620px){
+  #v-skill .tabs{margin-top:5px}
+  #v-skill #prinCard{margin-top:7px}
+  #v-skill .steps{margin-top:5px}
+  #v-skill .stage{margin-top:5px;padding-top:7px;padding-bottom:8px}
+  #v-skill .cvsWrap{height:min(186px,24.5vh);min-height:min(186px,24.5vh);margin-top:4px}
+  #v-skill .read{margin-top:5px;line-height:17px;min-height:17px}
+  #v-skill .feed{margin-top:3px;line-height:17px;min-height:17px}
+  #v-skill .val{margin-top:4px}
+  #v-skill .chk{margin-top:6px}
+  /* 320 收起态按钮贴近屏底，toast 上移，别盖住「检查一下」 */
+  #toast{bottom:82px;font-size:12px;padding:9px 12px}
+}
+
+/* ==== 原理卡 ==== */
+.prin{position:relative;margin-top:9px;padding:11px 13px;border-left:4px solid var(--sec);
+  border-radius:14px;background:var(--bg)}
+.prin .pt{margin:0;font-size:20px;line-height:1.3;font-weight:800;color:var(--tx)}
+.prin .kw{color:var(--sec)}
+.prin .phd{display:flex;align-items:baseline;gap:8px}
+.prin .phd .pt{flex:1 1 auto;min-width:0}
+.prinTog{display:none;flex:0 0 auto;border:1px solid #E9A96B;background:#FFF0DF;color:#B2510F;
+  font-family:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:3px 8px;
+  line-height:1.2;cursor:pointer}
+.prinTog[hidden]{display:none!important}
+/* 320 窄屏折叠：收起态只留标题行 +「展开原理」，390×844 不触发 */
+@media (max-width:352px){
+  #prinCard .prinTog{display:inline-flex;align-items:center}
+  #prinCard .phd{align-items:center}
+  #prinCard.cp{padding:9px 11px}
+  #prinCard.cp .pt{font-size:14.2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #prinCard.cp .pbd{display:none}
+}
+.prin .pd{margin:7px 0 0;font-size:15px;line-height:1.5;color:var(--mu)}
+.prin .pu{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--mu);font-weight:600}
+.prin .pu b{color:var(--ok);font-weight:800}
+/* ==== 原理卡「写我自己的理解」：原文三段之后的可编辑区（每关一份，默认收成一行） ==== */
+.prin .pEd{margin-top:9px;padding-top:8px;border-top:1px dashed #E3D8C4}
+.prin .pEh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:0;
+  font-family:inherit;cursor:pointer;text-align:left}
+.prin .pEhT{font-size:12.5px;font-weight:800;color:var(--sec);letter-spacing:.3px}
+.prin .pEhS{margin-left:auto;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:11px;color:#B9AC96}
+.prin .pEhS.on{color:var(--ok);font-weight:700}
+.prin .pEbod{display:none}
+.prin .pEd.open .pEbod{display:block;margin-top:6px}
+.prin .pTa{display:block;width:100%;box-sizing:border-box;min-height:62px;max-height:150px;
+  resize:vertical;padding:8px 10px;border:1px solid #E3D8C4;border-radius:10px;
+  background:#FFFDF8;color:var(--tx);font-family:inherit;font-size:14px;line-height:1.5;
+  -webkit-appearance:none;appearance:none;outline:none}
+.prin .pTa:focus{border-color:#E9A96B;box-shadow:0 0 0 3px rgba(233,169,107,.16)}
+.prin .pTa::placeholder{color:#B9AC96}
+.prin .pEb{margin-top:6px;display:flex;align-items:center;gap:7px}
+.prin .pBtn{border:1px solid #E3D8C4;background:#FFF7EA;color:#8A6A3C;font-family:inherit;
+  font-size:12px;font-weight:800;border-radius:8px;padding:5px 10px;line-height:1.2;cursor:pointer}
+.prin .pBtn:active{transform:translateY(1px)}
+.prin .pTip{margin-left:auto;font-size:11px;color:#B9AC96}
+.prin .pTip.ok{color:var(--ok)}
+.prin .seal{margin-top:8px;display:flex;align-items:center;justify-content:flex-end;gap:5px;
+  font-size:11.5px;font-weight:800;color:var(--ok);letter-spacing:.2px}
+.fl{display:inline-block;line-height:0;flex:0 0 auto}
+.fl svg{display:block}
+
+/* ==== 2-1 步骤条（仅 2-1 显示） ==== */
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps[hidden]{display:none}
+.stp{flex:1 1 0;min-width:0;height:27px;border-radius:9px;border:1px solid #E7DECD;background:#fff;
+  color:#8A7A64;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  gap:2px;white-space:nowrap;overflow:hidden;padding:0 3px;letter-spacing:0}
+.stp.on{background:#FFF0DF;border-color:#E9A96B;color:#B2510F;box-shadow:0 0 0 2px rgba(194,65,12,.10)}
+.stp.done{background:#EDF6F1;border-color:#B9DCC9;color:#17855A}
+.stp.wide{flex:1.75 1 0}
+@media (min-height:621px){#v-skill.has-steps .cvsWrap{height:min(208px,28vh);min-height:min(208px,28vh)}}
+@media (max-height:620px){.steps{margin-top:6px}.stp{height:24px;font-size:11px}}
+@media (max-width:352px){.stp{font-size:10.6px;height:25px}}
+
+/* ==== 主厅微型小花 ==== */
+.mtrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:3px}
+.sk .tx .mtrow i{display:block;flex:0 0 auto;font-style:normal;font-size:11.5px;color:var(--mu);
+  font-weight:600;white-space:nowrap;overflow:visible;text-overflow:clip;margin-top:0}
+.mf{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.ctag{flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:800;color:var(--ok);white-space:nowrap}
+.ctag[hidden]{display:none}
+
+/* ==== 收藏页花位 ==== */
+.collTop .cnt{margin:4px 0 0;font-size:12.5px;font-weight:700;color:var(--mu)}
+.collTop .cnt b{color:var(--sec);font-weight:800;font-variant-numeric:tabular-nums}
+.fcol{display:grid;gap:9px 4px;margin-top:10px}
+.fslot{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:1px 0 0;
+  display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;color:inherit;
+  min-width:0;cursor:pointer}
+.fslot:active{transform:translateY(1px)}
+.fslot .fn{font-size:12px;line-height:1.25;font-weight:700;color:var(--mu);text-align:center;
+  white-space:normal;word-break:break-word}
+.fslot.on .fn{color:var(--tx);font-weight:800}
+.fslot.sel .fn{color:var(--sec)}
+.fcard{margin-top:11px}
+.fcard[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button id="backBtn" class="tbtn" hidden>← BOSS 1</button>
+    <div id="crumb">BOSS 1 · 三分角器</div>
+    <div class="sp"></div>
+    <button id="collBtn" class="tbtn">技能收集</button>
+  </div>
+
+  <main id="v-hall" class="view on">
+    <div class="hero">
+      <h1>BOSS 1 · 三分角器</h1>
+      <p class="sub">2020 河南中考 · 数学 第 20 题（9 分）</p>
+    </div>
+
+    <section class="card qcard">
+      <div class="qbody">
+        <p>如图，AB 与半圆 O 的直径 BC 在同一条直线上，AB 与半圆半径相等，DB⊥AC，垂足为 B。三分角器的 DB 边经过 ∠MEN 的顶点 E，点 A 落在边 EM 上，半圆与边 EN 相切于点 F。</p>
+        <p><b>求证：</b>EB、EO 把 ∠MEN 三等分。</p>
+        <p class="ifline">（若 ∠MEN＝54°，则每份 18°。）</p>
+      </div>
+      <div class="qfig"><canvas id="cvQ"></canvas></div>
+    </section>
+
+    <div class="skgroup">
+    <section class="card prog">
+      <div class="progTop"><span>技能进度</span><b id="progTxt">0/3 已通关</b></div>
+      <div class="bar"><i id="progBar"></i></div>
+    </section>
+
+    <section class="sks">
+      <button class="sk" data-sk="1">
+        <span class="ic" id="ic1"></span>
+        <span class="tx"><b>①圆里找垂直</b><span class="mtrow"><i id="mt1">练习生 · 场景 0/5</i><span class="mf" id="mf1"></span><em class="ctag" id="ct1" hidden>✓ 已收藏 5/5</em></span></span>
+        <span class="go">进入</span>
+      </button>
+      <button class="sk" data-sk="2">
+        <span class="ic" id="ic2"></span>
+        <span class="tx"><b>②全等＝完全重合</b><span class="mtrow"><i id="mt2">练习生 · 场景 0/3</i><span class="mf" id="mf2"></span><em class="ctag" id="ct2" hidden>✓ 已收藏 3/3</em></span></span>
+        <span class="go">进入</span>
+      </button>
+      <button class="sk" data-sk="3">
+        <span class="ic" id="ic3"></span>
+        <span class="tx"><b>③角相等</b><span class="mtrow"><i id="mt3">练习生 · 场景 0/3</i><span class="mf" id="mf3"></span><em class="ctag" id="ct3" hidden>✓ 已收藏 3/3</em></span></span>
+        <span class="go">进入</span>
+      </button>
+    </section>
+    </div>
+
+    <button id="bossBtn" class="bossBtn" disabled>去打 BOSS</button>
+    <p class="hint" id="bossHint">还差 3 个技能</p>
+  </main>
+
+  <main id="v-skill" class="view">
+    <div class="skhead">
+      <span class="sktitle" id="skTitle">skill1 · 圆里找垂直</span>
+      <span class="sklv" id="skLv">练习生</span>
+    </div>
+    <p class="sktip" id="skTip">你练的是这题的第①步：EB⊥AC</p>
+    <div class="tabs" id="tabs"></div>
+
+    <section class="card prin" id="prinCard"></section>
+    <div class="steps" id="steps" hidden><span class="stp">① 拖到一起</span><span class="stp">② 贴住了</span><span class="stp">③ 转对齐</span></div>
+
+    <section class="card stage">
+      <div class="stageT"><span class="num" id="stNum">1</span><span id="stName">切线与半径垂直</span></div>
+      <div class="cvsWrap"><canvas id="cvS"></canvas>
+        <div class="hud" id="hud"><span class="v" id="hudV">—</span><span class="h" id="hudH"></span></div>
+      </div>
+      <p class="read" id="readTxt">—</p>
+      <p class="feed" id="feedTxt"></p>
+      <div class="val lock" id="valCard"><div class="vt">题目要的数值</div><ul><li>到位后解锁</li></ul></div>
+      <button id="chkBtn" class="chk">检查一下</button>
+    </section>
+    <p class="skfoot" id="skFoot">这一步在题里：EB⊥AC 是证明 △ABE≌△OBE 的前提</p>
+  </main>
+
+  <main id="v-coll" class="view">
+    <div class="collTop">
+      <h2>技能收集</h2>
+      <p class="sum"><span>BOSS 1 总进度</span><b id="collSum">0/3 技能已通</b></p>
+      <p class="cnt">本 BOSS 已收藏 <b id="collN">0</b> 条原理</p>
+    </div>
+    <div id="collList"></div>
+  </main>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var D2R=Math.PI/180,R2D=180/Math.PI;
+function $(s,r){return (r||document).querySelector(s);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function wrap180(a){a=((a%360)+360)%360; if(a>180)a-=360; return a;}
+function wrap90(a){a=wrap180(a); if(a>90)a-=180; if(a<-90)a+=180; return a;}
+
+/* ---------- canvas 基础 ---------- */
+/* 墨迹记录：逐帧累计实际绘制像素的外接框（CSS px），据此自动把取景框放大到「刚好不裁切」，
+   图形永远等比居中、不被圆/三角形/辅助线/文字标注裁掉，也不浪费画布空白 */
+var INK={on:false,x0:0,x1:0,y0:0,y1:0,n:0};
+var FIT={},FITW={},FITKEY="",fitDepth=0;
+function inkReset(){INK.on=true;INK.x0=1e9;INK.x1=-1e9;INK.y0=1e9;INK.y1=-1e9;INK.n=0;}
+function inkPt(x,y){
+  if(!INK.on||!isFinite(x)||!isFinite(y))return;
+  if(x<INK.x0)INK.x0=x; if(x>INK.x1)INK.x1=x;
+  if(y<INK.y0)INK.y0=y; if(y>INK.y1)INK.y1=y;
+  INK.n++;
+}
+(function(){
+  var P=(window.CanvasRenderingContext2D||{}).prototype;
+  if(!P)return;
+  function wrap(n,f){
+    var o=P[n]; if(!o||o.__ink)return;
+    var w=function(){ try{f(this,arguments);}catch(e){} return o.apply(this,arguments); };
+    w.__ink=1; P[n]=w;
+  }
+  wrap("moveTo",function(c,a){inkPt(a[0],a[1]);});
+  wrap("lineTo",function(c,a){inkPt(a[0],a[1]);});
+  wrap("arc",function(c,a){
+    var x=a[0],y=a[1],r=Math.abs(a[2]||0),a0=+a[3]||0,a1=+a[4]||0,ccw=!!a[5];
+    var TAU=Math.PI*2;
+    /* 只取这段弧真正扫过的范围：端点 + 落在弧内的 4 个象限极值点（弧段不能用整圆外接框） */
+    var tot=ccw?(((a0-a1)%TAU)+TAU)%TAU:(((a1-a0)%TAU)+TAU)%TAU;
+    /* 整圆（含 0→2π 反向写法）直接取整圆外接框，避免扫过量算成 0 而漏框 */
+    if(Math.abs(a1-a0)>=TAU-1e-6){inkPt(x-r,y-r);inkPt(x+r,y+r);return;}
+    function on(t){var d=ccw?(((a0-t)%TAU)+TAU)%TAU:(((t-a0)%TAU)+TAU)%TAU;return d<=tot+1e-9;}
+    inkPt(x+r*Math.cos(a0),y+r*Math.sin(a0));
+    inkPt(x+r*Math.cos(a0+(ccw?-tot:tot)),y+r*Math.sin(a0+(ccw?-tot:tot)));
+    inkPt(x+r*Math.cos(a0+(ccw?-tot/2:tot/2)),y+r*Math.sin(a0+(ccw?-tot/2:tot/2)));
+    for(var q=0;q<4;q++){var t=q*Math.PI/2;if(on(t))inkPt(x+r*Math.cos(t),y+r*Math.sin(t));}
+  });
+  wrap("ellipse",function(c,a){var rx=Math.abs(a[2]||0),ry=Math.abs(a[3]||0);inkPt(a[0]-rx,a[1]-ry);inkPt(a[0]+rx,a[1]+ry);});
+  wrap("rect",function(c,a){inkPt(a[0],a[1]);inkPt(a[0]+a[2],a[1]+a[3]);});
+  wrap("quadraticCurveTo",function(c,a){inkPt(a[0],a[1]);inkPt(a[2],a[3]);});
+  wrap("bezierCurveTo",function(c,a){inkPt(a[0],a[1]);inkPt(a[2],a[3]);inkPt(a[4],a[5]);});
+  wrap("fillText",function(c,a){
+    var t=String(a[0]==null?"":a[0]),x=a[1],y=a[2];
+    var fs=parseFloat((""+(c.font||"")).replace(/^[^0-9]*/,""))||12;
+    if(!isFinite(fs)||fs<=0)fs=12;
+    /* 逐字估宽：中文/全角按 1em，其余按 0.55em；纵向按基线上下 0.82em/0.28em（真实字形范围），再留 4% 余量 */
+    var w=0;
+    for(var i=0;i<t.length;i++){var cd=t.charCodeAt(i);w+=(cd>0x2E80&&cd<0xFF65)?fs*1.0:fs*0.55;}
+    w=Math.max(w*1.04,fs*0.6);
+    var al=c.textAlign||"start";
+    var x0=(al==="center")?x-w/2:((al==="right"||al==="end")?x-w:x);
+    inkPt(x0,y-fs*0.82); inkPt(x0+w,y+fs*0.28);
+  });
+})();
+function prep(cv){
+  var dpr=Math.min(window.devicePixelRatio||1,2.5);
+  var w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return null;
+  var W=Math.round(w*dpr),H=Math.round(h*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  var ctx=cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  inkReset();
+  return ctx;
+}
+function frame(cv,x0,x1,y0,y1,pad){
+  var w=cv.clientWidth,h=cv.clientHeight;
+  pad=(pad==null?10:pad);
+  /* 取景键：主厅 'QF'，关卡页 'sk-sc'。已测量过的场景直接用实测贴边框，图形正好撑满画布 */
+  FITKEY=(VIEW==="skill")?(SK+'-'+SC):"QF";
+  var f=FIT[FITKEY],fd=FITW[FITKEY];
+  if(f&&(!fd||Math.abs(fd[0]-w)>0.5||Math.abs(fd[1]-h)>0.5)){f=null;FIT[FITKEY]=null;}  /* 画布尺寸变了就重测 */
+  if(f){x0=f[0];x1=f[1];y0=f[2];y1=f[3];}
+  var s=Math.min((w-2*pad)/Math.max(x1-x0,1),(h-2*pad)/Math.max(y1-y0,1));
+  if(!isFinite(s)||s<=0)s=0.01;
+  var ox=(w-(x1-x0)*s)/2, oy=(h-(y1-y0)*s)/2;
+  return {s:s,w:w,h:h,ox:ox,oy:oy,bx:[x0,x1,y0,y1],
+    X:function(x){return ox+(x-x0)*s;},
+    Y:function(y){return h-oy-(y-y0)*s;},
+    ux:function(p){return x0+(p-ox)/s;},
+    uy:function(y){return y0+(h-oy-y)/s;}};
+}
+/* 本帧墨迹换算回世界坐标：以「本帧实测外接框」为准重新取景，逐帧收敛到贴边（最多 4 次） */
+function fitTick(V){
+  if(!V||!INK.on||!INK.n||INK.x0>INK.x1)return false;
+  var m=2.2;                                   /* 描边半宽 + 抗锯齿余量（CSS px） */
+  var lx0=V.ux(INK.x0-m), lx1=V.ux(INK.x1+m);
+  var ly1=V.uy(INK.y0-m), ly0=V.uy(INK.y1+m);
+  if(!isFinite(lx0)||!isFinite(ly0))return false;
+  var cur=FIT[FITKEY];
+  if(!cur){ FIT[FITKEY]=[lx0,lx1,ly0,ly1]; FITW[FITKEY]=[V.w,V.h]; return true; }
+  var d=Math.max(Math.abs(lx0-cur[0]),Math.abs(lx1-cur[1]),Math.abs(ly0-cur[2]),Math.abs(ly1-cur[3]));
+  if(d>0.5){                                    /* 字宽/手柄是像素尺寸，缩放变了世界尺寸就变，重取一次 */
+    FIT[FITKEY]=[lx0,lx1,ly0,ly1];
+    FITW[FITKEY]=[V.w,V.h];
+    return true;
+  }
+  return false;
+}
+function ln(ctx,V,x1,y1,x2,y2,col,lw,dash){
+  ctx.save();ctx.strokeStyle=col||"#2A2118";ctx.lineWidth=lw||1.6;ctx.lineCap="round";
+  if(dash)ctx.setLineDash(dash);
+  ctx.beginPath();ctx.moveTo(V.X(x1),V.Y(y1));ctx.lineTo(V.X(x2),V.Y(y2));ctx.stroke();ctx.restore();
+}
+function circ(ctx,V,cx,cy,r,col,lw,dash){
+  ctx.save();ctx.strokeStyle=col||"#2A2118";ctx.lineWidth=lw||1.6;
+  if(dash)ctx.setLineDash(dash);
+  ctx.beginPath();ctx.arc(V.X(cx),V.Y(cy),Math.max(1,r*V.s),0,Math.PI*2);ctx.stroke();ctx.restore();
+}
+function dot(ctx,V,x,y,r,col,ring){
+  ctx.save();ctx.fillStyle=col||"#2F5FD0";
+  ctx.beginPath();ctx.arc(V.X(x),V.Y(y),r,0,Math.PI*2);ctx.fill();
+  if(ring){ctx.strokeStyle="#FFFFFF";ctx.lineWidth=1.6;ctx.stroke();}
+  ctx.restore();
+}
+function txw(ctx,V,x,y,str,col,fs,dx,dy,align){
+  ctx.save();ctx.fillStyle=col||"#2A2118";
+  ctx.font="700 "+fs+'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  ctx.textAlign=align||"center";ctx.textBaseline="middle";
+  ctx.fillText(str,V.X(x)+(dx||0),V.Y(y)+(dy||0));ctx.restore();
+}
+function txp(ctx,sx,sy,str,col,fs,align){
+  ctx.save();ctx.fillStyle=col||"#2A2118";
+  ctx.font="700 "+fs+'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  ctx.textAlign=align||"center";ctx.textBaseline="middle";
+  ctx.fillText(str,sx,sy);ctx.restore();
+}
+function arcW(ctx,V,cx,cy,rWorld,a1,a2,col,lw){
+  ctx.save();ctx.strokeStyle=col||"#C2410C";ctx.lineWidth=lw||1.4;ctx.beginPath();
+  var s1=-a1*D2R,s2=-a2*D2R;
+  ctx.arc(V.X(cx),V.Y(cy),rWorld*V.s,Math.min(s1,s2),Math.max(s1,s2),false);
+  ctx.stroke();ctx.restore();
+}
+/* 直角小方块：d1/d2 为两条边的数学角（度），px 为屏幕边长 */
+function rightAngle(ctx,V,x,y,d1,d2,px,col,fill){
+  var a1=-d1*D2R,a2=-d2*D2R,X=V.X(x),Y=V.Y(y);
+  var p1=[X+Math.cos(a1)*px,Y+Math.sin(a1)*px],
+      p2=[X+Math.cos(a2)*px,Y+Math.sin(a2)*px],
+      p3=[X+(Math.cos(a1)+Math.cos(a2))*px,Y+(Math.sin(a1)+Math.sin(a2))*px];
+  ctx.save();ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p3[0],p3[1]);ctx.lineTo(p2[0],p2[1]);
+  ctx.strokeStyle=col||"#17855A";ctx.lineWidth=2.2;ctx.lineJoin="round";ctx.stroke();
+  if(fill){ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(p1[0],p1[1]);ctx.lineTo(p3[0],p3[1]);
+    ctx.lineTo(p2[0],p2[1]);ctx.closePath();ctx.fillStyle="rgba(23,133,90,.10)";ctx.fill();}
+  ctx.restore();
+}
+/* 等长刻度（双短线） */
+function eqTick(ctx,V,x1,y1,x2,y2,col){
+  var mx=(x1+x2)/2,my=(y1+y2)/2;
+  var dx=(x2-x1),dy=(y2-y1),L=Math.sqrt(dx*dx+dy*dy)||1;
+  var nx=-dy/L,ny=dx/L,half=4.2/V.s;
+  ln(ctx,V,mx-nx*half,my-ny*half,mx+nx*half,my+ny*half,col||"#17855A",2.2);
+  var o=half*2.1,ux=dx/L,uy=dy/L;
+  ln(ctx,V,mx-nx*half+ux*o,my-ny*half+uy*o,mx+nx*half+ux*o,my+ny*half+uy*o,col||"#17855A",2.2);
+}
+
+/* ---------- 存档 ---------- */
+var KEY="math_boss1_save_v1";
+function fresh(){return {v:1,scenes:{},skills:{},pe:{}};}
+var SAVE=fresh();
+function load(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    /* 旧存档没有 pe 字段时补空表，原有句子/成就原样保留，不清零 */
+    if(raw){var o=JSON.parse(raw);if(o&&typeof o==="object"){SAVE={v:1,scenes:o.scenes||{},skills:o.skills||{},pe:o.pe||{}};}}
+  }catch(e){SAVE=fresh();}
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){}}
+var NSK={1:5,2:3,3:3};
+function doneScene(sk,i){var s=SAVE.scenes["s"+sk+"-"+i];return !!(s&&s.done);}
+function ftScene(sk,i){var s=SAVE.scenes["s"+sk+"-"+i];return !!(s&&s.ft);}
+function doneOf(sk){var n=0;for(var i=1;i<=NSK[sk];i++)if(doneScene(sk,i))n++;return n;}
+function ftOf(sk){var n=0;for(var i=1;i<=NSK[sk];i++)if(doneScene(sk,i)&&ftScene(sk,i))n++;return n;}
+function masteryOf(sk){
+  var d=doneOf(sk),f=ftOf(sk);
+  /* 与旧算法同构：每场景 20、首次通过 +3、满分 +5；按场景数（5/3/3）等比归一，满场景即 100 */
+  var raw=d*20+d*3+f*5;
+  return Math.min(100,Math.round(raw*5/NSK[sk]));
+}
+function doneCount(){return doneOf(1);}
+function ftCount(){return ftOf(1);}
+function mastery(){return masteryOf(1);}
+function lvOf(m){
+  if(m>=100)return "融会贯通";
+  if(m>=80)return "精通";
+  if(m>=60)return "熟练";
+  if(m>=40)return "渐入佳境";
+  if(m>=20)return "初入门";
+  return "练习生";
+}
+function skillPassed(sk){return doneOf(sk)>=NSK[sk];}
+function passedSkills(){var n=0;for(var sk=1;sk<=3;sk++)if(skillPassed(sk))n++;return n;}
+
+/* ---------- toast ---------- */
+var toastT=null;
+function toast(msg){
+  var t=$("#toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on");},2600);
+}
+
+/* ---------- 图标 ---------- */
+function iconSVG(kind){
+  if(kind===1){
+    return '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">'+
+      '<circle cx="8.5" cy="13" r="5" fill="none" stroke="#2F5FD0" stroke-width="1.5"/>'+
+      '<line x1="8.5" y1="13" x2="13.8" y2="10.6" stroke="#7A6C58" stroke-width="1.3"/>'+
+      '<line x1="3.4" y1="5.4" x2="18.8" y2="20.4" stroke="#C2410C" stroke-width="1.6"/></svg>';
+  }
+  if(kind===2){
+    return '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">'+
+      '<path d="M2.6 17.8 11 4.3 19.4 17.8Z" fill="none" stroke="#2F5FD0" stroke-width="1.5" stroke-linejoin="round"/>'+
+      '<path d="M6.9 17.8 12.3 8.6 17.7 17.8Z" fill="none" stroke="#C2410C" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  }
+  return '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">'+
+    '<line x1="3" y1="18.4" x2="19.4" y2="18.4" stroke="#7A6C58" stroke-width="1.4"/>'+
+    '<line x1="3" y1="18.4" x2="14.2" y2="3.6" stroke="#2F5FD0" stroke-width="1.5"/>'+
+    '<line x1="3" y1="18.4" x2="18.6" y2="11.4" stroke="#C2410C" stroke-width="1.5"/>'+
+    '<path d="M9.6 18.4a8.2 8.2 0 0 1 3-5" fill="none" stroke="#17855A" stroke-width="1.4" stroke-linecap="round"/></svg>';
+}
+
+/* ================= 视图切换 ================= */
+var VIEW="hall";
+function go(v){
+  VIEW=v;
+  ["hall","skill","coll"].forEach(function(k){$("#v-"+k).classList.toggle("on",k===v);});
+  $("#backBtn").hidden=(v==="hall");
+  $("#collBtn").hidden=(v!=="hall");
+  $("#crumb").textContent=(v==="hall")?"BOSS 1 · 三分角器":(v==="skill"?"skill"+SK+" · "+SKNAME[SK]:"技能收集");
+  $("#v-"+v).scrollTop=0;
+  if(v==="hall"){renderHall();requestAnimationFrame(drawQF);}
+  if(v==="skill"){renderSkill();requestAnimationFrame(drawScene);}
+  if(v==="coll"){renderColl();}
+}
+
+/* ================= 主厅 ================= */
+function renderHall(){
+  var ps=passedSkills();
+  for(var sk=1;sk<=3;sk++){
+    var mt=$("#mt"+sk);
+    if(mt)mt.textContent=lvOf(masteryOf(sk))+" · 场景 "+doneOf(sk)+"/"+NSK[sk];
+    /* 微花进度：每关一朵，通过点亮 */
+    var mf=$("#mf"+sk);
+    if(mf){
+      var h='',i;
+      for(i=1;i<=NSK[sk];i++)h+=flowerSVG(CSC[sk],doneScene(sk,i),12);
+      mf.innerHTML=h;
+    }
+    /* 全部关卡通过：右侧补「✓ 已收藏 y/y」 */
+    var ct=$("#ct"+sk);
+    if(ct){
+      var full=doneOf(sk)>=NSK[sk];
+      ct.hidden=!full;
+      ct.textContent=full?('\u2713 已收藏 '+NSK[sk]+'/'+NSK[sk]):'';
+    }
+  }
+  $("#progTxt").textContent=ps+"/3 已通关";
+  $("#progBar").style.width=(ps/3*100)+"%";
+  var btn=$("#bossBtn");
+  if(ps>=3){btn.disabled=false;$("#bossHint").textContent="三项技能齐了，可以进真题";}
+  else{btn.disabled=true;$("#bossHint").textContent="还差 "+(3-ps)+" 个技能";}
+}
+function drawQF(){
+  var cv=$("#cvQ");if(!cv)return;
+  var ctx=prep(cv);if(!ctx)return;
+  var V=frame(cv,-34,216,-56,248,5);
+  var FS=cv.clientWidth<300?10:11;
+  var C={ln:"#2A2118",mu:"#7A6C58",ok:"#17855A",sec:"#C2410C"};
+  var r=60,A=[0,0],B=[60,0],O=[120,0],Cc=[180,0],E=[60,184.66],
+      M=[-10.51,-32.34],F=[168.54,35.27],N=[194.16,0],D=[60,201];
+
+  ln(ctx,V,-26,0,206,0,C.ln,1.7);                    /* AC */
+  ctx.save();ctx.strokeStyle=C.ok;ctx.lineWidth=2.6;  /* 半圆（绿） */
+  ctx.beginPath();ctx.arc(V.X(120),V.Y(0),r*V.s,Math.PI,0,false);ctx.stroke();ctx.restore();
+  ln(ctx,V,A[0],A[1],B[0],B[1],C.ok,3.6);            /* AB（绿） */
+  ln(ctx,V,B[0],B[1],D[0],D[1],C.ln,1.9);            /* DB */
+  ln(ctx,V,O[0],O[1],B[0],B[1],C.mu,1.2,[4,3]);
+  ln(ctx,V,O[0],O[1],Cc[0],Cc[1],C.mu,1.2,[4,3]);
+  ln(ctx,V,E[0],E[1],O[0],O[1],C.sec,1.9);           /* EO */
+  ln(ctx,V,O[0],O[1],F[0],F[1],C.sec,1.6,[5,3]);     /* OF */
+  ln(ctx,V,E[0],E[1],M[0],M[1],C.ln,1.9);            /* EM */
+  ln(ctx,V,E[0],E[1],N[0],N[1],C.ln,1.9);            /* EN */
+  dot(ctx,V,F[0],F[1],2.8,C.sec,true);
+  rightAngle(ctx,V,B[0],B[1],90,180,13,C.ok,true);
+
+  /* E 处 54°（252°→306°，每份 18°） */
+  (function(){
+    var cx=V.X(E[0]),cy=V.Y(E[1]),Rr=44*V.s;
+    ctx.save();ctx.strokeStyle=C.sec;ctx.lineWidth=1.4;
+    var s1=-252*D2R,s2=-306*D2R;
+    ctx.beginPath();ctx.arc(cx,cy,Rr,Math.min(s1,s2),Math.max(s1,s2),false);ctx.stroke();
+    [-270,-288].forEach(function(a){
+      var t=-a*D2R;
+      ctx.beginPath();ctx.moveTo(cx+Math.cos(t)*Rr,cy+Math.sin(t)*Rr);
+      ctx.lineTo(cx+Math.cos(t)*(Rr+5),cy+Math.sin(t)*(Rr+5));ctx.stroke();
+    });
+    ctx.restore();
+    var am=-279*D2R;
+    txp(ctx,cx+Math.cos(am)*(Rr+16),cy+Math.sin(am)*(Rr+16),"54°",C.sec,FS);
+    txp(ctx,cx+Math.cos(am)*(Rr+32)-16,cy+Math.sin(am)*(Rr+32),"每份 18°",C.sec,FS*0.92);
+  })();
+
+  txw(ctx,V,A[0],A[1],"A",C.ln,FS,-9,8);
+  txw(ctx,V,B[0],B[1],"B",C.ln,FS,1,15);
+  txw(ctx,V,O[0],O[1],"O",C.ln,FS,7,-13);
+  txw(ctx,V,Cc[0],Cc[1],"C",C.ln,FS,1,14);
+  txw(ctx,V,M[0],M[1],"M",C.ln,FS,-23,-2);
+  txw(ctx,V,N[0],N[1],"N",C.ln,FS,8,10);
+  txw(ctx,V,E[0],E[1],"E",C.ln,FS,-15,5);
+  txw(ctx,V,F[0],F[1],"F",C.sec,FS,11,3);
+  txw(ctx,V,D[0],D[1],"D",C.ln,FS,15,-2);
+  ln(ctx,V,D[0],D[1],D[0]+8/D_len(V),D[1],C.mu,1);
+
+  /* 旁注 */
+  txp(ctx,7,13,"你练的就是这一处",C.ok,FS*0.9,"left");
+  if(fitDepth<3&&fitTick(V)){fitDepth++;drawQF();fitDepth--;}
+}
+function D_len(V){return 1;}
+
+/* ================= 关卡数据 ================= */
+var SK=1,SC=1;
+var SKNAME={1:'圆里找垂直',2:'全等＝完全重合',3:'角相等'};
+var SKTIP={1:'你练的是这题的第①步：EB⊥AC',
+  2:'你练的是这题的第②步：△ABE≌△OBE',
+  3:'你练的是这题的第③步：EO 平分 ∠BEF，证三等分'};
+var SCN={
+  1:['切线与半径垂直','直径所对圆周角','垂径定理','等腰三线合一','到两边距离相等'],
+  2:['旋转重合（SAS）','平移重合','翻折重合'],
+  3:['角平分线对半分','对顶角 / 内错角','等边对等角']
+};
+var USE={
+  1:['EN 与半圆相切 ⇒ OF⊥EN，这个直角是切点给的',
+     '直径 BC 对出的圆周角恒为直角，图里直接看出直角',
+     '过圆心的垂线把弦平分，等长线段都靠它',
+     '等腰三角形里中线、垂线、角平分线是同一条线',
+     '角平分线上的点到两边距离相等，对应 EO 平分 ∠BEF'],
+  2:['AB＝OB、EB 公共、∠ABE＝∠OBE，SAS 直接判全等',
+     '全等的落脚点是三对元素逐一对上，不是看着像',
+     '图里两个三角形关于 BE 对称，沿 BE 翻折就重合'],
+  3:['EO 平分 ∠BEF，所以 ∠2＝∠3＝27°',
+     '∠1 与 ∠2 是对顶角，一眼看出相等',
+     'AB＝OB，两个底角相等']
+};
+var VAL={
+  1:{1:['OF⊥EN，∠OFE＝90°','EN 与半圆相切于 F'],
+     2:['∠ABE＝90°，即 EB⊥AC','直径所对的圆周角恒为直角'],
+     3:['半径 60，AB＝60 落在 AC 上，B 是垂足','直径垂直于弦并平分弦'],
+     4:['AB＝OB＝60','EB 是公共边','顶角平分线、底边中线、底边高是一条线'],
+     5:['∠2＝∠3，各 27°','∠BEF＝54°']},
+  2:{1:['△ABE≌△OBE','AB＝OB＝60，EB 公共','得 ∠1＝∠2'],
+     2:['对应边相等、对应角相等','全等是三对元素对上，不是看着像'],
+     3:['沿公共边翻折后完全重合','对应角相等，朝向相反']},
+  3:{1:['∠2＝∠3，各 27°','EO 平分 ∠BEF'],
+     2:['对顶角相等','两条线一交叉就自带一对等角'],
+     3:['AB＝OB ⇒ ∠OAB＝∠AOB','等腰三角形两腰相等，两个底角就相等']}
+};
+var SD={
+  '1-1':{phi:38},'1-2':{pa:148},'1-3':{th:26},'1-4':{ax:-66},'1-5':{px:-62,py:6},
+  '2-1':{rot:140,ox:-52,oy:80,sn2:-1,st2:-1,acc:0},
+  '2-2':{ox:0,oy:0,sn2:-1,st2:-1,trav:0},
+  '2-3':{ox:-80,oy:20,sn2:-1,st2:-1,fold:0,acc:0},
+  '3-1':{th:74},'3-2':{th:118},'3-3':{ax:-14}
+};
+/* ---------- 原理卡数据（11 张，文案逐字固定） ---------- */
+var CSC={1:'#C2410C',2:'#2F5FD0',3:'#17855A'};
+var PRIN={
+  1:[
+    {t:'切线与过切点的半径垂直',k:'切线与过切点的半径垂直',
+     d:'切线只与圆相交一次，半径是圆心到切点的最短连线，两者只能成直角。',
+     u:'凡图里出现"切线 + 切点 + 半径"，要直角就直接说；作辅助线首选连圆心与切点。'},
+    {t:'直径所对的圆周角是 90°',k:'90°',
+     d:'角的顶点落在圆上、两条边过直径两端，这个角永远是直角，与顶点在圆上哪个位置无关。',
+     u:'见到"直径"和"圆上一点"连出的三角形，不必再证，直接写出直角。'},
+    {t:'过圆心的垂线垂直且平分弦',k:'垂直且平分',
+     d:'从圆心向弦作垂线，垂足一定是弦的中点；反过来，弦的中点与圆心的连线也垂直这条弦。',
+     u:'求弦长、找中点、证垂直都能用；见到"圆心 + 弦"，先想作垂线。'},
+    {t:'等腰三角形三线合一',k:'三线合一',
+     d:'两腰相等的三角形左右对称，从顶角下来的这条线同时是角平分线、底边中线、底边高。',
+     u:'只要两腰相等，一条线就同时给出垂直、平分、等角，是证垂直最快的一条路。'},
+    {t:'角平分线上的点到两边距离相等',k:'距离相等',
+     d:'点在角平分线上，向两边作垂线，两条垂线段长度必然相同；反过来也成立。',
+     u:'证角相等、证距离相等都能用，也可当作"这一点在角平分线上"的判据。'}
+  ],
+  2:[
+    {t:'两个三角形能完全重合，就全等',k:'完全重合',
+     d:'大小不变，绕一点转过去能严丝合缝压住，判全等的本质就是"能不能重合"。',
+     u:'证全等先想哪两条边加夹角对上；辅助线常常是为了造出这个"能转过去"的三角形。'},
+    {t:'平移不改变大小和形状',k:'平移',
+     d:'整体挪过去不改边长、不改角，能完全重合说明两组对应元素全对上。',
+     u:'遇到"平行 + 等长"的图形，平移是最快的判据，也是平移类辅助线的依据。'},
+    {t:'沿一条线翻折能重合，两个图形就对称',k:'翻折',
+     d:'翻折后朝向相反但形状大小不变，重合说明对应边、对应角全部相等。',
+     u:'见到角平分线、垂直平分线，先想"沿这条线翻过去会不会重合"。'}
+  ],
+  3:[
+    {t:'角平分线把角分成两个相等的角',k:'两个相等的角',
+     d:'一条射线把一个角劈成两半，两半的角度数一样，这是"角相等"最直接的来源。',
+     u:'证两角相等先找角平分线；反过来，两个角相等也意味着这条线是平分线。'},
+    {t:'对顶角相等，平行线里的内错角也相等',k:'相等',
+     d:'两条线一交叉，对面两个角天然相等；两线平行时，内错角同样相等。',
+     u:'图里出现交叉线或平行线，不必再证，直接可得一对等角。'},
+    {t:'两边相等，两个底角就相等',k:'两个底角就相等',
+     d:'等腰三角形的两条腰相等，夹出来的两个底角必然相同。',
+     u:'看到圆里两条半径、看到 AB＝OB 这类条件，先想到它送的等角。'}
+  ]
+};
+/* 六瓣小花：lit=true 实心点亮，false 灰色虚线空心花苞 */
+function flowerSVG(color,lit,px){
+  var sz=px||14,pe='',i;
+  for(i=0;i<6;i++){
+    pe+='<ellipse cx="16" cy="9" rx="5.2" ry="6.6" transform="rotate('+(i*60)+' 16 16)" fill="'+
+      (lit?color:'none')+'" stroke="'+(lit?color:'#B9AC96')+'" stroke-width="'+(lit?'0.9':'1.35')+'"'+
+      (lit?'':' stroke-dasharray="2.1 1.9"')+'/>';
+  }
+  return '<span class="fl"><svg width="'+sz+'" height="'+sz+'" viewBox="0 0 32 32" aria-hidden="true">'+pe+
+    '<circle cx="16" cy="16" r="3.3" fill="'+(lit?'#FFFFFF':'none')+'" stroke="'+(lit?color:'#B9AC96')+
+    '" stroke-width="'+(lit?'1':'1.3')+'"'+(lit?'':' stroke-dasharray="1.6 1.6"')+'/>'+
+    (lit?'<circle cx="16" cy="16" r="1.4" fill="'+color+'"/>':'')+'</svg></span>';
+}
+function prinInner(sk,sc){
+  var p=PRIN[sk][sc-1];
+  var tt=p.t.split(p.k).join('<span class="kw">'+p.k+'</span>');
+  var k=sk+'-'+sc;
+  return '<div class="phd"><p class="pt">'+tt+'</p>'+
+         '<button class="prinTog" type="button" hidden>展开原理</button></div>'+
+         '<div class="pbd"><p class="pd">'+p.d+'</p>'+
+         '<p class="pu"><b>可重复利用：</b>'+p.u+'</p>'+
+         '<div class="pEd"><button type="button" class="pEh" data-prin-head="'+k+'"><span class="pEhT">写我自己的理解</span>'+
+         '<span class="pEhS" data-pe-sum="'+k+'">点开写</span></button>'+
+         '<div class="pEbod"><textarea class="pTa" data-prin-edit="'+k+'" rows="3" placeholder="用自己的话写一遍，比如：圆一碰就停住，半径和切线正好成 90°"></textarea>'+
+         '<div class="pEb"><button type="button" class="pBtn" data-prin-clear="'+k+'">清空</button>'+
+         '<button type="button" class="pBtn" data-prin-restore="'+k+'">恢复原文</button>'+
+         '<span class="pTip" data-prin-tip="'+k+'">自动保存</span></div></div></div>'+
+         (doneScene(sk,sc)?'<div class="seal"><span>已收藏 ✓</span>'+flowerSVG(CSC[sk],true,20)+'</div>':'')+
+         '</div>';
+}
+/* 原理卡「我自己的理解」：原文三段只读，这段独立存在 SAVE.pe['sk-sc']，每关各一份 */
+function peKey(){return SK+'-'+SC;}
+function peRaw(k){return (SAVE.pe&&typeof SAVE.pe[k]==="string")?SAVE.pe[k]:"";}
+function peOrigText(sk,sc){
+  var p=PRIN[sk][sc-1];
+  return p.t+"\n"+p.d+"\n可重复利用："+p.u;
+}
+var peTimer=null;
+function peSave(k,v,tipEl){
+  if(!SAVE.pe)SAVE.pe={};
+  if(v)SAVE.pe[k]=v; else delete SAVE.pe[k];     /* 空内容不占存档，旧档不膨胀 */
+  if(peTimer)clearTimeout(peTimer);
+  peTimer=setTimeout(persist,220);
+  if(tipEl){tipEl.textContent="已保存";tipEl.classList.add("ok");}
+}
+/* 320×568 窄屏：原理卡默认收起成单行摘要，点「展开原理」看全文；390×844 不触发 */
+var prinOpen=false;
+/* 每关编辑区是否摊开（默认收成一行，别把图形区挤小） */
+var peOpenSet={};
+function peSum(k){
+  var v=peRaw(k);
+  if(!v)return "";
+  var one=v.replace(/\s+/g," ").trim();
+  return one.length>18?one.slice(0,18)+"…":one;
+}
+function pePaintOpen(box){
+  var k=SK+'-'+SC;
+  var ed=box.querySelector('.pEd'),sum=box.querySelector('.pEhS[data-pe-sum="'+k+'"]');
+  var on=!!peOpenSet[k];
+  if(ed)ed.classList.toggle('open',on);
+  if(sum){
+    var s=peSum(k);
+    if(on){sum.textContent='收起';sum.classList.remove('on');}
+    else if(s){sum.textContent='已写：'+s;sum.classList.add('on');}
+    else{sum.textContent='点开写';sum.classList.remove('on');}
+  }
+}
+function narrowP(){return !!(window.matchMedia&&window.matchMedia('(max-width:352px)').matches);}
+function renderPrin(){
+  var box=document.getElementById('prinCard');
+  if(!box)return;
+  box.innerHTML=prinInner(SK,SC);
+  var nar=narrowP();
+  box.classList.toggle('cp',nar&&!prinOpen);
+  var tg=box.querySelector('.prinTog');
+  if(tg){tg.hidden=!nar;tg.textContent=(prinOpen?'收起原理':'展开原理');}
+  /* 回填本关已存的理解，切关不串味 */
+  var ta=box.querySelector('textarea[data-prin-edit]');
+  if(ta)ta.value=peRaw(SK+'-'+SC);
+  pePaintOpen(box);
+}
+
+var attempted={};
+function sOf(){return SD[SK+'-'+SC];}
+function keyOf(sk,i){return (sk||SK)+'-'+(i||SC);}
+function ang(a){return ((a%360)+360)%360;}
+function rotPt(p,d){
+  var t=d*D2R,c=Math.cos(t),s=Math.sin(t);
+  return [p[0]*c-p[1]*s,p[0]*s+p[1]*c];
+}
+function mid(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2];}
+function d2(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+
+/* ---------- skill1 几何 ---------- */
+function P1(){
+  var ph=sOf().phi*D2R;
+  return {T:[0,-62],O:[0,0],r:62,h:[78*Math.cos(ph),-62+78*Math.sin(ph)],
+          L1:[-72*Math.cos(ph),-62-72*Math.sin(ph)],
+          L2:[98*Math.cos(ph),-62+98*Math.sin(ph)]};
+}
+function P2(){
+  var pa=sOf().pa*D2R;
+  return {A:[-60,0],B:[60,0],P:[60*Math.cos(pa),60*Math.sin(pa)],
+          T:[60*Math.cos(100*D2R),60*Math.sin(100*D2R)]};
+}
+function P3(){
+  var th=sOf().th*D2R,u=[Math.cos(th),Math.sin(th)],M0=[0,-24],r=60;
+  var b=-2*(M0[0]*u[0]+M0[1]*u[1]),c=M0[0]*M0[0]+M0[1]*M0[1]-r*r;
+  var disc=b*b-4*c,t1=(-b-Math.sqrt(disc))/2,t2=(-b+Math.sqrt(disc))/2;
+  var A=[M0[0]+t1*u[0],M0[1]+t1*u[1]],B=[M0[0]+t2*u[0],M0[1]+t2*u[1]];
+  return {A:A,B:B,N:M0,u:u,la:Math.abs(t1),lb:t2,B0:[Math.sqrt(3600-576),-24]};
+}
+function P4(){
+  return {A:[sOf().ax,45],B:[-45,-30],C:[45,-30],D:[0,-30]};
+}
+function P5(){
+  var E=[0,-55],u1=[Math.cos(60*D2R),Math.sin(60*D2R)],u2=[Math.cos(120*D2R),Math.sin(120*D2R)];
+  var P=[sOf().px,sOf().py],v=[P[0]-E[0],P[1]-E[1]];
+  var s1=v[0]*u1[0]+v[1]*u1[1],s2=v[0]*u2[0]+v[1]*u2[1];
+  return {E:E,u1:u1,u2:u2,P:P,
+    F1:[E[0]+s1*u1[0],E[1]+s1*u1[1]],F2:[E[0]+s2*u2[0],E[1]+s2*u2[1]],
+    d1:Math.abs(s1),d2:Math.abs(s2),
+    a1:Math.abs(s1),a2:Math.abs(s2),P0:[0,P[1]]};
+}
+/* ---------- skill2 几何 ---------- */
+var B2=[0,0],A2=[-60,0],E2=[0,112];
+/* 2-1 自然试错：① 拖到一起 → ② 松手贴住即成公共定点 → ③ 绕公共定点转对齐 */
+var TO1=[60,0],TB1=[0,0],TE1=[0,-112];
+var TGT1=[TO1,TB1,TE1];
+var LOC2=[A2,B2,E2];
+var TCC=[(TO1[0]+TB1[0]+TE1[0])/3,(TO1[1]+TB1[1]+TE1[1])/3];
+var CL2=[(A2[0]+B2[0]+E2[0])/3,(A2[1]+B2[1]+E2[1])/3];
+/* 2-2 平移：本关要重合的那一份 = △2 整体平移 (T2X,T2Y)；起始两块重心相距约 110 */
+var T2X=96,T2Y=-56;
+var TGT2=[[A2[0]+T2X,A2[1]+T2Y],[B2[0]+T2X,B2[1]+T2Y],[E2[0]+T2X,E2[1]+T2Y]];
+var CT2=[(TGT2[0][0]+TGT2[1][0]+TGT2[2][0])/3,(TGT2[0][1]+TGT2[1][1]+TGT2[2][1])/3];
+var TRAV2=220;   /* 2-2 判“这个点移不通”的行程：重心距 110 走满一个来回 */
+/* 2-3 翻折：本关要重合的那一份就是折叠到底的位置；折痕是它的 B–E 边（局部 x=0 竖线） */
+var P3L=[[-42,0],[0,0],[0,-78]];
+var TGT3=[[42,0],[0,0],[0,-78]];
+var CT3=[(TGT3[0][0]+TGT3[1][0]+TGT3[2][0])/3,(TGT3[0][1]+TGT3[1][1]+TGT3[2][1])/3];
+var SNAPX=20;    /* 松手吸附门槛：任意一对顶点屏幕距离 ≤20px 就贴成公共定点 */
+var PASSD=24;    /* 通关门槛：三对对应顶点屏幕距离全部 ≤24px */
+var FULLA=360;   /* 累计绝对角度（正反转都取绝对值）达到 360° 就判这个点转不通 */
+var PUSHW=35;    /* 脱落时沿远离 △1 的方向弹开的世界距离 */
+/* 到位判定：屏幕距离和世界距离都要 ≤PASSD，避免窄屏缩放把错配顶进门槛 */
+function nearAll(w,s){s=(s===undefined||s===null||!s||!isFinite(s))?1:s;return (w*s<=PASSD)&&(w<=PASSD);}
+var mode21='';   /* 本次拖动：move 整体平移 / rot 绕公共定点旋转 / none 不响应 */
+var prevA21=0;   /* 上一帧指针相对公共定点的方向角（累计角度用） */
+var prevP21=null;/* 上一帧指针世界坐标（2-2 行程累计用） */
+var msg21='',msg21U=0;
+var fad21=null,anim21=null;
+function nowMs(){return (window.performance&&performance.now)?performance.now():Date.now();}
+function say21(t,ms){
+  msg21=t;msg21U=nowMs()+(ms||3400);
+  var f=$('#feedTxt');if(f){f.className='feed';f.textContent=t;}
+}
+function cen2At(ox,oy){var r=rotPt(CL2,sOf().rot);return [r[0]+ox,r[1]+oy];}
+function dC2At(ox,oy){return d2(cen2At(ox,oy),TCC);}
+function Q1(){
+  var st=sOf(),rot=st.rot,ox=st.ox,oy=st.oy;
+  function p2w(q){var r=rotPt(q,rot);return [r[0]+ox,r[1]+oy];}
+  var A=p2w(A2),B=p2w(B2),E=p2w(E2),Vs=[A,B,E];
+  var cen=cen2At(ox,oy);
+  var sn2=(st.sn2===undefined?-1:st.sn2),st2=(st.st2===undefined?-1:st.st2);
+  var sn=(sn2>=0&&st2>=0);
+  var mxd=Math.max(d2(A,TO1),Math.max(d2(B,TB1),d2(E,TE1)));
+  /* 步骤条相位：0 未贴住 → 2 贴住 → 3 三对顶点全部对上（通关那一格要打勾） */
+  var ph21=sn?(nearAll(mxd,(SV?SV.s:1))?3:2):0;
+  return {A:A,B:B,E:E,Vs:Vs,rot:rot,ox:ox,oy:oy,sn2:sn2,st2:st2,snapped:sn,
+    phase:ph21,base:sn2,bw:(sn?TGT1[st2]:null),
+    cen:cen,tcen:TCC,dC:d2(cen,TCC),
+    maxd:mxd,
+    acc:(st.acc||0),TO:TO1,TB:TB1,TE:TE1,TA:TO1};
+}
+function setRotAbout(nr){
+  var st=sOf(),q=Q1();
+  if(!q.snapped)return;
+  /* 贴住的那一对本身对得上，靠近目标（≤4°）才自动吸附到位 */
+  if(q.sn2===q.st2&&Math.abs(wrap180(nr-180))<=4)nr=180;
+  st.rot=nr;
+  var rp=rotPt(LOC2[q.sn2],nr);             /* 公共定点世界坐标保持不动 */
+  st.ox=q.bw[0]-rp[0];st.oy=q.bw[1]-rp[1];
+}
+function snapPoint(){
+  var st=sOf(),q=Q1(),sc=(SV?SV.s:1),best=null,bd=1e9;
+  for(var i=0;i<3;i++)for(var j=0;j<3;j++){
+    var dd=d2(q.Vs[i],TGT1[j])*sc;
+    if(dd<=SNAPX&&dd<bd){bd=dd;best=[i,j];}
+  }
+  if(!best)return false;
+  st.sn2=best[0];st.st2=best[1];st.acc=0;
+  var rp=rotPt(LOC2[best[0]],st.rot);       /* 只改位置、不动朝向：不产生旋转跳变 */
+  st.ox=TGT1[best[1]][0]-rp[0];st.oy=TGT1[best[1]][1]-rp[1];
+  return true;
+}
+function ring21(ctx,V,x,y,al,col){
+  if(al<=0)return;
+  ctx.save();ctx.globalAlpha=al;
+  ctx.beginPath();ctx.arc(V.X(x),V.Y(y),8,0,Math.PI*2);
+  ctx.fillStyle='rgba(194,65,12,.20)';ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.stroke();
+  ctx.beginPath();ctx.arc(V.X(x),V.Y(y),3,0,Math.PI*2);
+  ctx.fillStyle=col;ctx.fill();ctx.restore();
+}
+function fallOff(){
+  var st=sOf(),q=Q1();
+  var bwp=(q.bw?[q.bw[0],q.bw[1]]:[0,0]);
+  var vx=q.cen[0]-q.tcen[0],vy=q.cen[1]-q.tcen[1],L=Math.hypot(vx,vy)||1;
+  var x0=st.ox,y0=st.oy;
+  var tx=x0+vx/L*PUSHW,ty=y0+vy/L*PUSHW;
+  st.sn2=-1;st.st2=-1;st.acc=0;
+  say21('这个点转不通，换个点贴上去试试',3800);
+  var t0=nowMs();
+  fad21={p:bwp,t0:t0,dur:320};
+  anim21={x0:x0,y0:y0,x1:tx,y1:ty,t0:t0,dur:300};
+  loop21();
+}
+function keepVisible(){
+  var st=sOf(),q=Q1();
+  if(q.snapped)return;
+  var cx=q.cen[0],cy=q.cen[1];
+  var nx=clamp(cx,-112,52),ny=clamp(cy,-100,76);
+  if(nx!==cx||ny!==cy){st.ox+=nx-cx;st.oy+=ny-cy;}
+}
+function loop21(){
+  if(!anim21)return;
+  var t=(nowMs()-anim21.t0)/anim21.dur;if(t>1)t=1;
+  var e=1-Math.pow(1-t,3),st=sOf();
+  st.ox=anim21.x0+(anim21.x1-anim21.x0)*e;
+  st.oy=anim21.y0+(anim21.y1-anim21.y0)*e;
+  if(t>=1){st.ox=anim21.x1;st.oy=anim21.y1;anim21=null;fad21=null;}
+  drawScene();
+  if(anim21)requestAnimationFrame(loop21);
+}
+function endAnim21(){
+  if(anim21){var st=sOf();st.ox=anim21.x1;st.oy=anim21.y1;anim21=null;fad21=null;}
+}
+function inTri(p,a,b,c,tol){
+  function sg(p1,p2){return (p[0]-p1[0])*(p2[1]-p1[1])-(p[1]-p1[1])*(p2[0]-p1[0]);}
+  var g1=sg(a,b),g2=sg(b,c),g3=sg(c,a);
+  var neg=(g1<0||g2<0||g3<0),pos=(g1>0||g2>0||g3>0);
+  if(!(neg&&pos))return true;
+  function segd(p1,p2){var dx=p2[0]-p1[0],dy=p2[1]-p1[1],L2=dx*dx+dy*dy;
+    var t=L2?((p[0]-p1[0])*dx+(p[1]-p1[1])*dy)/L2:0;t=t<0?0:(t>1?1:t);
+    return Math.hypot(p[0]-(p1[0]+t*dx),p[1]-(p1[1]+t*dy));}
+  var mn=Math.min(segd(a,b),Math.min(segd(b,c),segd(c,a)));
+  return mn<=tol;
+}
+function Q2(){
+  var st=sOf(),ox=st.ox,oy=st.oy;
+  var A=[A2[0]+ox,A2[1]+oy],B=[B2[0]+ox,B2[1]+oy],E=[E2[0]+ox,E2[1]+oy];
+  var Vs=[A,B,E];
+  var sn2=(st.sn2==null?-1:st.sn2),st2=(st.st2==null?-1:st.st2);
+  var sn=(sn2>=0&&st2>=0);
+  var cen=[CL2[0]+ox,CL2[1]+oy];
+  var mxd=Math.max(d2(A,TGT2[0]),Math.max(d2(B,TGT2[1]),d2(E,TGT2[2])));
+  return {A:A,B:B,E:E,Vs:Vs,ox:ox,oy:oy,sn2:sn2,st2:st2,snapped:sn,
+    phase:sn?(nearAll(mxd,(SV?SV.s:1))?3:2):0,base:sn2,
+    bw:(sn?TGT2[st2]:null),T:TGT2,cen:cen,tcen:CT2,dC:d2(cen,CT2),
+    maxd:mxd,trav:(st.trav||0)};
+}
+function Q3(){
+  var st=sOf(),f=(st.fold==null?0:st.fold),c=Math.cos(Math.PI*f);
+  var ox=st.ox,oy=st.oy,Vs=[],i;
+  for(i=0;i<3;i++)Vs.push([ox+P3L[i][0]*c,oy+P3L[i][1]]);
+  var sn2=(st.sn2==null?-1:st.sn2),st2=(st.st2==null?-1:st.st2);
+  var sn=(sn2>=0&&st2>=0);
+  var cen=[(Vs[0][0]+Vs[1][0]+Vs[2][0])/3,(Vs[0][1]+Vs[1][1]+Vs[2][1])/3];
+  var mxd=0;
+  for(i=0;i<3;i++)mxd=Math.max(mxd,d2(Vs[i],TGT3[i]));
+  return {A:Vs[0],B:Vs[1],E:Vs[2],Vs:Vs,ox:ox,oy:oy,fold:f,c:c,axis:ox,
+    sn2:sn2,st2:st2,snapped:sn,phase:sn?(nearAll(mxd,(SV?SV.s:1))?3:2):0,base:sn2,
+    bw:(sn?TGT3[st2]:null),T:TGT3,cen:cen,tcen:CT3,dC:d2(cen,CT3),
+    maxd:mxd,acc:(st.acc||0)};
+}
+/* 2-3 贴合后：折痕跟着基点走，折叠量变化时重算平移量，保证贴住的那一对顶点始终不脱开 */
+function glue3(){
+  var st=sOf();
+  if(st.sn2==null||st.st2==null||st.sn2<0||st.st2<0)return;
+  var c=Math.cos(Math.PI*(st.fold||0));
+  st.ox=TGT3[st.st2][0]-P3L[st.sn2][0]*c;
+  st.oy=TGT3[st.st2][1]-P3L[st.sn2][1];
+}
+/* 已经被判定"移不通/翻不通"而弹开过的顶点对，不再重复自动贴合，避免同一个错点反复弹开卡死 */
+function pairBad(st,i,j){
+  if(!st.bad||!st.bad.length)return false;
+  return st.bad.indexOf(i+'-'+j)>=0;
+}
+function snapPoint2(){
+  var st=sOf(),q=Q2(),sc=(SV?SV.s:1),bd=1e9,bi=-1,bj=-1,i,j;
+  for(i=0;i<3;i++)for(j=0;j<3;j++){
+    var dd=d2(q.Vs[i],TGT2[j])*sc;
+    if(dd<=SNAPX&&dd<bd&&!pairBad(st,i,j)){bd=dd;bi=i;bj=j;}
+  }
+  if(bi<0)return false;
+  st.sn2=bi;st.st2=bj;st.trav=0;
+  st.ox=TGT2[bj][0]-LOC2[bi][0];
+  st.oy=TGT2[bj][1]-LOC2[bi][1];
+  return true;
+}
+function snapPoint3(){
+  var st=sOf(),q=Q3(),sc=(SV?SV.s:1),bd=1e9,bi=-1,bj=-1,i,j;
+  for(i=0;i<3;i++)for(j=0;j<3;j++){
+    var dd=d2(q.Vs[i],TGT3[j])*sc;
+    if(dd<=SNAPX&&dd<bd&&!pairBad(st,i,j)){bd=dd;bi=i;bj=j;}
+  }
+  if(bi<0)return false;
+  st.sn2=bi;st.st2=bj;st.acc=0;
+  glue3();
+  return true;
+}
+/* 2-2 / 2-3 共用：贴错点走到头 → 基点淡出、沿远离方向弹开 35 世界单位，退回自由拖动 */
+function fallOffG(){
+  var k=SK+'-'+SC,st=sOf(),q=(k==='2-2')?Q2():Q3();
+  var bwp=(q.bw?[q.bw[0],q.bw[1]]:[0,0]);
+  var vx=q.cen[0]-q.tcen[0],vy=q.cen[1]-q.tcen[1],L=Math.hypot(vx,vy)||1;
+  var x0=st.ox,y0=st.oy;
+  var tx=x0+vx/L*PUSHW,ty=y0+vy/L*PUSHW;
+  if(st.sn2>=0&&st.st2>=0){
+    st.bad=st.bad||[];
+    var pk=st.sn2+'-'+st.st2;
+    if(st.bad.indexOf(pk)<0)st.bad.push(pk);
+  }
+  st.sn2=-1;st.st2=-1;
+  if(k==='2-2')st.trav=0;else st.acc=0;
+  say21((k==='2-2')?'这个点移不通，换个点贴上去试试':'这个点转不通，换个点贴上去试试',3800);
+  var t0=nowMs();
+  fad21={p:bwp,t0:t0,dur:320};
+  anim21={x0:x0,y0:y0,x1:tx,y1:ty,t0:t0,dur:300};
+  loop21();
+}
+function keepVisibleG(){
+  var k=SK+'-'+SC,st=sOf(),q=(k==='2-2')?Q2():Q3();
+  if(q.snapped)return;
+  var cx=q.cen[0],cy=q.cen[1],nx,ny;
+  if(k==='2-2'){nx=clamp(cx,-30,84);ny=clamp(cy,-30,54);}
+  else{nx=clamp(cx,-88,42);ny=clamp(cy,-34,80);}
+  if(nx!==cx||ny!==cy){st.ox+=nx-cx;st.oy+=ny-cy;}
+}
+/* ---------- skill3 几何 ---------- */
+function R1(){
+  var E=[0,-70],th=sOf().th;
+  return {E:E,r1:63,r2:117,th:th,halves:[Math.abs(63-th),Math.abs(th-117)],
+    tip:[Math.cos(th*D2R)*96,-70+Math.sin(th*D2R)*96],
+    tip0:[Math.cos(90*D2R)*96,-70+Math.sin(90*D2R)*96]};
+}
+function R2(){
+  var th=sOf().th,d=((th%180)+180)%180,a1=d<=90?d:180-d;
+  return {th:th,a1:a1,a2:180-a1,tip:[Math.cos(th*D2R)*92,Math.sin(th*D2R)*92],
+    tipT:[Math.cos((th<90?54:126)*D2R)*92,Math.sin((th<90?54:126)*D2R)*92]};
+}
+function R3(){
+  /* △AOB：腰 AB 与腰 OB 相等（B 为顶角顶点，AO 为底边），两个底角为 ∠OAB 与 ∠AOB */
+  var ax=sOf().ax,TGT=58,O=[-58,0],B=[0,94],A=[ax,0];
+  var dAO=Math.atan2(O[1]-A[1],O[0]-A[0])*R2D;
+  var dAB=Math.atan2(B[1]-A[1],B[0]-A[0])*R2D;
+  var dOA=Math.atan2(A[1]-O[1],A[0]-O[0])*R2D;
+  var dOB=Math.atan2(B[1]-O[1],B[0]-O[0])*R2D;
+  function df(a,b){var d=((a-b)%360+360)%360;return d>180?360-d:d;}
+  return {O:O,B:B,A:A,angA:df(dAO,dAB),angO:df(dOA,dOB),
+    dA:[dAO,dAB],dO:[dOA,dOB],A0:[TGT,0],TGT:TGT,
+    eq:Math.abs(ax-TGT)<0.001};
+}
+/* 角平分线方向（度），用于把角标放在角的内侧 */
+function bis3(d){
+  var t=((d[1]-d[0])%360+360)%360;if(t>180)t-=360;return d[0]+t/2;
+}
+
+/* ---------- 画图小工具 ---------- */
+function tri(ctx,V,p1,p2,p3,col,lw,dash,fill){
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(V.X(p1[0]),V.Y(p1[1]));
+  ctx.lineTo(V.X(p2[0]),V.Y(p2[1]));
+  ctx.lineTo(V.X(p3[0]),V.Y(p3[1]));
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(dash)ctx.setLineDash(dash);
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';ctx.stroke();
+  ctx.restore();
+}
+function drawArrow(ctx,V,from,to,al){
+  if(!from||!to||al<=0.02)return false;
+  var x1=V.X(from[0]),y1=V.Y(from[1]),x2=V.X(to[0]),y2=V.Y(to[1]);
+  var dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);
+  if(L<16)return false;
+  var ux=dx/L,uy=dy/L,ex=x2-ux*13,ey=y2-uy*13;
+  ctx.save();ctx.globalAlpha=al;
+  ctx.strokeStyle='#C2410C';ctx.fillStyle='#C2410C';
+  ctx.lineWidth=3;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1+ux*10,y1+uy*10);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ex+ux*11,ey+uy*11);
+  ctx.lineTo(ex-uy*6.2,ey+ux*6.2);ctx.lineTo(ex+uy*6.2,ey-ux*6.2);
+  ctx.closePath();ctx.fill();
+  if(L>52){
+    var mx=(x1+ex)/2,my=(y1+ey)/2,nx=-uy,ny=ux;
+    ctx.font='700 10px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    var tw=ctx.measureText('往这边拖').width;
+    ctx.fillStyle='rgba(255,255,255,.88)';
+    ctx.fillRect(mx+nx*13-tw/2-3,my+ny*13-7.5,tw+6,15);
+    ctx.fillStyle='#C2410C';
+    ctx.fillText('往这边拖',mx+nx*13,my+ny*13);
+  }
+  ctx.restore();return true;
+}
+function scArrow(){
+  var k=SK+'-'+SC;
+  if(k==='1-1'){var p=P1();return {from:p.h,to:[78,-62]};}
+  if(k==='1-2'){var q=P2();return {from:q.P,to:q.T};}
+  if(k==='1-3'){var s=P3();return {from:s.B,to:s.B0};}
+  if(k==='1-4'){var t=P4();return {from:t.A,to:[0,45]};}
+  if(k==='1-5'){var g=P5();return {from:g.P,to:[0,g.P[1]]};}
+  if(k==='2-1'){var a1=Q1();
+    if(!a1.snapped)return {from:a1.cen,to:a1.tcen};
+    return {from:null,to:null};}
+  if(k==='2-2'){var a2=Q2();
+    if(!a2.snapped)return {from:a2.cen,to:a2.tcen};
+    return {from:null,to:null};}
+  if(k==='2-3'){var a3=Q3();
+    if(!a3.snapped)return {from:a3.cen,to:a3.tcen};
+    return {from:null,to:null};}
+  if(k==='3-1'){var b1=R1();return {from:b1.tip,to:b1.tip0};}
+  if(k==='3-2'){var b2=R2();return {from:b2.tip,to:b2.tipT};}
+  var b3=R3();return {from:b3.A,to:b3.A0};
+}
+
+/* ================= 场景绘制 ================= */
+var SV=null;
+function drawScene(){
+  var cv=$('#cvS');if(!cv)return;
+  var ctx=prep(cv);if(!ctx)return;
+  var C={ln:'#2A2118',mu:'#7A6C58',ok:'#17855A',sec:'#C2410C',pri:'#2F5FD0'};
+  var FS=cv.clientWidth<300?10.5:11.5;
+  var k=SK+'-'+SC,V;
+
+  if(k==='1-1'){
+    V=frame(cv,-106,106,-112,46,8);SV=V;
+    var p=P1(),a=angleBetween(90,sOf().phi),am=(90+sOf().phi)/2;
+    circ(ctx,V,0,0,p.r,C.mu,1.6);
+    ln(ctx,V,0,0,p.T[0],p.T[1],C.pri,2.8);
+    ln(ctx,V,p.L1[0],p.L1[1],p.L2[0],p.L2[1],C.sec,2.2);
+    dot(ctx,V,0,0,3.4,C.pri,true);dot(ctx,V,p.T[0],p.T[1],3.6,C.pri,true);
+    arcW(ctx,V,p.T[0],p.T[1],34,90,sOf().phi,C.sec,1.5);
+    txp(ctx,V.X(p.T[0]+48*Math.cos(am*D2R)),V.Y(p.T[1]+48*Math.sin(am*D2R)),a.toFixed(1)+'°',C.sec,FS);
+    if(a>=86)rightAngle(ctx,V,p.T[0],p.T[1],90,0,12,C.ok,true);
+    dot(ctx,V,p.h[0],p.h[1],7,C.sec,true);
+    txw(ctx,V,0,0,'O',C.ln,FS,-12,-9);
+    txw(ctx,V,p.T[0],p.T[1],'T',C.ln,FS,-13,4);
+  }
+  else if(k==='1-2'){
+    V=frame(cv,-80,80,-80,80,10);SV=V;
+    var q2=P2();
+    circ(ctx,V,0,0,60,C.mu,1.6);
+    ln(ctx,V,q2.A[0],q2.A[1],q2.B[0],q2.B[1],C.pri,2.6);
+    circ(ctx,V,q2.T[0],q2.T[1],24/V.s,C.pri,1.5,[4,3]);
+    ln(ctx,V,q2.P[0],q2.P[1],q2.A[0],q2.A[1],C.ln,1.8);
+    ln(ctx,V,q2.P[0],q2.P[1],q2.B[0],q2.B[1],C.ln,1.8);
+    var aPA=Math.atan2(q2.A[1]-q2.P[1],q2.A[0]-q2.P[0])*R2D;
+    var aPB=Math.atan2(q2.B[1]-q2.P[1],q2.B[0]-q2.P[0])*R2D;
+    rightAngle(ctx,V,q2.P[0],q2.P[1],aPA,aPB,11,C.ok,true);
+    txw(ctx,V,q2.P[0],q2.P[1],'P',C.ln,FS,12,-8);
+    txw(ctx,V,q2.A[0],q2.A[1],'A',C.ln,FS,-9,1);
+    txw(ctx,V,q2.B[0],q2.B[1],'B',C.ln,FS,9,1);
+    txw(ctx,V,0,0,'O',C.ln,FS,0,-12);
+    txp(ctx,V.X(0),V.Y(-46),'∠APB = 90°（恒定）',C.ok,FS,'center');
+    dot(ctx,V,q2.P[0],q2.P[1],7,C.sec,true);
+  }
+  else if(k==='1-3'){
+    V=frame(cv,-80,80,-80,80,10);SV=V;
+    var s3=P3(),ok3=Math.abs(wrap90(sOf().th))<=4;
+    circ(ctx,V,0,0,60,C.mu,1.6);
+    ln(ctx,V,0,60,0,-60,C.mu,1.3,[4,3]);
+    ln(ctx,V,s3.A[0],s3.A[1],s3.B[0],s3.B[1],C.pri,2.6);
+    ln(ctx,V,0,0,s3.N[0],s3.N[1],C.sec,1.7);
+    dot(ctx,V,0,0,3.2,C.pri,true);
+    if(ok3){
+      rightAngle(ctx,V,s3.N[0],s3.N[1],90,Math.atan2(s3.u[1],s3.u[0])*R2D,11,C.ok,true);
+      eqTick(ctx,V,s3.A[0],s3.A[1],s3.N[0],s3.N[1],C.ok);
+      eqTick(ctx,V,s3.N[0],s3.N[1],s3.B[0],s3.B[1],C.ok);
+    }
+    txw(ctx,V,s3.A[0],s3.A[1],'A',C.ln,FS,-9,2);
+    txw(ctx,V,s3.B[0],s3.B[1],'B',C.ln,FS,9,2);
+    txw(ctx,V,s3.N[0],s3.N[1],'M',C.ln,FS,-11,-9);
+    txw(ctx,V,0,0,'O',C.ln,FS,11,-9);
+    dot(ctx,V,s3.B[0],s3.B[1],7,C.sec,true);
+    txp(ctx,V.X(0),V.Y(-70),'拖 B 点，让弦与直径垂直',C.mu,FS*0.92,'center');
+  }
+  else if(k==='1-4'){
+    V=frame(cv,-80,80,-52,74,10);SV=V;
+    var t4=P4(),ok4=Math.abs(t4.A[0]*V.s)<=24;
+    tri(ctx,V,t4.A,t4.B,t4.C,C.pri,2.4,null,'rgba(47,95,208,.05)');
+    ln(ctx,V,t4.A[0],t4.A[1],t4.D[0],t4.D[1],C.sec,1.8,[5,3]);
+    dot(ctx,V,t4.D[0],t4.D[1],3,C.pri,true);
+    if(ok4){
+      rightAngle(ctx,V,t4.D[0],t4.D[1],90,180,11,C.ok,true);
+      eqTick(ctx,V,t4.B[0],t4.B[1],t4.D[0],t4.D[1],C.ok);
+      eqTick(ctx,V,t4.D[0],t4.D[1],t4.C[0],t4.C[1],C.ok);
+    }
+    txw(ctx,V,t4.A[0],t4.A[1],'A',C.ln,FS,0,-13);
+    txw(ctx,V,t4.B[0],t4.B[1],'B',C.ln,FS,-10,10);
+    txw(ctx,V,t4.C[0],t4.C[1],'C',C.ln,FS,10,10);
+    txw(ctx,V,t4.D[0],t4.D[1],'D',C.ln,FS,0,13);
+    dot(ctx,V,t4.A[0],t4.A[1],7,C.sec,true);
+    txp(ctx,V.X(0),V.Y(64),'拖顶点 A，让中线垂直于底边',C.mu,FS*0.92,'center');
+  }
+  else if(k==='1-5'){
+    V=frame(cv,-80,80,-72,56,10);SV=V;
+    var g5=P5(),ok5=Math.abs(g5.P[0]*V.s)<=24;
+    ln(ctx,V,g5.E[0],g5.E[1],g5.E[0]+112*g5.u1[0],g5.E[1]+112*g5.u1[1],C.ln,2.2);
+    ln(ctx,V,g5.E[0],g5.E[1],g5.E[0]+112*g5.u2[0],g5.E[1]+112*g5.u2[1],C.ln,2.2);
+    ln(ctx,V,g5.E[0],g5.E[1],g5.E[0]+104,g5.E[1],C.sec,1.7,[5,3]);
+    ln(ctx,V,g5.P[0],g5.P[1],g5.F1[0],g5.F1[1],C.pri,1.6,[4,3]);
+    ln(ctx,V,g5.P[0],g5.P[1],g5.F2[0],g5.F2[1],C.pri,1.6,[4,3]);
+    dot(ctx,V,g5.F1[0],g5.F1[1],2.6,C.pri,true);
+    dot(ctx,V,g5.F2[0],g5.F2[1],2.6,C.pri,true);
+    if(ok5){
+      rightAngle(ctx,V,g5.F1[0],g5.F1[1],60,150,9,C.ok,false);
+      rightAngle(ctx,V,g5.F2[0],g5.F2[1],30,120,9,C.ok,false);
+      eqTick(ctx,V,g5.P[0],g5.P[1],g5.F1[0],g5.F1[1],C.ok);
+      eqTick(ctx,V,g5.P[0],g5.P[1],g5.F2[0],g5.F2[1],C.ok);
+    }
+    txw(ctx,V,g5.E[0],g5.E[1],'E',C.ln,FS,0,12);
+    txw(ctx,V,g5.P[0],g5.P[1],'P',C.ln,FS,12,0);
+    txp(ctx,V.X(0),V.Y(50),'∠MEN 的平分线',C.sec,FS*0.9,'center');
+    dot(ctx,V,g5.P[0],g5.P[1],7,C.sec,true);
+  }
+  else if(k==='2-1'){
+    V=frame(cv,-136,76,-122,98,8);SV=V;
+    var q1=Q1();
+    /* △1：目标（绿虚线） */
+    tri(ctx,V,q1.TO,q1.TB,q1.TE,C.ok,2.2,[6,4],'rgba(23,133,90,.05)');
+    /* △2：可动（蓝实线） */
+    tri(ctx,V,q1.A,q1.B,q1.E,C.pri,2.6,null,'rgba(47,95,208,.09)');
+    txw(ctx,V,q1.TO[0],q1.TO[1],'O',C.ok,FS,10,-8,'left');
+    txw(ctx,V,q1.TE[0],q1.TE[1],'E′',C.ok,FS,6,-11,'left');
+    txw(ctx,V,q1.TB[0],q1.TB[1],'B',C.ok,FS,-11,-7);
+    txw(ctx,V,q1.A[0],q1.A[1],'A',C.pri,FS,-11,3);
+    txw(ctx,V,q1.B[0],q1.B[1],'B',C.pri,FS,-11,12);
+    txw(ctx,V,q1.E[0],q1.E[1],'E',C.pri,FS,9,4);
+    txp(ctx,V.X(q1.tcen[0]),V.Y(q1.tcen[1]),'△1',C.ok,FS*0.88,'center');
+    if(d2(q1.cen,q1.tcen)*V.s>26)
+      txp(ctx,V.X(q1.cen[0]),V.Y(q1.cen[1]),'△2',C.pri,FS*0.88,'center');
+    if(q1.snapped&&q1.bw){
+      /* 公共定点：红色实心圆环 + 基点标签 */
+      ring21(ctx,V,q1.bw[0],q1.bw[1],1,C.sec);
+      txp(ctx,V.X(q1.bw[0])+13,V.Y(q1.bw[1])-13,'基点',C.sec,FS*0.86,'left');
+      /* 旋转路径虚线弧 + 旋转手柄 */
+      var vx1=q1.cen[0]-q1.bw[0],vy1=q1.cen[1]-q1.bw[1],Lv=Math.hypot(vx1,vy1)||1;
+      var Rr=Math.max(30,Lv);
+      ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(194,65,12,.30)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(V.X(q1.bw[0]),V.Y(q1.bw[1]),Rr*V.s,0,Math.PI*2);ctx.stroke();ctx.restore();
+      var hx21=q1.bw[0]+vx1/Lv*Rr,hy21=q1.bw[1]+vy1/Lv*Rr;
+      ctx.save();ctx.beginPath();ctx.arc(V.X(hx21),V.Y(hy21),6.6,0,Math.PI*2);
+      ctx.fillStyle='#FFFFFF';ctx.fill();ctx.strokeStyle=C.sec;ctx.lineWidth=2.2;ctx.stroke();
+      ctx.beginPath();ctx.arc(V.X(hx21),V.Y(hy21),2.5,0,Math.PI*2);ctx.fillStyle=C.sec;ctx.fill();ctx.restore();
+    }else if(fad21){
+      ring21(ctx,V,fad21.p[0],fad21.p[1],1-(nowMs()-fad21.t0)/fad21.dur,C.sec);
+    }
+    var tip21=(q1.snapped)
+      ?(nearAll(q1.maxd,V.s)?'重合了 ✓':'贴着这个点转，转不通就换一个点贴')
+      :'按住 △2 把它拖近 △1';
+    if(msg21&&nowMs()<msg21U&&!q1.snapped)tip21=msg21;
+    txp(ctx,V.w/2,V.h-11,tip21,C.mu,FS*0.92,'center');
+    renderSteps();
+  }
+  else if(k==='2-2'){
+    V=frame(cv,-72,108,-70,124,8);SV=V;
+    var r2=Q2();
+    tri(ctx,V,TGT2[0],TGT2[1],TGT2[2],C.ok,2.2,[6,4],'rgba(23,133,90,.05)');
+    tri(ctx,V,r2.A,r2.B,r2.E,C.pri,2.6,null,'rgba(47,95,208,.09)');
+    txw(ctx,V,TGT2[0][0],TGT2[0][1],'A′',C.ok,FS,10,-7,'left');
+    txw(ctx,V,TGT2[1][0],TGT2[1][1],'B′',C.ok,FS,-3,12);
+    txw(ctx,V,TGT2[2][0],TGT2[2][1],'E′',C.ok,FS,11,0,'left');
+    txw(ctx,V,r2.A[0],r2.A[1],'A',C.pri,FS,-11,1);
+    txw(ctx,V,r2.B[0],r2.B[1],'B',C.pri,FS,-3,-11);
+    txw(ctx,V,r2.E[0],r2.E[1],'E',C.pri,FS,-11,0);
+    txp(ctx,V.X(CT2[0]),V.Y(CT2[1]),'△1',C.ok,FS*0.88,'center');
+    if(d2(r2.cen,r2.tcen)*V.s>26)
+      txp(ctx,V.X(r2.cen[0]),V.Y(r2.cen[1]),'△2',C.pri,FS*0.88,'center');
+    if(r2.snapped&&r2.bw){
+      ring21(ctx,V,r2.bw[0],r2.bw[1],1,C.sec);
+      txp(ctx,V.X(r2.bw[0])+13,V.Y(r2.bw[1])-13,'基点',C.sec,FS*0.86,'left');
+    }else if(fad21){
+      ring21(ctx,V,fad21.p[0],fad21.p[1],1-(nowMs()-fad21.t0)/fad21.dur,C.sec);
+    }
+    var tip2=(r2.snapped)
+      ?(nearAll(r2.maxd,V.s)?'重合了 ✓':'贴着这个点平移，移不通就换个点贴')
+      :'按住 △2 把它拖近 △1';
+    if(msg21&&nowMs()<msg21U&&!r2.snapped)tip2=msg21;
+    txp(ctx,V.w/2,V.h-11,tip2,C.mu,FS*0.92,'center');
+    renderSteps();
+  }
+  else if(k==='2-3'){
+    V=frame(cv,-120,54,-90,100,8);SV=V;
+    var r3=Q3();
+    /* 折痕：贴住后就是过基点的那条竖线 */
+    ln(ctx,V,r3.axis,-86,r3.axis,98,C.sec,1.6,[6,4]);
+    txp(ctx,V.X(r3.axis)-2,V.Y(94),'折痕',C.sec,FS*0.86,'right');
+    tri(ctx,V,TGT3[0],TGT3[1],TGT3[2],C.ok,2.2,[6,4],'rgba(23,133,90,.05)');
+    tri(ctx,V,r3.A,r3.B,r3.E,C.pri,2.6,null,'rgba(47,95,208,.09)');
+    txw(ctx,V,TGT3[0][0],TGT3[0][1],'A′',C.ok,FS,10,-7,'left');
+    txw(ctx,V,TGT3[1][0],TGT3[1][1],'B′',C.ok,FS,-3,12);
+    txw(ctx,V,TGT3[2][0],TGT3[2][1],'E′',C.ok,FS,11,0,'left');
+    txw(ctx,V,r3.A[0],r3.A[1],'A',C.pri,FS,-11,1);
+    txw(ctx,V,r3.B[0],r3.B[1],'B',C.pri,FS,-3,12);
+    txw(ctx,V,r3.E[0],r3.E[1],'E',C.pri,FS,-11,0);
+    txp(ctx,V.X(CT3[0]),V.Y(CT3[1]),'△1',C.ok,FS*0.88,'center');
+    if(d2(r3.cen,r3.tcen)*V.s>26)
+      txp(ctx,V.X(r3.cen[0]),V.Y(r3.cen[1]),'△2',C.pri,FS*0.88,'center');
+    if(r3.snapped&&r3.bw){
+      ring21(ctx,V,r3.bw[0],r3.bw[1],1,C.sec);
+      txp(ctx,V.X(r3.bw[0])+13,V.Y(r3.bw[1])-13,'基点',C.sec,FS*0.86,'left');
+    }else if(fad21){
+      ring21(ctx,V,fad21.p[0],fad21.p[1],1-(nowMs()-fad21.t0)/fad21.dur,C.sec);
+    }
+    var tip3=(r3.snapped)
+      ?(nearAll(r3.maxd,V.s)?'重合了 ✓':'贴着这个点翻，翻不通就换个点贴')
+      :'按住 △2 把它拖近 △1';
+    if(msg21&&nowMs()<msg21U&&!r3.snapped)tip3=msg21;
+    txp(ctx,V.w/2,V.h-11,tip3,C.mu,FS*0.92,'center');
+    renderSteps();
+  }
+  else if(k==='3-1'){
+    V=frame(cv,-84,84,-100,50,8);SV=V;
+    var e1=R1(),ok1=Math.abs(90-e1.th)<=4;
+    var L=120;
+    ln(ctx,V,e1.E[0],e1.E[1],e1.E[0]+L*Math.cos(e1.r1*D2R),e1.E[1]+L*Math.sin(e1.r1*D2R),C.ln,2.2);
+    ln(ctx,V,e1.E[0],e1.E[1],e1.E[0]+L*Math.cos(e1.r2*D2R),e1.E[1]+L*Math.sin(e1.r2*D2R),C.ln,2.2);
+    ln(ctx,V,e1.E[0],e1.E[1],e1.tip[0],e1.tip[1],C.sec,2.4);
+    arcW(ctx,V,e1.E[0],e1.E[1],52,e1.r1,e1.th,C.pri,1.6);
+    arcW(ctx,V,e1.E[0],e1.E[1],52,e1.th,e1.r2,C.ok,1.6);
+    var m1=(e1.r1+e1.th)/2,m2=(e1.th+e1.r2)/2;
+    txp(ctx,V.X(e1.E[0]+70*Math.cos(m1*D2R)),V.Y(e1.E[1]+70*Math.sin(m1*D2R)),e1.halves[0].toFixed(1)+'°',C.pri,FS);
+    txp(ctx,V.X(e1.E[0]+70*Math.cos(m2*D2R)),V.Y(e1.E[1]+70*Math.sin(m2*D2R)),e1.halves[1].toFixed(1)+'°',C.ok,FS);
+    dot(ctx,V,e1.E[0],e1.E[1],4,C.ln,true);
+    dot(ctx,V,e1.tip[0],e1.tip[1],7,C.sec,true);
+    txw(ctx,V,e1.E[0],e1.E[1],'E',C.ln,FS,0,13);
+    txp(ctx,V.X(0),V.Y(-92),'拖红线，把 ∠MEN 劈成两半',C.mu,FS*0.92,'center');
+  }
+  else if(k==='3-2'){
+    V=frame(cv,-104,104,-104,104,8);SV=V;
+    var g2=R2(),ok2=Math.abs(g2.a1-54)<=4;
+    var R=98;
+    ln(ctx,V,-R,0,R,0,C.ln,2.2);
+    ln(ctx,V,-R*Math.cos(g2.th*D2R),-R*Math.sin(g2.th*D2R),
+            R*Math.cos(g2.th*D2R),R*Math.sin(g2.th*D2R),C.sec,2.2);
+    /* 只画一对对顶角（始终等值） */
+    var tA,tB,m1,m2;
+    if(g2.th<=90){tA=[0,g2.th];tB=[180,180+g2.th];m1=g2.th/2;m2=180+g2.th/2;}
+    else{tA=[g2.th,180];tB=[g2.th-180,0];m1=(g2.th+180)/2;m2=(g2.th-180)/2;}
+    arcW(ctx,V,0,0,46,tA[0],tA[1],C.pri,1.6);
+    arcW(ctx,V,0,0,46,tB[0],tB[1],C.ok,1.6);
+    txp(ctx,V.X(64*Math.cos(m1*D2R)),V.Y(64*Math.sin(m1*D2R)),'∠1 '+g2.a1.toFixed(1)+'°',C.pri,FS);
+    txp(ctx,V.X(64*Math.cos(m2*D2R)),V.Y(64*Math.sin(m2*D2R)),'∠2 '+g2.a1.toFixed(1)+'°',C.ok,FS);
+    dot(ctx,V,0,0,4,C.ln,true);
+    dot(ctx,V,g2.tip[0],g2.tip[1],7,C.sec,true);
+    txp(ctx,V.X(0),V.Y(-92),'拖红线，观察 ∠1 与 ∠2 始终相等',C.mu,FS*0.92,'center');
+  }
+  else{
+    V=frame(cv,-84,84,-26,120,8);SV=V;
+    var g3=R3(),ok3=Math.abs((g3.A[0]-g3.TGT)*V.s)<=24;
+    tri(ctx,V,g3.A,g3.O,g3.B,C.pri,2.4,null,'rgba(47,95,208,.05)');
+    /* 两条要相等的腰：AB 与 OB，带等长标记 */
+    var tk=ok3?C.ok:C.mu;
+    eqTick(ctx,V,g3.A[0],g3.A[1],g3.B[0],g3.B[1],tk);
+    eqTick(ctx,V,g3.O[0],g3.O[1],g3.B[0],g3.B[1],tk);
+    /* 两个底角的角弧 */
+    arcW(ctx,V,g3.A[0],g3.A[1],20,Math.min(g3.dA[0],g3.dA[1]),Math.max(g3.dA[0],g3.dA[1]),C.pri,1.5);
+    arcW(ctx,V,g3.O[0],g3.O[1],20,Math.min(g3.dO[0],g3.dO[1]),Math.max(g3.dO[0],g3.dO[1]),C.ok,1.5);
+    dot(ctx,V,g3.O[0],g3.O[1],3.4,C.ln,true);
+    dot(ctx,V,g3.B[0],g3.B[1],3.4,C.ln,true);
+    dot(ctx,V,g3.A[0],g3.A[1],7,C.sec,true);
+    txw(ctx,V,g3.O[0],g3.O[1],'O',C.ln,FS,-11,-2);
+    txw(ctx,V,g3.A[0],g3.A[1],'A',C.ln,FS,11,-2);
+    txw(ctx,V,g3.B[0],g3.B[1],'B',C.ln,FS,0,-13);
+    var bA=bis3(g3.dA),bO=bis3(g3.dO);
+    txp(ctx,V.X(g3.A[0]+33*Math.cos(bA*D2R)),V.Y(g3.A[1]+33*Math.sin(bA*D2R)),'∠OAB',C.pri,FS*0.9,'center');
+    txp(ctx,V.X(g3.O[0]+31*Math.cos(bO*D2R)),V.Y(g3.O[1]+31*Math.sin(bO*D2R)),'∠AOB',C.ok,FS*0.9,'center');
+    txp(ctx,V.X(6),V.Y(-16),'拖顶点 A，让 AB = OB',C.mu,FS*0.92,'center');
+  }
+
+  /* 方向箭头 */
+  var ar=scArrow(),st=scState();
+  if(st.ok||!ar||!ar.from||!ar.to){arrowOn=false;}
+  else{
+    var dd=SV?Math.hypot(SV.X(ar.from[0])-SV.X(ar.to[0]),SV.Y(ar.from[1])-SV.Y(ar.to[1])):60;
+    var al=Math.min(1,Math.max(0.22,dd/95));
+    arrowOn=drawArrow(ctx,SV,ar.from,ar.to,al);
+  }
+  renderSteps();
+  paintHud();
+  paintVal();
+  var rt=$('#readTxt');
+  if(rt){var rv=readOf();if(rt.textContent!==rv)rt.textContent=rv;}
+  if(fitDepth<4&&fitTick(V)){fitDepth++;drawScene();fitDepth--;return;}
+  if(cv.clientWidth!==V.w||cv.clientHeight!==V.h){if(fitDepth<4){fitDepth++;drawScene();fitDepth--;}}
+}
+
+/* ---------- 判定与读数 ---------- */
+var arrowOn=false;
+function scState(){
+  var k=SK+'-'+SC,S=SV?SV.s:1;
+  if(k==='1-1'){var a=angleBetween(90,sOf().phi);
+    return {ok:Math.abs(a-90)<=4,hint:wrap180(sOf().phi)>0?'再顺时针转一点':'再逆时针转一点'};}
+  if(k==='1-2'){var q=P2(),d=Math.hypot(q.P[0]-q.T[0],q.P[1]-q.T[1])*S;
+    var dx=q.T[0]-q.P[0],dy=q.T[1]-q.P[1],h;
+    if(Math.abs(dx)>=Math.abs(dy))h=dx>0?'再往右一点':'再往左一点';
+    else h=dy>0?'再往上一点':'再往下一点';
+    return {ok:d<=24,hint:h};}
+  if(k==='1-3'){var t=wrap90(sOf().th);
+    return {ok:Math.abs(t)<=4,hint:t>0?'再顺时针转一点':'再逆时针转一点'};}
+  if(k==='1-4'){var ax=sOf().ax;
+    return {ok:Math.abs(ax*S)<=24,hint:ax>0?'再往左一点':'再往右一点'};}
+  if(k==='1-5'){var px=sOf().px;
+    return {ok:Math.abs(px*S)<=24,hint:px>0?'再往左一点':'再往右一点'};}
+  if(k==='2-1'){var q21=Q1();
+    if(!q21.snapped)return {ok:false,hint:'按住 △2 把它拖近 △1'};
+    if(nearAll(q21.maxd,S))return {ok:true,hint:''};
+    var dr21=wrap180(q21.rot-180);
+    /* dr21>0：世界角还要加大 = 屏幕上逆时针；dr21<0：顺时针。给方向词，不只给数字 */
+    return {ok:false,hint:'贴着这个点，'+(dr21>0?'逆时针':'顺时针')+'再转 '+Math.abs(dr21).toFixed(0)+'°'};}
+    if(k==='2-2'){var q22=Q2();
+    if(!q22.snapped)return {ok:false,hint:'按住 △2 把它拖近 △1'};
+    if(nearAll(q22.maxd,S))return {ok:true,hint:''};
+    return {ok:false,hint:'这个点移不通，按住基点圆环换个点贴'};}
+  if(k==='2-3'){var q23=Q3();
+    if(!q23.snapped)return {ok:false,hint:'按住 △2 把它拖近 △1'};
+    if(nearAll(q23.maxd,S))return {ok:true,hint:''};
+    return {ok:false,hint:'贴着这个点接着翻，翻不通就换个点贴'};}
+  if(k==='3-1'){var th=sOf().th;
+    return {ok:Math.abs(90-th)<=4,hint:th<90?'再往左一点':'再往右一点'};}
+  if(k==='3-2'){var g=R2(),h3;
+    if(g.a1<54)h3=g.th<90?'再逆时针转一点':'再顺时针转一点';
+    else h3=g.th<90?'再顺时针转一点':'再逆时针转一点';
+    return {ok:Math.abs(g.a1-54)<=4,hint:h3};}
+  var ax3=sOf().ax,T3=58;
+  return {ok:Math.abs((ax3-T3)*S)<=24,hint:ax3<T3?'再往右一点':'再往左一点'};
+}
+function readOf(){
+  var k=SK+'-'+SC;
+  if(k==='1-1'){var a=angleBetween(90,sOf().phi);
+    return '切线与半径的夹角 '+a.toFixed(1)+'°　·　'+(a>=86?'互相垂直':'还不是直角');}
+  if(k==='1-2'){var oq=scState();
+    return '∠APB＝90.0°（直径 BC 对的圆周角恒为直角）　·　P '+(oq.ok?'已落到端点':'还没对准端点');}
+  if(k==='1-3'){var s=P3(),eq=Math.abs(s.la-s.lb)<0.9;
+    return '弦与半径的夹角 '+(90-Math.abs(wrap90(sOf().th))).toFixed(1)+'°　·　AM 与 MB：'+(eq?'相等':'不等');}
+  if(k==='1-4'){var t=P4(),ab=d2(t.A,t.B),ac=d2(t.A,t.C);
+    var aB=Math.atan2(t.A[1]-t.B[1],t.A[0]-t.B[0])*R2D;
+    var aC=180-Math.abs(Math.atan2(t.A[1]-t.C[1],t.A[0]-t.C[0])*R2D);
+    return 'AB 与 AC：'+(Math.abs(ab-ac)<0.4?'相等':'不等')+'　·　∠B '+aB.toFixed(1)+'°　∠C '+aC.toFixed(1)+'°';}
+  if(k==='1-5'){var g=P5(),eq=Math.abs(g.d1-g.d2)<0.8;
+    return '∠MEP '+g.a1.toFixed(1)+'°　∠PEN '+g.a2.toFixed(1)+'°　·　两边距离：'+(eq?'相等':'不等');}
+  if(k==='2-1'){var r=Q1(),sc21=(SV?SV.s:1);
+    if(!r.snapped)
+      return '两个三角形还离得远（重心相距 '+r.dC.toFixed(0)+'）　·　按住 △2 把它拖近 △1';
+    if(nearAll(r.maxd,sc21))
+      return '贴住 1 个公共定点　·　已转 '+r.acc.toFixed(0)+'°　·　三对顶点已经全部重合';
+    return '贴住 1 个公共定点　·　已转 '+r.acc.toFixed(0)+'°　·　三对顶点最大相距 '+r.maxd.toFixed(1);}
+    if(k==='2-2'){var q22=Q2(),s22=(SV?SV.s:1);
+    if(!q22.snapped)
+      return '两个三角形还离得远（重心相距 '+q22.dC.toFixed(0)+'）　·　按住 △2 把它拖近 △1';
+    if(nearAll(q22.maxd,s22))
+      return '贴住 1 个公共定点　·　三对顶点已经全部重合';
+    return '贴住 1 个公共定点　·　三对顶点最大相距 '+q22.maxd.toFixed(1);}
+  if(k==='2-3'){var f=Q3(),s23=(SV?SV.s:1);
+    if(!f.snapped)
+      return '两个三角形还离得远（重心相距 '+f.dC.toFixed(0)+'）　·　按住 △2 把它拖近 △1';
+    if(nearAll(f.maxd,s23))
+      return '贴住 1 个公共定点　·　翻折 100%　·　三对顶点已经全部重合';
+    return '贴住 1 个公共定点　·　翻折 '+Math.round(f.fold*100)+'%　·　三对顶点最大相距 '+f.maxd.toFixed(1);}
+  if(k==='3-1'){var e=R1();
+    return '∠MEO '+e.halves[0].toFixed(1)+'°　∠OEN '+e.halves[1].toFixed(1)+'°　·　'+
+      (Math.abs(e.halves[0]-e.halves[1])<0.6?'两边相等，射线平分':'两边不等');}
+  if(k==='3-2'){var g2=R2();
+    return '∠1 = ∠2 = '+g2.a1.toFixed(1)+'°（对顶角恒相等）　·　∠3 = '+g2.a2.toFixed(1)+'°';}
+  var g3=R3();
+  return 'AB 与 OB：'+((Math.abs(g3.angA-g3.angO)<0.4)?'相等':'不等')+
+    '　·　∠OAB '+g3.angA.toFixed(1)+'°　∠AOB '+g3.angO.toFixed(1)+'°';
+}
+function hudValue(){
+  var k=SK+'-'+SC;
+  if(k==='1-1')return '夹角 '+angleBetween(90,sOf().phi).toFixed(1)+'°';
+  if(k==='1-2'){var oq=scState();return oq.ok?'∠APB 90.0° · 到端点':'∠APB 90.0° · 未到端点';}
+  if(k==='1-3')return '弦与半径夹角 '+(90-Math.abs(wrap90(sOf().th))).toFixed(1)+'°';
+  if(k==='1-4'){var a=Math.atan2(75,sOf().ax)*R2D;return 'AD 与底边 '+(a>90?180-a:a).toFixed(1)+'°';}
+  if(k==='1-5'){var g=P5();return '∠MEP '+g.a1.toFixed(0)+'° · ∠PEN '+g.a2.toFixed(0)+'°';}
+  if(k==='2-1'){var qh=Q1();
+    if(!qh.snapped)return '相距 '+qh.dC.toFixed(0);
+    return '已转 '+qh.acc.toFixed(0)+'°';}
+    if(k==='2-2'){var qa=Q2();
+    if(!qa.snapped)return '相距 '+qa.dC.toFixed(0);
+    return '偏离 '+qa.maxd.toFixed(0);}
+  if(k==='2-3'){var qb=Q3();
+    if(!qb.snapped)return '相距 '+qb.dC.toFixed(0);
+    return '翻折 '+Math.round(qb.fold*100)+'%';}
+  if(k==='3-1'){var e=R1();return '左 '+e.halves[0].toFixed(0)+'° · 右 '+e.halves[1].toFixed(0)+'°';}
+  if(k==='3-2'){var g2=R2();return '∠1 '+g2.a1.toFixed(0)+'° · 对顶角相等';}
+  var g3=R3();return '∠OAB '+g3.angA.toFixed(0)+'° · ∠AOB '+g3.angO.toFixed(0)+'°';
+}
+function paintHud(){
+  var hud=$('#hud');if(!hud)return;
+  var vEl=$('#hudV'),hEl=$('#hudH');
+  var v=hudValue();
+  if(vEl.textContent!==v){
+    vEl.textContent=v;
+    hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');
+  }
+  var st=scState();
+  hEl.className='h'+(st.ok?' ok':'');
+  hEl.textContent=st.ok?'✓ 到位':'→ '+st.hint;
+}
+function paintVal(){
+  var box=$('#valCard');if(!box)return;
+  var list=VAL[SK][SC],d=doneScene(SK,SC);
+  if(d){
+    box.className='val';
+    box.innerHTML='<div class="vt">题目要的数值</div><ul>'+
+      list.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ul>';
+  }else{
+    box.className='val lock';
+    box.innerHTML='<div class="vt">题目要的数值</div><ul><li>到位后解锁</li></ul>';
+  }
+}
+function angleBetween(a,b){
+  var d=((a-b)%180+180)%180;
+  return Math.min(d,180-d);
+}
+function snapNow(){
+  var k=SK+'-'+SC;
+  if(k==='1-1')sOf().phi=0;
+  else if(k==='1-2')sOf().pa=100;
+  else if(k==='1-3')sOf().th=0;
+  else if(k==='1-4')sOf().ax=0;
+  else if(k==='1-5')sOf().px=0;
+  else if(k==='2-1'){var s21=sOf(),sn=(s21.sn2!==undefined?s21.sn2:1),stt=(s21.st2!==undefined?s21.st2:1);
+    if(sn<0)sn=1;if(stt<0)stt=1;
+    s21.rot=180;var rp21=rotPt(LOC2[sn],180);
+    s21.ox=TGT1[stt][0]-rp21[0];s21.oy=TGT1[stt][1]-rp21[1];
+    s21.sn2=sn;s21.st2=stt;s21.acc=0;}
+  else if(k==='2-2'){var s22=sOf(),sn22=(s22.sn2!==undefined?s22.sn2:1),st22=(s22.st2!==undefined?s22.st2:1);
+    if(sn22<0)sn22=1;if(st22<0)st22=1;
+    s22.ox=TGT2[st22][0]-LOC2[sn22][0];s22.oy=TGT2[st22][1]-LOC2[sn22][1];
+    s22.sn2=sn22;s22.st2=st22;s22.trav=0;s22.bad=[];}
+  else if(k==='2-3'){var s23=sOf(),sn23=(s23.sn2!==undefined?s23.sn2:1),st23=(s23.st2!==undefined?s23.st2:1);
+    if(sn23<0)sn23=1;if(st23<0)st23=1;
+    s23.sn2=sn23;s23.st2=st23;s23.fold=1;s23.acc=0;s23.bad=[];glue3();}
+  else if(k==='3-1')sOf().th=90;
+  else if(k==='3-2')sOf().th=(sOf().th<90?54:126);
+  else sOf().ax=58;
+}
+
+/* ---------- 判定 ---------- */
+function judge(){
+  var st=scState(),k=SK+'-'+SC,feed=$('#feedTxt');
+  if(st.ok){
+    snapNow();
+    if(!doneScene(SK,SC)){
+      var m0=masteryOf(SK),l0=lvOf(m0);
+      SAVE.scenes['s'+SK+'-'+SC]={done:true,ft:!attempted[k]};
+      persist();
+      var m1=masteryOf(SK),l1=lvOf(m1);
+      renderHall();
+      if(l1!==l0)toast('记录 +1：'+SCN[SK][SC-1]+'　熟练度 '+m0+' → '+m1+'｜等级 '+l0+' → '+l1);
+    }
+    feed.className='feed ok';
+    feed.textContent='✓ 已通过 · 这一步在题里：'+USE[SK][SC-1];
+    if(SK===3&&doneOf(3)>=3){
+      feed.textContent+='　｜　∠1＝∠2＝∠3＝18°，∠MEN＝54° 三等分成立';
+      toast('skill3 全通：∠1＝∠2＝∠3＝18°，∠MEN＝54° 三等分成立');
+    }
+    renderSkill();renderTabs();renderHall();
+    if(doneOf(SK)>=NSK[SK]&&!(SK===3&&doneOf(3)>=3))toast('skill'+SK+' 全通，三个技能齐了就能去打 BOSS');
+  }else{
+    attempted[k]=true;
+    feed.className='feed no';
+    feed.textContent='还差一点，'+st.hint;
+  }
+  drawScene();
+  return st.ok;
+}
+
+/* ---------- 交互 ---------- */
+function pt(e){
+  var cv=$('#cvS'),r=cv.getBoundingClientRect();
+  return [SV.ux(e.clientX-r.left),SV.uy(e.clientY-r.top)];
+}
+var dragging=false,dA0=0,dT0=0,gx0=0,gy0=0;
+function bind(){
+  var cv=$('#cvS');
+  cv.addEventListener('pointerdown',function(e){
+    if(!SV)return;
+    var p=pt(e),k=SK+'-'+SC;
+    if(k==='1-1'){
+      var h=P1().h;
+      if(Math.hypot(p[0]-h[0],p[1]-h[1])*SV.s>46)return;
+    }
+    if(k==='2-1'){
+      endAnim21();
+      var qd=Q1(),s2=sOf();
+      if(qd.snapped){
+        if(d2(p,qd.bw)*SV.s<=18){
+          /* 按住基点圆环：带着整个 △2 平移，等于解除贴合重新定位 */
+          mode21='move';s2.sn2=-1;s2.st2=-1;s2.acc=0;
+          gx0=p[0]-s2.ox;gy0=p[1]-s2.oy;
+        }else if(inTri(p,qd.A,qd.B,qd.E,20/SV.s)){
+          /* 拖 △2 上除基点外的任意位置：绕公共定点旋转 */
+          mode21='rot';
+          prevA21=Math.atan2(p[1]-qd.bw[1],p[0]-qd.bw[0])*R2D;
+        }else{return;}
+      }else{
+        if(!inTri(p,qd.A,qd.B,qd.E,18/SV.s))return;
+        mode21='move';gx0=p[0]-s2.ox;gy0=p[1]-s2.oy;
+      }
+      dragging=true;cv.classList.add('drag');
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      drawScene();e.preventDefault();return;
+    }
+    endAnim21();
+    var kv=SK+'-'+SC,sv=sOf();
+    if(kv==='2-2'||kv==='2-3'){
+      var qg=(kv==='2-2')?Q2():Q3();
+      if(qg.snapped){
+        if(d2(p,qg.bw)*SV.s<=18){
+          /* 按住基点圆环：解除贴合，带着整块平移，拖到别的顶点附近松手就改贴 */
+          sv.sn2=-1;sv.st2=-1;
+          if(kv==='2-2')sv.trav=0;else sv.acc=0;
+          mode21='pan';
+        }else if(inTri(p,qg.A,qg.B,qg.E,20/SV.s)){
+          /* 拖贴住的那块：2-2 只许平移，2-3 绕折痕翻折 */
+          mode21=(kv==='2-2')?'pan':'fold';
+          if(kv==='2-3')prevA21=Math.atan2(p[1]-qg.bw[1],p[0]-qg.bw[0])*R2D;
+        }else{return;}
+      }else{
+        if(!inTri(p,qg.A,qg.B,qg.E,18/SV.s))return;
+        mode21='pan';
+      }
+      sv=sOf();gx0=p[0]-sv.ox;gy0=p[1]-sv.oy;prevP21=[p[0],p[1]];
+      dragging=true;cv.classList.add('drag');
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      drawScene();e.preventDefault();return;
+    }
+    dragging=true;cv.classList.add('drag');
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    dA0=Math.atan2(p[1],p[0])*R2D;dT0=0;
+    gx0=p[0]-(sOf().ox||0);gy0=p[1]-(sOf().oy||0);
+    move(e);e.preventDefault();
+  });
+  cv.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    move(e);e.preventDefault();
+  });
+  function up(e){
+    if(!dragging)return;
+    dragging=false;cv.classList.remove('drag');
+    var md=mode21;mode21='';dA0=null;
+    if(SK+'-'+SC==='2-1'){
+      var q21=Q1();
+      if(md==='move'&&!q21.snapped){
+        if(snapPoint()){                       /* 松手贴住：任意顶点对都能贴成公共定点 */
+          msg21='';msg21U=0;
+          var f21=$('#feedTxt');if(f21){f21.className='feed';f21.textContent='';}
+        }
+      }
+      keepVisible();
+      if(Q1().snapped)judge();else drawScene();
+      return;
+    }
+    if(SK+'-'+SC==='2-2'||SK+'-'+SC==='2-3'){
+      var kv=SK+'-'+SC,qk=(kv==='2-2')?Q2():Q3();
+      if(md==='pan'&&!qk.snapped){
+        var got=(kv==='2-2')?snapPoint2():snapPoint3();
+        if(got){
+          msg21='';msg21U=0;
+          var fg=$('#feedTxt');if(fg){fg.className='feed';fg.textContent='';}
+        }
+      }
+      keepVisibleG();
+      var qk2=(kv==='2-2')?Q2():Q3();
+      if(qk2.snapped)judge();else drawScene();
+      return;
+    }
+    judge();
+  }
+  cv.addEventListener('pointerup',up);
+  cv.addEventListener('pointercancel',up);
+  function move(e){
+    var p=pt(e),k=SK+'-'+SC;
+    if(k==='2-1'){
+      var sm=sOf();
+      if(mode21==='move'){
+        sm.ox=clamp(p[0]-gx0,-150,150);sm.oy=clamp(p[1]-gy0,-150,150);
+        drawScene();return;
+      }
+      if(mode21==='rot'){
+        var qm=Q1(),bwm=qm.bw;
+        if(bwm){
+          var am=Math.atan2(p[1]-bwm[1],p[0]-bwm[0])*R2D;
+          var dl=wrap180(am-prevA21);prevA21=am;
+          sm.acc=(sm.acc||0)+Math.abs(dl);          /* 正转反转都按绝对值累加 */
+          setRotAbout(sm.rot+dl);
+          var q2=Q1();
+          if(sm.acc>=FULLA&&q2.snapped&&!nearAll(q2.maxd,SV.s)){fallOff();return;}
+        }
+        drawScene();return;
+      }
+      drawScene();return;
+    }
+    if(k==='2-2'||k==='2-3'){
+      var sg=sOf(),pp=[p[0],p[1]];
+      var step=prevP21?d2(pp,prevP21):0;prevP21=pp;
+      if(mode21==='pan'){
+        var qs=(k==='2-2')?Q2():Q3();
+        if(qs.snapped&&k==='2-2'){
+          /* 一对顶点钉住 + 只许平移 = 位置已经定死；推满一个来回还差得远就判这个点移不通 */
+          sg.trav=(sg.trav||0)+step;
+          if(sg.trav>=TRAV2&&!nearAll(qs.maxd,SV.s)){fallOffG();return;}
+          drawScene();return;
+        }
+        sg.ox=clamp(p[0]-gx0,-110,130);sg.oy=clamp(p[1]-gy0,-90,100);
+        if(k==='2-3'){
+          var qm3=Q3();
+          if(qm3.snapped&&!nearAll(qm3.maxd,SV.s)){
+            sg.acc=(sg.acc||0)+step;
+            if(sg.acc>=TRAV2){fallOffG();return;}
+          }
+        }
+        drawScene();return;
+      }
+      if(mode21==='fold'){
+        var qf=Q3();
+        if(qf.bw){
+          var am=Math.atan2(p[1]-qf.bw[1],p[0]-qf.bw[0])*R2D;
+          var dl=wrap180(am-prevA21);prevA21=am;
+          sg.acc=(sg.acc||0)+Math.abs(dl);
+          sg.fold=clamp((sg.fold||0)+dl/180,-1,1);
+          glue3();
+          var qf2=Q3();
+          if(sg.acc>=FULLA&&qf2.snapped&&!nearAll(qf2.maxd,SV.s)){fallOffG();return;}
+        }
+        drawScene();return;
+      }
+      drawScene();return;
+    }
+    if(k==='1-1')sOf().phi=Math.atan2(p[1]+62,p[0])*R2D;
+    else if(k==='1-2')sOf().pa=Math.atan2(p[1],p[0])*R2D;
+    else if(k==='1-3')sOf().th=wrap90(Math.atan2(p[1]+24,p[0])*R2D);
+    else if(k==='1-4')sOf().ax=clamp(p[0],-72,72);
+    else if(k==='1-5'){sOf().px=clamp(p[0],-70,70);sOf().py=clamp(p[1],-34,44);}
+    else if(k==='3-1')sOf().th=clamp(Math.atan2(p[1]+70,p[0])*R2D,63,117);
+    else if(k==='3-2')sOf().th=clamp(((Math.atan2(p[1],p[0])*R2D%180)+180)%180,10,170);
+    else sOf().ax=clamp(p[0],-52,76);
+    drawScene();
+  }
+}
+
+/* ---------- skill 视图渲染 ---------- */
+function renderTabs(){
+  var box=$('#tabs');box.innerHTML='';
+  for(var i=1;i<=NSK[SK];i++){
+    if(i>1){
+      /* 小关之间从左到右的流程箭头：纯展示，不可点击；左侧这一关已通过则变绿 */
+      var f=document.createElement('span');
+      f.className='flow'+(doneScene(SK,i-1)?' on':'');
+      f.textContent='\u2192';
+      f.setAttribute('aria-hidden','true');
+      box.appendChild(f);
+    }
+    var b=document.createElement('button');
+    b.className='tab'+(doneScene(SK,i)?' done':'')+(i===SC?' on':'');
+    b.innerHTML=(doneScene(SK,i)?'<span class="tk">\u2713</span>':'')+'<span class="lb">'+i+'</span>';
+    b.setAttribute('data-i',i);
+    b.addEventListener('click',function(){setScene(SK,parseInt(this.getAttribute('data-i'),10));});
+    box.appendChild(b);
+  }
+}
+var lastStepKey='';
+function renderSteps(){
+  var box=$('#steps');if(!box)return;
+  var vsk=$('#v-skill');
+  var kk=SK+'-'+SC;
+  if(kk!=='2-1'&&kk!=='2-2'&&kk!=='2-3'){box.hidden=true;lastStepKey='';if(vsk)vsk.classList.remove('has-steps');return;}
+  box.hidden=false;if(vsk)vsk.classList.add('has-steps');
+  var ph=(kk==='2-1')?Q1().phase:((kk==='2-2')?Q2().phase:Q3().phase);
+  /* 已经收集过的场景：三格保持全勾，通关后按住基点圆环改贴不会把绿勾弄灭 */
+  if(doneScene(SK,SC))ph=3;
+  var key=kk+':'+ph;
+  if(key===lastStepKey)return;
+  lastStepKey=key;
+  var names=['① 拖到一起','② 贴住了','③ '+(kk==='2-1'?'转对齐':(kk==='2-2'?'平移到位':'翻折到位'))];
+  for(var i=0;i<3;i++){
+    var el=box.children[i];if(!el)continue;
+    var dn=(ph>i),on=(ph===i);
+    el.className='stp'+(dn?' done':'')+(on?' on':'')+((i===1&&dn)?' wide':'');
+    el.textContent=(i===1&&dn)?('✓ 贴住了，它就是基点'):((dn?'✓ ':'')+names[i]);
+  }
+}
+function renderSkill(){
+  var m=masteryOf(SK);
+  $('#skTitle').textContent='skill'+SK+' · '+SKNAME[SK];
+  var tip=$('#skTip');if(tip)tip.textContent=SKTIP[SK];
+  $('#skLv').textContent=lvOf(m)+' '+m+'/100';
+  $('#stNum').textContent=SC;
+  $('#stName').textContent=SCN[SK][SC-1];
+  var f=$('#skFoot');if(f)f.textContent='这一步在题里：'+USE[SK][SC-1];
+  $('#readTxt').textContent=readOf();
+  renderTabs();renderPrin();renderSteps();paintVal();
+  var feed=$('#feedTxt');
+  if(doneScene(SK,SC)&&!feed.textContent){
+    feed.className='feed ok';
+    feed.textContent='✓ 这个场景已经收集过了';
+  }
+}
+function setScene(sk,i){
+  SK=sk;SC=i;dragging=false;mode21='';dA0=null;prinOpen=false;
+  if(SD['2-2'])SD['2-2'].bad=[];
+  if(SD['2-3'])SD['2-3'].bad=[];
+  if(anim21){anim21=null;fad21=null;}
+  msg21='';msg21U=0;
+  if(sk===2&&i===1&&doneScene(2,1)){
+    var s1=SD['2-1'];
+    if(!(s1.sn2===1&&s1.st2===1&&Math.abs(wrap180(s1.rot-180))<0.6&&Math.abs(s1.ox)<0.6&&Math.abs(s1.oy)<0.6)){
+      s1.sn2=1;s1.st2=1;s1.rot=180;s1.ox=0;s1.oy=0;s1.acc=0;
+    }
+  }
+  if(sk===2&&i===2&&doneScene(2,2)){
+    var s2=SD['2-2'];
+    if(!(s2.sn2===1&&s2.st2===1&&Math.abs(s2.ox-T2X)<0.6&&Math.abs(s2.oy-T2Y)<0.6)){
+      s2.sn2=1;s2.st2=1;s2.ox=T2X;s2.oy=T2Y;s2.trav=0;
+    }
+  }
+  if(sk===2&&i===3&&doneScene(2,3)){
+    var s3=SD['2-3'];
+    if(!(s3.sn2===1&&s3.st2===1&&Math.abs(s3.fold-1)<0.01&&Math.abs(s3.ox)<0.6&&Math.abs(s3.oy)<0.6)){
+      s3.sn2=1;s3.st2=1;s3.fold=1;s3.ox=0;s3.oy=0;s3.acc=0;
+    }
+  }
+  var feed=$('#feedTxt');
+  if(feed){feed.textContent='';feed.className='feed';}
+  renderSkill();
+  requestAnimationFrame(drawScene);
+}
+
+/* ---------- 收集视图 ---------- */
+var collOpen={1:0,2:0,3:0};
+function renderColl(){
+  var tot=0,sk;
+  for(sk=1;sk<=3;sk++)tot+=doneOf(sk);
+  $('#collSum').textContent=passedSkills()+'/3 技能已通';
+  var cn=$('#collN');if(cn)cn.textContent=tot;
+  var list=$('#collList');list.innerHTML='';
+  var rel={1:'第①步 EB⊥AC（切点 F 给出 OF⊥EN）',2:'第②步 △ABE≌△OBE',3:'第③步 EO 平分 ∠BEF，证三等分'};
+  for(sk=1;sk<=3;sk++){
+    var d=doneOf(sk),m=masteryOf(sk);
+    var card=document.createElement('section');
+    card.className='card ck';
+    var slots=SCN[sk].map(function(nm,idx){
+      var sc=idx+1,lit=doneScene(sk,sc);
+      return '<button class="fslot'+(lit?' on':'')+(collOpen[sk]===sc?' sel':'')+'" data-sc="'+sc+'" '+
+        'aria-expanded="'+(collOpen[sk]===sc?'true':'false')+'">'+flowerSVG(CSC[sk],lit,30)+
+        '<span class="fn">'+nm+'</span></button>';
+    }).join('');
+    card.innerHTML=
+      '<div class="ckTop"><span class="ic">'+iconSVG(sk)+'</span>'+
+      '<span class="nm"><b>'+SKNAME[sk]+'</b><i>场景 '+d+'/'+NSK[sk]+'　·　熟练度 '+m+'/100</i></span>'+
+      '<span class="lv">'+lvOf(m)+'</span></div>'+
+      '<div class="ckBar"><i style="width:'+(d/NSK[sk]*100)+'%"></i></div>'+
+      '<div class="fcol" style="grid-template-columns:repeat('+NSK[sk]+',minmax(0,1fr))">'+slots+'</div>'+
+      '<div class="fcard" id="fc'+sk+'" hidden></div>'+
+      '<p class="ckFoot">关联 <b>BOSS 1</b>：'+rel[sk]+'</p>';
+    list.appendChild(card);
+    (function(sk,card){
+      var fc=card.querySelector('.fcard');
+      function apply(){
+        var sc=collOpen[sk];
+        card.querySelectorAll('.fslot').forEach(function(b){
+          var on=(parseInt(b.getAttribute('data-sc'),10)===sc);
+          b.classList.toggle('sel',on);
+          b.setAttribute('aria-expanded',on?'true':'false');
+        });
+        if(sc){fc.hidden=false;fc.innerHTML='<section class="prin">'+prinInner(sk,sc)+'</section>';}
+        else{fc.hidden=true;fc.innerHTML='';}
+      }
+      card.querySelectorAll('.fslot').forEach(function(b){
+        b.addEventListener('click',function(){
+          var sc=parseInt(this.getAttribute('data-sc'),10);
+          collOpen[sk]=(collOpen[sk]===sc?0:sc);
+          apply();
+        });
+      });
+      apply();
+    })(sk,card);
+  }
+}
+
+/* ================= 绑定 ================= */
+function ready(){
+  load();
+  $('#ic1').innerHTML=iconSVG(1);
+  $('#ic2').innerHTML=iconSVG(2);
+  $('#ic3').innerHTML=iconSVG(3);
+
+  document.querySelectorAll('.sk').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=parseInt(this.getAttribute('data-sk'),10);
+      setScene(k,1);go('skill');
+    });
+  });
+  $('#backBtn').addEventListener('click',function(){go('hall');});
+  $('#collBtn').addEventListener('click',function(){go('coll');});
+  $('#chkBtn').addEventListener('click',function(){judge();});
+  /* 原理卡折叠开关（仅 320 窄屏可见）：点标题行右侧按钮展开/收起 */
+  var pc=$('#prinCard');
+  if(pc)pc.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t!==pc&&!(t.className&&(''+t.className).indexOf('prinTog')>=0))t=t.parentNode;
+    if(!t||t===pc)return;
+    prinOpen=!prinOpen;renderPrin();
+    if(VIEW==='skill')drawScene();
+    e.preventDefault();
+  });
+  /* 原理卡「写我自己的理解」：输入即存，清空/恢复原文两个按钮；全文仅此一处输入，答题交互不变 */
+  if(pc)pc.addEventListener('input',function(e){
+    var ta=e.target;
+    if(!ta||ta.tagName!=='TEXTAREA'||!ta.getAttribute('data-prin-edit'))return;
+    var k=ta.getAttribute('data-prin-edit');
+    var tip=pc.querySelector('.pTip[data-prin-tip="'+k+'"]');
+    if(tip){tip.textContent='保存中…';tip.classList.remove('ok');}
+    peSave(k,ta.value,tip);
+    var sum=pc.querySelector('.pEhS[data-pe-sum="'+k+'"]');
+    if(sum&&!peOpenSet[k]){var s=peSum(k);sum.textContent=s?'已写：'+s:'点开写';sum.classList.toggle('on',!!s);}
+  });
+  /* 编辑区标题行：点一下摊开/收起（默认收成一行，图形区不被挤小） */
+  if(pc)pc.addEventListener('click',function(e){
+    var h=null,t=e.target;
+    while(t&&t!==pc){if(t.getAttribute&&t.getAttribute('data-prin-head')){h=t;break;}t=t.parentNode;}
+    if(!h)return;
+    var k0=h.getAttribute('data-prin-head');
+    if(peOpenSet[k0])delete peOpenSet[k0]; else peOpenSet[k0]=1;
+    pePaintOpen(pc);
+    if(peOpenSet[k0]){var ta0=pc.querySelector('textarea[data-prin-edit="'+k0+'"]');if(ta0)ta0.focus();}
+    e.preventDefault();e.stopPropagation();
+  });
+  if(pc)pc.addEventListener('click',function(e){
+    var b=e.target;
+    if(!b||b.tagName!=='BUTTON')return;
+    var kc=b.getAttribute('data-prin-clear'),kr=b.getAttribute('data-prin-restore');
+    if(!kc&&!kr)return;
+    var k=kc||kr;
+    var ta=pc.querySelector('textarea[data-prin-edit="'+k+'"]');
+    if(!ta)return;
+    if(kc){ta.value='';peSave(k,'',pc.querySelector('.pTip[data-prin-tip="'+k+'"]'));}
+    else{
+      var a=k.split('-');
+      ta.value=peOrigText(parseInt(a[0],10),parseInt(a[1],10));
+      peSave(k,ta.value,pc.querySelector('.pTip[data-prin-tip="'+k+'"]'));
+    }
+    var tip2=pc.querySelector('.pTip[data-prin-tip="'+k+'"]');
+    if(tip2)tip2.textContent=(kc?'已清空':'已填回原文');
+    e.preventDefault();e.stopPropagation();
+  });
+  $('#bossBtn').addEventListener('click',function(){
+    if(this.disabled)return;
+    toast('BOSS 真题还没接上，先把三个技能练满');
+  });
+
+  renderHall();
+  go('hall');
+  bind();
+
+  var rt=null;
+  window.addEventListener('resize',function(){
+    clearTimeout(rt);
+    rt=setTimeout(function(){
+      if(VIEW==='hall')drawQF();
+      if(VIEW==='skill'){renderPrin();drawScene();}
+    },120);
+  });
+}
+
+/* ================= 测试钩子 ================= */
+window.__B1={
+  go:function(v){go(v);},
+  skill:function(sk){setScene(sk,1);},
+  scene:function(i){setScene(SK,i);},
+  cur:function(){return {sk:SK,sc:SC};},
+  handles:function(){
+    if(!SV)return null;
+    var k=SK+'-'+SC,o=null;
+    function sp(a,b){return {x:SV.X(a[0]),y:SV.Y(a[1]),tx:SV.X(b[0]),ty:SV.Y(b[1])};}
+    if(k==='1-1'){var p=P1();o=sp(p.h,[78,-62]);}
+    else if(k==='1-2'){var q=P2();o=sp(q.P,q.T);}
+    else if(k==='1-3'){var s=P3();o=sp(s.B,s.B0);}
+    else if(k==='1-4'){var t=P4();o=sp(t.A,[0,45]);}
+    else if(k==='1-5'){var g=P5();o=sp(g.P,[0,g.P[1]]);}
+    else if(k==='2-1'){var r=Q1();
+      if(!r.snapped)o=sp(r.cen,r.tcen);
+      else o=sp(r.cen,r.bw);}
+    else if(k==='2-2'){var r2=Q2();o=sp(r2.cen,r2.tcen);}
+    else if(k==='2-3'){var r3=Q3();o=sp(r3.cen,r3.tcen);}
+    else if(k==='3-1'){var e=R1();o=sp(e.tip,e.tip0);}
+    else if(k==='3-2'){var g2=R2();o=sp(g2.tip,g2.tipT);}
+    else {var g3=R3();o=sp(g3.A,g3.A0);}
+    return o;
+  },
+  s2:function(){
+    var q=Q1();if(!SV)return null;
+    function sc(p){return {x:SV.X(p[0]),y:SV.Y(p[1])};}
+    var hw=null;
+    if(q.snapped&&q.bw){
+      var vx=q.cen[0]-q.bw[0],vy=q.cen[1]-q.bw[1],Lv=Math.hypot(vx,vy)||1;
+      var Rr=Math.max(30,Lv);
+      hw=[q.bw[0]+vx/Lv*Rr,q.bw[1]+vy/Lv*Rr];
+    }
+    return {phase:q.phase,snapped:q.snapped,sn2:q.sn2,st2:q.st2,base:q.sn2,
+      rot:q.rot,acc:q.acc,dC:q.dC,maxd:q.maxd,maxdPx:q.maxd*SV.s,
+      ox:sOf().ox,oy:sOf().oy,s:SV.s,
+      A:sc(q.A),B:sc(q.B),E:sc(q.E),O:sc(q.TO),TB:sc(q.TB),TE:sc(q.TE),
+      cen:sc(q.cen),tcen:sc(q.tcen),baseP:(q.bw?sc(q.bw):null),
+      handle:(hw?sc(hw):null)};
+  },
+  steps:function(){
+    var box=$('#steps');if(!box)return {hidden:true,cls:[]};
+    var out=[];
+    for(var i=0;i<box.children.length;i++)
+      out.push(box.children[i].className+'|'+box.children[i].textContent);
+    return {hidden:!!box.hidden,cls:out};
+  },
+  /** 2-2 / 2-3 统一试错的实测读数（自检用） */
+  g2:function(){
+    var q=Q2();if(!SV)return null;
+    function sc(p){return {x:SV.X(p[0]),y:SV.Y(p[1])};}
+    return {phase:q.phase,snapped:q.snapped,sn2:q.sn2,st2:q.st2,bad:(sOf().bad||[]).slice(),
+      trav:q.trav,maxd:q.maxd,maxdPx:q.maxd*SV.s,ox:q.ox,oy:q.oy,s:SV.s,
+      A:sc(q.A),B:sc(q.B),E:sc(q.E),cen:sc(q.cen),tcen:sc(q.tcen),
+      T:q.T.map(function(p){return sc(p);}),
+      baseP:(q.bw?sc(q.bw):null),arrow:scArrow()};
+  },
+  g3:function(){
+    var q=Q3();if(!SV)return null;
+    function sc(p){return {x:SV.X(p[0]),y:SV.Y(p[1])};}
+    return {phase:q.phase,snapped:q.snapped,sn2:q.sn2,st2:q.st2,bad:(sOf().bad||[]).slice(),
+      acc:q.acc,fold:q.fold,maxd:q.maxd,maxdPx:q.maxd*SV.s,ox:q.ox,oy:q.oy,s:SV.s,
+      A:sc(q.A),B:sc(q.B),E:sc(q.E),cen:sc(q.cen),tcen:sc(q.tcen),
+      T:q.T.map(function(p){return sc(p);}),
+      baseP:(q.bw?sc(q.bw):null),arrow:scArrow()};
+  },
+  fitbox:function(){
+    var cv=(VIEW==='skill')?$('#cvS'):$('#cvQ');
+    var key=(VIEW==='skill')?(SK+'-'+SC):'QF';
+    var r=cv?cv.getBoundingClientRect():{width:0,height:0};
+    return {key:key,box:FIT[key]||null,cw:cv?cv.clientWidth:0,ch:cv?cv.clientHeight:0,
+      s:(SV?SV.s:0),inkN:INK.n};
+  },
+  prin:function(){
+    var b=$('#prinCard');
+    return {cp:b.classList.contains('cp'),tog:!!b.querySelector('.prinTog'),
+      togVisible:!!(b.querySelector('.prinTog')&&!b.querySelector('.prinTog').hidden),
+      togText:(b.querySelector('.prinTog')||{}).textContent||'',
+      bodyVisible:!!(b.querySelector('.pbd')&&b.querySelector('.pbd').getBoundingClientRect().height>0),
+      h:b.getBoundingClientRect().height,narrow:narrowP()};
+  },
+  pe:function(k){
+    var key=k||(SK+'-'+SC);
+    var box=$('#prinCard'),ta=box?box.querySelector('textarea[data-prin-edit]'):null;
+    var sum=box?box.querySelector('.pEhS[data-pe-sum="'+key+'"]'):null;
+    return {key:key,area:ta?ta.value:null,areaVisible:!!(ta&&ta.getBoundingClientRect().height>0),
+      saved:(SAVE.pe&&SAVE.pe[key])||'',has:!!(SAVE.pe&&SAVE.pe[key]),
+      open:!!peOpenSet[key],sum:sum?sum.textContent:'',
+      insidePbd:!!(ta&&ta.closest('.pbd')),chkBottom:$('#chkBtn').getBoundingClientRect().bottom};
+  },
+  peOpen:function(k,on){
+    var key=k||(SK+'-'+SC);
+    if(on)peOpenSet[key]=1; else delete peOpenSet[key];
+    var box=$('#prinCard');if(box)pePaintOpen(box);
+    return !!peOpenSet[key];
+  },
+  peSet:function(k,v){if(!SAVE.pe)SAVE.pe={};SAVE.pe[k]=v;persist();
+    var box=$('#prinCard'),ta=box?box.querySelector('textarea[data-prin-edit]'):null;
+    if(ta)ta.value=v;return SAVE.pe[k];},
+  fit:function(){
+    var chk=$('#chkBtn'),r=chk.getBoundingClientRect();
+    return {iw:window.innerWidth,ih:window.innerHeight,
+      scrollW:document.documentElement.scrollWidth,scrollH:document.documentElement.scrollHeight,
+      bodyW:document.body.scrollWidth,
+      chkTop:r.top,chkBottom:r.bottom,inView:(r.bottom<=window.innerHeight+0.5&&r.top>=0)};
+  },
+  w2s:function(x,y){return SV?{x:SV.X(x),y:SV.Y(y)}:null;},
+  read:function(){return $('#readTxt').textContent;},
+  hud:function(){return {v:$('#hudV').textContent,h:$('#hudH').textContent};},
+  val:function(){var b=$('#valCard');return {lock:b.className.indexOf('lock')>=0,text:b.textContent};},
+  arrow:function(){var a=scArrow(),st=scState();return {on:!st.ok,from:a.from,to:a.to,drawn:arrowOn};},
+  feed:function(){return $('#feedTxt').textContent;},
+  foot:function(){return $('#skFoot').textContent;},
+  tabs:function(){return document.querySelectorAll('#tabs .tab').length;},
+  state:function(){
+    return {done:doneOf(1),ft:ftOf(1),mastery:masteryOf(1),lv:lvOf(masteryOf(1)),
+      passed:passedSkills(),d1:doneOf(1),d2:doneOf(2),d3:doneOf(3),save:SAVE};
+  },
+  reset:function(){SAVE=fresh();persist();renderHall();renderSkill();}
+};
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);
+else ready();
+})();
+</script>
+</body>
+</html>
