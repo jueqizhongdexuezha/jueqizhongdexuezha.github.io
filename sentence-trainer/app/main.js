@@ -1395,29 +1395,86 @@
     S: "主语", O: "宾语", V: "动词", A: "状语", Det: "限定词", Q: "疑问词",
     Neg: "否定词", T: "there be", Conj: "连词", Adv: "副词", Aux: "助动词", P: "介词", C: "补语"
   };
+  /* 20261221 错因新口径：说法只从《必须会的句式》《必须会的基本语法》里出，
+     口吻照《02 我的语言风格》—— 说清这题坑在哪，不喊「错」 */
+  var XW_WHY = {
+    SWAP: "第 {n} 格换了岗。先说谁，再说干了什么，最后说落到谁身上。",
+    SWAPS: "第 {n} 格换了岗。两块对调，念一遍，先后顺序就露出来了。",
+    PICK: "第 {n} 格的类别没错，词要换成同一类的。",
+    DET: "第 {n} 格要限定词。a、the、my 这类贴名词前头，跟名词不分开。",
+    ADV: "第 {n} 格要副词。修饰动作的站动作后头，修饰形容词的站前头。",
+    PRON: "第 {n} 格要代词。站主语位置用主格，站动词或介词后头用宾格。",
+    QW: "第 {n} 格要疑问词。what、where 这类打头，站最前面一格。",
+    AUX: "第 {n} 格要 Do 或 be。问句里它们拎到主语前面，别留在原地。",
+    NEG: "第 {n} 格要 not。它贴着助动词或 be 动词，别自己往后跑。",
+    V: "第 {n} 格要动词。这句讲什么时候的事，动词就照那个形态站。",
+    NOUN: "第 {n} 格要主语或宾语。那儿站人、站物，别塞别的词块。",
+    PREP: "第 {n} 格要介词。它和后面跟着的东西不能分家。",
+    CONJ: "第 {n} 格要连接词。它站从句那一半的开头，把两半接起来。",
+    THERE: "第 {n} 格走 there be。先亮 there be，再说有什么，最后说在哪。",
+    POS: "第 {n} 格站错位了。主语先站，动词跟上，其余的跟着它排。",
+    STRUCT: "整句重排。这句是{want}，一格一格来。"
+  };
+  var XW_SET = {
+    q: "what who when where how why whose which whom".split(" "),
+    aux: "do does did is am are was were be been can could will would shall should must may might has have had".split(" "),
+    be: "is am are was were be".split(" "),
+    det: "a an the this that these those some any my your his its our their every each no another both all many much few several".split(" ")
+  };
+  function xwClean(w) { return String(w || "").replace(/[^A-Za-z']/g, "").toLowerCase(); }
+  function xwIn(list, w) { return list.indexOf(xwClean(w)) >= 0; }
+  function xwFill(t, n, want) {
+    var s = String(t).replace("{n}", n).replace("{c}", n);
+    return want ? s.replace("{want}", want) : s;
+  }
+  function xwStruct(arr) {
+    var w = (arr || []).map(xwClean), n = w.length;
+    if (!n) return "主语 + 动词 + 宾语";
+    if (w[0] === "there") return "There + be + 东西 + 地点";
+    if (xwIn(XW_SET.q, w[0])) {
+      if (w[1] && xwIn(XW_SET.be, w[1])) return "疑问词 + be + 主语 + 其余";
+      if (w[1] && xwIn(XW_SET.aux, w[1])) return "疑问词 + Do/Does + 主语 + 动词";
+      return "疑问词 + 主语 + 动词";
+    }
+    if (w.indexOf("not") >= 0) return "主语 + 助动词 + not + 动词";
+    if (xwIn(XW_SET.be, w[0])) return "be + 主语 + 表语";
+    if (xwIn(XW_SET.aux, w[0])) return "Do/Does + 主语 + 动词 + 其余";
+    if (w[1] && xwIn(XW_SET.be, w[1])) return "主语 + be + 表语";
+    if (w[1] && xwIn(XW_SET.aux, w[1])) return "主语 + 助动词 + 动词";
+    if (w[2] && xwIn(XW_SET.be, w[2])) return "主语 + be + 过去分词";
+    if (n <= 3) return "原句的先后";
+    return "主语 + 动词 + 宾语";
+  }
+  /* 20261221：同一格连错第二次改口径，别让人一句话看两遍 */
+  var _xwLast = "", _xwN = 0;
+  function xwOnce(key, txt) {
+    if (key === _xwLast) { _xwN++; } else { _xwLast = key; _xwN = 1; }
+    return _xwN >= 2 ? "又是这一格。" + txt : txt;
+  }
   function lightHint(diff, A, sameOrder, wrongs) {
-    /* 20261220 P4b：口吻照用户那份自编讲义 —— 先给能照做的动作，再补一句人话收尾，
-       不提问、不寒暄、不说「你错在」 */
-    var cell = "第 " + (diff + 1) + " 格";
+    /* 20261221：两档都走同一套口径，第 1 次说坑在哪，格子自己会动，不再喊「错在」 */
+    var cell = diff + 1, base;
     if (wrongs && wrongs.length >= 2 && sameOrder)
-      return "第 " + wrongs.map(function (i) { return i + 1; }).join("、") + " 格放反了。先说谁，再说做什么，最后说落到谁身上，这样就可以了。";
-    if (sameOrder) return "位置不对。" + (ROLE_CN[A.r] || "主干") + "先站，别的跟着它排，就可以了。";
-    if (A.r === "V" || A.r === "Aux") return cell + "放动词。看这句说的时间，再挑形态，就可以了。";
-    if (A.r === "S" || A.r === "O") return cell + "放" + (ROLE_CN[A.r] || "名词") + "。换成人或物，不放别的词。";
-    if (A.r === "Det") return cell + "放限定词。a、the、some 这一类，摆在名词前面。";
-    if (A.r === "Q") return cell + "是疑问词。问句里它站最前面。";
-    if (A.r === "Neg") return cell + "放否定。not 贴着助动词或 be 动词。";
-    if (A.r === "T") return cell + "走 there be。先说有什么，再说在哪。";
-    if (A.r === "Conj") return cell + "放连词。它把前后两半接起来。";
-    if (A.r === "P") return cell + "放介词。后面接时间或地点。";
-    return cell + "该放" + (ROLE_CN[A.r] || "另一类词") + "。先看词性，不看意思。";
+      base = xwFill(A.length >= 5 ? XW_WHY.SWAP : XW_WHY.SWAPS, wrongs.map(function (i) { return i + 1; }).join("、"));
+    else if (sameOrder) base = xwFill(XW_WHY.PICK, cell);
+    else if (A.r === "V" || A.r === "Aux") base = xwFill(XW_WHY.V, cell);
+    else if (A.r === "S" || A.r === "O") base = xwFill(XW_WHY.NOUN, cell);
+    else if (A.r === "Det") base = xwFill(XW_WHY.DET, cell);
+    else if (A.r === "Q") base = xwFill(XW_WHY.QW, cell);
+    else if (A.r === "Neg") base = xwFill(XW_WHY.NEG, cell);
+    else if (A.r === "T") base = xwFill(XW_WHY.THERE, cell);
+    else if (A.r === "Conj") base = xwFill(XW_WHY.CONJ, cell);
+    else if (A.r === "P") base = xwFill(XW_WHY.PREP, cell);
+    else if (A.r === "Adv") base = xwFill(XW_WHY.ADV, cell);
+    else base = xwFill(XW_WHY.POS, cell);
+    return xwOnce(diff + "|" + A.r + "|" + sameOrder, base);
   }
   /* 20261220 P4：答错就把「错在哪」写到题面提示栏（红标那块），口吻照样是讲义：
      先给能照做的动作，破折号后面补一句大白话。下一题重新上提示时自动恢复。 */
   function paintWrong(msg) {
     var box = $("qTip"); if (!box || !msg) return;
     box.className = "qTip wrong";
-    box.innerHTML = "<i>错在</i>" + msg;
+    box.innerHTML = "<i>坑在｜</i>" + msg;
     box.onclick = null;
     box.classList.remove("open");
   }
@@ -7183,9 +7240,10 @@ function loadQ() {
     var outOfTries = (left <= 0);
     if (outOfTries) tier = 3;
     /* 20261220 P4：红标那块直接写「错在哪」—— 三档都给，讲义口吻 */
-    paintWrong(outOfTries
-      ? "整句按顺序重排。主语先站，动词跟上，其余往后放，这样就可以了。"
-      : (tier === 1 ? lightHint(diff, A, sameOrder, wrongs) : (msg || lightHint(diff, A, sameOrder, wrongs))));
+    var _sw = S.ans.map(function (t) { return t.w; });
+    paintWrong((outOfTries || tier >= 3)
+      ? xwFill(XW_WHY.STRUCT, 0, xwStruct(_sw))
+      : lightHint(diff, A, sameOrder, wrongs));
 
     /* 先让那一格自己动一下，再让松鼠跑过去指；v20 起所有错格都标出来 */
     wrongs.forEach(function (wj) {
@@ -7244,7 +7302,7 @@ function loadQ() {
     } else {
       /* 二档：还是这一格 —— 松鼠自己出声，把原因说短一点 */
       var t2 = pickOne(LOSE_T2);
-      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + msg + "</span>" + good +
+      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
         "<br><span style='color:#a89684'>还有 " + left + " 次机会。</span>", null, false,
         "anim", t2);
       resetMood(1800);
