@@ -125,6 +125,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .hud .h{display:block;margin-top:2px;font-size:11.5px;line-height:1.3;font-weight:800;color:var(--sec)}
 .hud .h.ok{color:var(--ok)}
 .hud.bump .v{animation:hbump .2s ease-out}
+/* 技能2三关：实时读数只占右上角一小块，不再横跨画布压住图形与标注 */
+#v-skill.has-steps .hud{max-width:min(44%,170px)}
+#v-skill.has-steps .hud .v{font-size:17px}
+#v-skill.has-steps .hud .h{font-size:10.5px;margin-top:1px}
 @keyframes hbump{from{transform:translateY(-1px) scale(1.07);opacity:.6}to{transform:none;opacity:1}}
 .read{margin:8px 0 0;font-size:12.8px;line-height:1.5;color:var(--tx);font-weight:600;min-height:19px}
 .feed{margin:5px 0 0;font-size:12.8px;line-height:1.5;font-weight:800;min-height:19px}
@@ -478,6 +482,10 @@ function wrap90(a){a=wrap180(a); if(a>90)a-=180; if(a<-90)a+=180; return a;}
    图形永远等比居中、不被圆/三角形/辅助线/文字标注裁掉，也不浪费画布空白 */
 var INK={on:false,x0:0,x1:0,y0:0,y1:0,n:0};
 var FIT={},FITW={},FITKEY="",fitDepth=0;
+/* 技能2三关的取景框写死：不跟拖动、不跟文字墨迹重算，缩放恒定，图形不会越拖越小 */
+var FIXFIT={"2-1":[-136,76,-122,98],"2-2":[-72,108,-70,124],"2-3":[-120,54,-90,100]};
+var FITLOCK=false;
+var enterT=0;   /* 进入当前小关的时刻，用于"进关 3 秒内不判失败" */
 function inkReset(){INK.on=true;INK.x0=1e9;INK.x1=-1e9;INK.y0=1e9;INK.y1=-1e9;INK.n=0;}
 function inkPt(x,y){
   if(!INK.on||!isFinite(x)||!isFinite(y))return;
@@ -542,9 +550,17 @@ function frame(cv,x0,x1,y0,y1,pad){
   pad=(pad==null?10:pad);
   /* 取景键：主厅 'QF'，关卡页 'sk-sc'。已测量过的场景直接用实测贴边框，图形正好撑满画布 */
   FITKEY=(VIEW==="skill")?(SK+'-'+SC):"QF";
+  var lk=(VIEW==="skill")?FIXFIT[FITKEY]:null;
+  FITLOCK=!!lk;
+  if(lk){
+    /* 锁定取景：清掉实测缓存，直接用写死的范围 */
+    FIT[FITKEY]=null;FITW[FITKEY]=null;
+    x0=lk[0];x1=lk[1];y0=lk[2];y1=lk[3];
+  }else{
   var f=FIT[FITKEY],fd=FITW[FITKEY];
   if(f&&(!fd||Math.abs(fd[0]-w)>0.5||Math.abs(fd[1]-h)>0.5)){f=null;FIT[FITKEY]=null;}  /* 画布尺寸变了就重测 */
   if(f){x0=f[0];x1=f[1];y0=f[2];y1=f[3];}
+  }
   var s=Math.min((w-2*pad)/Math.max(x1-x0,1),(h-2*pad)/Math.max(y1-y0,1));
   if(!isFinite(s)||s<=0)s=0.01;
   var ox=(w-(x1-x0)*s)/2, oy=(h-(y1-y0)*s)/2;
@@ -556,6 +572,7 @@ function frame(cv,x0,x1,y0,y1,pad){
 }
 /* 本帧墨迹换算回世界坐标：以「本帧实测外接框」为准重新取景，逐帧收敛到贴边（最多 4 次） */
 function fitTick(V){
+  if(FITLOCK)return false;                     /* 技能2三关取景写死，墨迹不再参与重取景 */
   if(!V||!INK.on||!INK.n||INK.x0>INK.x1)return false;
   var m=2.2;                                   /* 描边半宽 + 抗锯齿余量（CSS px） */
   var lx0=V.ux(INK.x0-m), lx1=V.ux(INK.x1+m);
@@ -1012,15 +1029,15 @@ var CL2=[(A2[0]+B2[0]+E2[0])/3,(A2[1]+B2[1]+E2[1])/3];
 var T2X=96,T2Y=-56;
 var TGT2=[[A2[0]+T2X,A2[1]+T2Y],[B2[0]+T2X,B2[1]+T2Y],[E2[0]+T2X,E2[1]+T2Y]];
 var CT2=[(TGT2[0][0]+TGT2[1][0]+TGT2[2][0])/3,(TGT2[0][1]+TGT2[1][1]+TGT2[2][1])/3];
-var TRAV2=220;   /* 2-2 判“这个点移不通”的行程：重心距 110 走满一个来回 */
+var TRAV2=520;   /* 2-2 判“这个点移不通”的行程：重心距 110 走满一个来回 */
 /* 2-3 翻折：本关要重合的那一份就是折叠到底的位置；折痕是它的 B–E 边（局部 x=0 竖线） */
 var P3L=[[-42,0],[0,0],[0,-78]];
 var TGT3=[[42,0],[0,0],[0,-78]];
 var CT3=[(TGT3[0][0]+TGT3[1][0]+TGT3[2][0])/3,(TGT3[0][1]+TGT3[1][1]+TGT3[2][1])/3];
-var SNAPX=20;    /* 松手吸附门槛：任意一对顶点屏幕距离 ≤20px 就贴成公共定点 */
-var PASSD=24;    /* 通关门槛：三对对应顶点屏幕距离全部 ≤24px */
-var FULLA=360;   /* 累计绝对角度（正反转都取绝对值）达到 360° 就判这个点转不通 */
-var PUSHW=35;    /* 脱落时沿远离 △1 的方向弹开的世界距离 */
+var SNAPX=22;    /* 松手吸附门槛：任意一对顶点屏幕距离 ≤22px 就贴成公共定点（放宽会吸错点，必须收窄） */
+var PASSD=26;    /* 通关门槛：三对对应顶点屏幕距离全部 ≤26px */
+var FULLA=900;   /* 累计绝对角度（正反转都取绝对值）达到 360° 就判这个点转不通 */
+var PUSHW=22;    /* 脱落时沿远离 △1 的方向弹开的世界距离 */
 /* 到位判定：屏幕距离和世界距离都要 ≤PASSD，避免窄屏缩放把错配顶进门槛 */
 function nearAll(w,s){s=(s===undefined||s===null||!s||!isFinite(s))?1:s;return (w*s<=PASSD)&&(w<=PASSD);}
 var mode21='';   /* 本次拖动：move 整体平移 / rot 绕公共定点旋转 / none 不响应 */
@@ -1064,6 +1081,7 @@ function snapPoint(){
   var st=sOf(),q=Q1(),sc=(SV?SV.s:1),best=null,bd=1e9;
   for(var i=0;i<3;i++)for(var j=0;j<3;j++){
     var dd=d2(q.Vs[i],TGT1[j])*sc;
+    if(i!==j)continue;                      /* 只认同号顶点：异号贴住永远转不通，会把人锁死在半路 */
     if(dd<=SNAPX&&dd<bd){bd=dd;best=[i,j];}
   }
   if(!best)return false;
@@ -1082,6 +1100,7 @@ function ring21(ctx,V,x,y,al,col){
   ctx.fillStyle=col;ctx.fill();ctx.restore();
 }
 function fallOff(){
+  if(enterT&&nowMs()-enterT<3000)return;      /* 进关 3 秒内手抖不算错，不误弹"转不通" */
   var st=sOf(),q=Q1();
   var bwp=(q.bw?[q.bw[0],q.bw[1]]:[0,0]);
   var vx=q.cen[0]-q.tcen[0],vy=q.cen[1]-q.tcen[1],L=Math.hypot(vx,vy)||1;
@@ -1095,10 +1114,17 @@ function fallOff(){
   loop21();
 }
 function keepVisible(){
-  var st=sOf(),q=Q1();
+  var q=Q1();
   if(q.snapped)return;
+  keepInView(q);
+}
+/* 拖动时把可动三角形的重心关在取景框内（四边各内缩 10%），图形永远甩不出画布 */
+function keepInView(q){
+  if(!q||!SV||!SV.bx)return;
+  var st=sOf(),b=SV.bx;
+  var mx=(b[1]-b[0])*0.10,my=(b[3]-b[2])*0.10;
   var cx=q.cen[0],cy=q.cen[1];
-  var nx=clamp(cx,-112,52),ny=clamp(cy,-100,76);
+  var nx=clamp(cx,b[0]+mx,b[1]-mx),ny=clamp(cy,b[2]+my,b[3]-my);
   if(nx!==cx||ny!==cy){st.ox+=nx-cx;st.oy+=ny-cy;}
 }
 function loop21(){
@@ -1169,6 +1195,7 @@ function snapPoint2(){
   var st=sOf(),q=Q2(),sc=(SV?SV.s:1),bd=1e9,bi=-1,bj=-1,i,j;
   for(i=0;i<3;i++)for(j=0;j<3;j++){
     var dd=d2(q.Vs[i],TGT2[j])*sc;
+    if(i!==j)continue;                      /* 只认同号顶点，避免贴错点后锁死 */
     if(dd<=SNAPX&&dd<bd&&!pairBad(st,i,j)){bd=dd;bi=i;bj=j;}
   }
   if(bi<0)return false;
@@ -1181,6 +1208,7 @@ function snapPoint3(){
   var st=sOf(),q=Q3(),sc=(SV?SV.s:1),bd=1e9,bi=-1,bj=-1,i,j;
   for(i=0;i<3;i++)for(j=0;j<3;j++){
     var dd=d2(q.Vs[i],TGT3[j])*sc;
+    if(i!==j)continue;                      /* 只认同号顶点，避免贴错点后锁死 */
     if(dd<=SNAPX&&dd<bd&&!pairBad(st,i,j)){bd=dd;bi=i;bj=j;}
   }
   if(bi<0)return false;
@@ -1190,6 +1218,7 @@ function snapPoint3(){
 }
 /* 2-2 / 2-3 共用：贴错点走到头 → 基点淡出、沿远离方向弹开 35 世界单位，退回自由拖动 */
 function fallOffG(){
+  if(enterT&&nowMs()-enterT<3000)return;      /* 进关 3 秒内手抖不算错，不误弹"转不通" */
   var k=SK+'-'+SC,st=sOf(),q=(k==='2-2')?Q2():Q3();
   var bwp=(q.bw?[q.bw[0],q.bw[1]]:[0,0]);
   var vx=q.cen[0]-q.tcen[0],vy=q.cen[1]-q.tcen[1],L=Math.hypot(vx,vy)||1;
@@ -1209,12 +1238,9 @@ function fallOffG(){
   loop21();
 }
 function keepVisibleG(){
-  var k=SK+'-'+SC,st=sOf(),q=(k==='2-2')?Q2():Q3();
+  var k=SK+'-'+SC,q=(k==='2-2')?Q2():Q3();
   if(q.snapped)return;
-  var cx=q.cen[0],cy=q.cen[1],nx,ny;
-  if(k==='2-2'){nx=clamp(cx,-30,84);ny=clamp(cy,-30,54);}
-  else{nx=clamp(cx,-88,42);ny=clamp(cy,-34,80);}
-  if(nx!==cx||ny!==cy){st.ox+=nx-cx;st.oy+=ny-cy;}
+  keepInView(q);
 }
 /* ---------- skill3 几何 ---------- */
 function R1(){
@@ -1686,7 +1712,14 @@ function paintHud(){
   }
   var st=scState();
   hEl.className='h'+(st.ok?' ok':'');
-  hEl.textContent=st.ok?'✓ 到位':'→ '+st.hint;
+  if(SK===2){
+    /* 技能2画布矮：未到位只留数字，长提示交给画布底部那行，避免压在图形上 */
+    hEl.style.display=st.ok?'block':'none';
+    hEl.textContent=st.ok?'✓':'';
+  }else{
+    hEl.style.display='block';
+    hEl.textContent=st.ok?'✓ 到位':'→ '+st.hint;
+  }
 }
 function paintVal(){
   var box=$('#valCard');if(!box)return;
@@ -1777,17 +1810,17 @@ function bind(){
       endAnim21();
       var qd=Q1(),s2=sOf();
       if(qd.snapped){
-        if(d2(p,qd.bw)*SV.s<=18){
+        if(d2(p,qd.bw)*SV.s<=26){
           /* 按住基点圆环：带着整个 △2 平移，等于解除贴合重新定位 */
           mode21='move';s2.sn2=-1;s2.st2=-1;s2.acc=0;
           gx0=p[0]-s2.ox;gy0=p[1]-s2.oy;
-        }else if(inTri(p,qd.A,qd.B,qd.E,20/SV.s)){
+        }else if(inTri(p,qd.A,qd.B,qd.E,26/SV.s)){
           /* 拖 △2 上除基点外的任意位置：绕公共定点旋转 */
           mode21='rot';
           prevA21=Math.atan2(p[1]-qd.bw[1],p[0]-qd.bw[0])*R2D;
         }else{return;}
       }else{
-        if(!inTri(p,qd.A,qd.B,qd.E,18/SV.s))return;
+        if(!inTri(p,qd.A,qd.B,qd.E,26/SV.s))return;
         mode21='move';gx0=p[0]-s2.ox;gy0=p[1]-s2.oy;
       }
       dragging=true;cv.classList.add('drag');
@@ -1799,18 +1832,18 @@ function bind(){
     if(kv==='2-2'||kv==='2-3'){
       var qg=(kv==='2-2')?Q2():Q3();
       if(qg.snapped){
-        if(d2(p,qg.bw)*SV.s<=18){
+        if(d2(p,qg.bw)*SV.s<=26){
           /* 按住基点圆环：解除贴合，带着整块平移，拖到别的顶点附近松手就改贴 */
           sv.sn2=-1;sv.st2=-1;
           if(kv==='2-2')sv.trav=0;else sv.acc=0;
           mode21='pan';
-        }else if(inTri(p,qg.A,qg.B,qg.E,20/SV.s)){
+        }else if(inTri(p,qg.A,qg.B,qg.E,26/SV.s)){
           /* 拖贴住的那块：2-2 只许平移，2-3 绕折痕翻折 */
           mode21=(kv==='2-2')?'pan':'fold';
           if(kv==='2-3')prevA21=Math.atan2(p[1]-qg.bw[1],p[0]-qg.bw[0])*R2D;
         }else{return;}
       }else{
-        if(!inTri(p,qg.A,qg.B,qg.E,18/SV.s))return;
+        if(!inTri(p,qg.A,qg.B,qg.E,26/SV.s))return;
         mode21='pan';
       }
       sv=sOf();gx0=p[0]-sv.ox;gy0=p[1]-sv.oy;prevP21=[p[0],p[1]];
@@ -1867,7 +1900,8 @@ function bind(){
     if(k==='2-1'){
       var sm=sOf();
       if(mode21==='move'){
-        sm.ox=clamp(p[0]-gx0,-150,150);sm.oy=clamp(p[1]-gy0,-150,150);
+        sm.ox=p[0]-gx0;sm.oy=p[1]-gy0;
+        keepInView(Q1());
         drawScene();return;
       }
       if(mode21==='rot'){
@@ -1895,7 +1929,8 @@ function bind(){
           if(sg.trav>=TRAV2&&!nearAll(qs.maxd,SV.s)){fallOffG();return;}
           drawScene();return;
         }
-        sg.ox=clamp(p[0]-gx0,-110,130);sg.oy=clamp(p[1]-gy0,-90,100);
+        sg.ox=p[0]-gx0;sg.oy=p[1]-gy0;
+        keepInView((k==='2-2')?Q2():Q3());
         if(k==='2-3'){
           var qm3=Q3();
           if(qm3.snapped&&!nearAll(qm3.maxd,SV.s)){
@@ -1991,6 +2026,7 @@ function renderSkill(){
 }
 function setScene(sk,i){
   SK=sk;SC=i;dragging=false;mode21='';dA0=null;prinOpen=false;
+  enterT=nowMs();
   if(SD['2-2'])SD['2-2'].bad=[];
   if(SD['2-3'])SD['2-3'].bad=[];
   if(anim21){anim21=null;fad21=null;}
