@@ -1,0 +1,674 @@
+/* app/zk_pass.js —— 20261223 真题闯关（补给站新增顶级标签）
+   数据：data/zk_zk_pass.js（window.ZK_PASS）
+   玩法：题型 → 篇目 → 题面 → 三关（①顺序排原句 ②换语法点 ③换句式）
+   口径：第2/3关只从真题 / 新编原文取句，不现场造句子，每题标出处。
+   词：词块长按 0.6 秒收进词库（写主程序同一个 localStorage key：sq_todo） */
+(function () {
+  'use strict';
+  var P = window.ZK_PASS;
+  if (!P || !P.pass) return;
+
+  var PASS = P.pass, ORDER = P.order || [], TYPES = P.types || [], PATS = P.patterns || [];
+  /* 冷门专业名词：命中就不出题（与词库删词口径一致） */
+  var COLD = ['hummingbird', 'chimpanzee', 'mangrove', 'microplastic', 'polyester', 'armadillo',
+    'paleontologist', 'silkworm', 'chinatown', 'wall street', 'central park', 'manhattan',
+    'broadway', 'brooklyn', 'bollywood', 'hollywood', 'copacabana'];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* 源 docx 把撇号存成私用区码位 U+1001B3，全角句点 U+FF0E 一并还原 */
+  function clean(s) {
+    return String(s == null ? '' : s).replace(/\u{1001B3}/gu, "'").replace(/\uFF0E/g, '.');
+  }
+  function norm(s) {
+    return clean(s).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
+  }
+  /* 词库页删掉的词（主程序 sq_del 隐藏表）也同步不进闯关，两边口径一致 */
+  var DELRE = null;
+  function delRe() {
+    if (DELRE !== null) return DELRE;
+    var arr = [];
+    try {
+      var o = JSON.parse(localStorage.getItem('sq_del') || '{}') || {};
+      for (var k in o) {
+        if (!o[k] || !k) continue;
+        arr.push(String(k).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      }
+    } catch (e) { }
+    DELRE = arr.length ? new RegExp('\\b(?:' + arr.join('|') + ')\\b') : false;
+    return DELRE;
+  }
+  function coldHit(s) {
+    var t = String(s || '').toLowerCase();
+    if (!t) return false;
+    for (var i = 0; i < COLD.length; i++) if (t.indexOf(COLD[i]) >= 0) return true;
+    var r = delRe();
+    return r ? r.test(t) : false;
+  }
+  /* 词库删词变了就丢缓存重算 */
+  function resetCache() { XPOOL = null; DELRE = null; }
+
+  /* ============ 分块：单词切，常见两词短语并成一块，避免长句摆到手酸 ============ */
+  var PHR = ['a lot of', 'lots of', 'look forward to', 'look after', 'look for', 'take care of',
+    'because of', 'instead of', 'in front of', 'as soon as', 'as well as', 'such as',
+    'be good at', 'is good at', 'are good at', 'was good at', 'were good at', 'a kind of',
+    'all kinds of', 'make friends with', 'take part in', 'get up', 'want to', 'have to',
+    'has to', 'had to', 'going to', 'be able to', 'would like to', 'listen to', 'talk to',
+    'thank you', 'each other', 'one of', 'some of', 'most of', 'in the', 'on the', 'at the',
+    'of the', 'to the', 'for the', 'with the', 'in a', 'at a', 'on a', 'is a', 'are a',
+    'there is', 'there are', 'there was', 'there were'];
+  function chunksOf(en) {
+    var t = clean(en).trim().replace(/\s+/g, ' ');
+    var low = ' ' + t.toLowerCase() + ' ';
+    var out = [], i = 0;
+    while (i < t.length) {
+      /* 跳过空格 */
+      while (i < t.length && t[i] === ' ') i++;
+      if (i >= t.length) break;
+      var hit = null;
+      for (var k = 0; k < PHR.length; k++) {
+        var ph = PHR[k];
+        if (low.substr(i + 1, ph.length + 2) === ' ' + ph + ' ') { hit = ph; break; }
+      }
+      var seg;
+      if (hit) {
+        seg = t.substr(i, hit.length);
+        i += hit.length;
+        /* 短语后面紧跟的单词并进来（"in the morning" 这类） */
+      } else {
+        var j = t.indexOf(' ', i);
+        if (j < 0) j = t.length;
+        seg = t.substr(i, j - i);
+        i = j;
+      }
+      out.push(seg);
+    }
+    return out.length ? out : [t];
+  }
+
+  /* ============ 句式判定（第2/3关换题用） ============ */
+  function formOf(en) {
+    var t = norm(en);
+    if (/^there\s+(is|are|was|were)\b/.test(t)) return 'THERE';
+    if (/^(what|where|when|who|whom|whose|why|how|which)\b/.test(t)) return 'WQ';
+    if (/^(is|are|am|was|were|do|does|did|can|could|will|would|shall|should|have|has|had|may|might|must)\b/.test(t)) return 'YN';
+    if (/^(don't|do not|please|let's|let us|never|be)\b/.test(t)) return 'IMP';
+    if (/\b(not|n't)\b/.test(t)) return 'NEG';
+    return 'DECL';
+  }
+  function predOf(en) {
+    var t = norm(en);
+    if (/\b(is|am|are|was|were)\b/.test(t)) return 'BE';
+    if (/\b(can|could|will|would|shall|should|may|might|must|have to|has to|had to)\b/.test(t)) return 'MOD';
+    if (/\b(do|does|did)\b/.test(t)) return 'DO';
+    return 'V';
+  }
+  var FORM_CN = { WQ: '特殊疑问句', YN: '一般疑问句', THERE: 'There be 句型', IMP: '祈使句', NEG: '否定句', DECL: '陈述句' };
+
+  /* ============ 换题池：真题 / 新编原文，不造句子 ============ */
+  var XPOOL = null;
+  function xpool() {
+    if (XPOOL) return XPOOL;
+    var out = [], seen = {};
+    ORDER.forEach(function (pid) {
+      var p = PASS[pid];
+      if (!p) return;
+      (p.lines || []).forEach(function (ln) {
+        if (!ln || !ln[0] || !ln[1]) return;
+        var k = norm(ln[0]);
+        if (seen[k] || coldHit(ln[0])) return;
+        seen[k] = 1;
+        out.push({ en: clean(ln[0]), zh: ln[1], src: p.src + ' · ' + p.typeName });
+      });
+      (p.dia || []).forEach(function (d) {
+        if (!d || !d[1] || !d[2]) return;
+        var k2 = norm(d[1]);
+        if (seen[k2] || coldHit(d[1])) return;
+        seen[k2] = 1;
+        out.push({ en: clean(d[1]), zh: d[2], src: p.src + ' · ' + p.typeName });
+      });
+    });
+    /* 再补上真题句库，换题选择更多；只收有中文译文、不含冷门词的 */
+    try {
+      var all = window.ZK_SENT_ALL || [], cn = window.ZK_CN || {};
+      for (var i = 0; i < all.length; i++) {
+        var r = all[i];
+        if (!r || !r.en) continue;
+        var z = cn[r.id] || r.cn;
+        if (!z) continue;
+        var k3 = norm(r.en);
+        if (seen[k3] || coldHit(r.en)) continue;
+        seen[k3] = 1;
+        out.push({ en: clean(r.en), zh: z, src: r.src || '真题' });
+      }
+    } catch (e) { }
+    out.forEach(function (x) { x.form = formOf(x.en); x.pred = predOf(x.en); });
+    XPOOL = out;
+    return XPOOL;
+  }
+
+  /* ============ 状态 ============ */
+  var S = {
+    view: 'types',      /* types / list / paper / gate */
+    type: null,         /* 题型 key */
+    pid: null,          /* 篇目 id */
+    gate: 1,            /* 1 / 2 / 3 */
+    idx: 0              /* 第几句 */
+  };
+  var G = null;         /* 当前这一句的排序状态 */
+
+  function prog() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem('zkpass_prog') || '{}') || {}; } catch (e) { o = {}; }
+    return o;
+  }
+  function progSet(pid, n) {
+    var o = prog();
+    if (!o[pid] || o[pid] < n) { o[pid] = n; try { localStorage.setItem('zkpass_prog', JSON.stringify(o)); } catch (e) { } }
+  }
+
+  /* 一篇里能拿来排序的句子 */
+  function sentsOf(p) {
+    var out = [];
+    (p.lines || []).forEach(function (ln) {
+      if (ln && ln[0] && ln[1] && !coldHit(ln[0])) out.push({ en: clean(ln[0]), zh: ln[1], who: '' });
+    });
+    (p.dia || []).forEach(function (d) {
+      if (d && d[1] && d[2] && !coldHit(d[1])) out.push({ en: clean(d[1]), zh: d[2], who: d[0] || '' });
+    });
+    return out;
+  }
+  function pidsOfType(key) {
+    return ORDER.filter(function (pid) { return PASS[pid] && PASS[pid].type === key; });
+  }
+  function typeNameOf(key) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].key === key) return TYPES[i].name;
+    return key;
+  }
+
+  /* ============ 样式（只插一次） ============ */
+  function ensureCss() {
+    if ($('zpCss')) return;
+    var st = document.createElement('style');
+    st.id = 'zpCss';
+    st.textContent = [
+      '.zpwk{font-size:12px;color:#b09a84;line-height:1.5;margin:2px 0 8px;}',
+      '.zpTk{font:inherit;font-size:14px;padding:7px 10px;border-radius:10px;border:1.5px solid #e7d8c2;background:#fff;color:#5f4b39;cursor:pointer;line-height:1.2;}',
+      '.zpTk:active{transform:scale(.97);}',
+      '.zpTk.got{background:#fdf1dd;border-color:#d99b56;color:#a85f22;}',
+      '.zpTk.ok{border-color:#8dbf6a;background:#f2f9ea;color:#4c7a2c;}',
+      '.zpTk.no{border-color:#e08a7a;background:#fdf0ee;color:#a33a26;}',
+      '.zpRow{display:flex;flex-wrap:wrap;gap:6px;}',
+      '.zpAns{min-height:56px;border:1.5px dashed #e3cfae;border-radius:12px;padding:8px;background:#fffdf9;margin-bottom:10px;}',
+      '.zpZh{font-size:15px;color:#6b5643;line-height:1.75;padding:10px 12px;background:#fffaf2;border:1px solid #f0e3cf;border-radius:12px;margin:6px 0 10px;}',
+      '.zpZh .who{color:#b5713a;font-weight:700;margin-right:4px;}',
+      '.zpBar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}',
+      '.zpBtn{font:inherit;font-size:14px;padding:9px 14px;border-radius:10px;border:1.5px solid #e7d8c2;background:#fff;color:#6b5643;cursor:pointer;}',
+      '.zpBtn.main{background:#c98a4b;border-color:#c98a4b;color:#fff;font-weight:700;}',
+      '.zpBtn:disabled{opacity:.45;cursor:default;}',
+      '.zpFb{margin-top:10px;font-size:13.5px;line-height:1.7;}',
+      '.zpFb .ok{color:#4c7a2c;font-weight:700;}',
+      '.zpFb .no{color:#a33a26;font-weight:700;}',
+      '.zpFb .std{display:block;margin-top:4px;color:#6b5643;background:#f7f2ea;border-radius:10px;padding:8px 10px;}',
+      '.zpStems{font-size:13.5px;line-height:1.8;color:#5f4b39;background:#fffdf9;border:1px solid #f0e3cf;border-radius:12px;padding:10px 12px;white-space:pre-wrap;}',
+      '.zpMeta{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px;}',
+      '.zpTag{font-size:11.5px;padding:2px 8px;border-radius:8px;background:#eef4e6;color:#4c7a2c;border:1px solid #d6e5c6;}',
+      '.zpTag.new{background:#fdf0e2;color:#a85f22;border-color:#f0d7b0;}',
+      '.zpGate{display:flex;gap:6px;margin:2px 0 10px;flex-wrap:wrap;}',
+      '.zpGate .g{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:9px;border:1.5px solid #e7d8c2;background:#fff;color:#8a7663;cursor:pointer;}',
+      '.zpGate .g.on{background:#fff3e2;border-color:#d99b56;color:#a85f22;font-weight:700;}',
+      '.zpItem{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1.5px solid #ecdfcc;border-radius:12px;background:#fff;margin-bottom:7px;cursor:pointer;}',
+      '.zpItem .tt{flex:1;font-size:14px;color:#6b5643;font-weight:600;}',
+      '.zpItem .ss{font-size:11.5px;color:#b09a84;font-weight:400;display:block;margin-top:2px;}',
+      '.zpItem .go{font-size:12px;color:#b5713a;}',
+      '.zpToast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:300;background:#5f4b39;color:#fff;font-size:13px;padding:9px 15px;border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.18);}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  var toastT = null;
+  function toast(txt) {
+    var old = $('zpToast');
+    if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'zpToast'; d.className = 'zpToast'; d.textContent = txt;
+    document.body.appendChild(d);
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1800);
+  }
+
+  /* ============ 长按收词 ============ */
+  function collect(word) {
+    var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+    if (!w) return;
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem('sq_todo') || '{}') || {}; } catch (e) { o = {}; }
+    if (o[w]) { toast('「' + w + '」已经在词库里了'); return; }
+    o[w] = 1;
+    try { localStorage.setItem('sq_todo', JSON.stringify(o)); } catch (e) { }
+    toast('已收进词库：' + w + '（刷新后词库页可见）');
+  }
+  function bindHold(btn, word) {
+    var t = null;
+    function start(e) {
+      clearTimeout(t);
+      t = setTimeout(function () { t = null; btn.dataset.held = '1'; collect(word); }, 620);
+    }
+    function cancel() { if (t) { clearTimeout(t); t = null; } }
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('mouseup', cancel);
+    btn.addEventListener('mouseleave', cancel);
+    btn.addEventListener('touchstart', start, { passive: true });
+    btn.addEventListener('touchend', cancel);
+    btn.addEventListener('touchmove', cancel);
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
+  /* ============ 打开 / 关闭 ============ */
+  function openZK() {
+    ensureCss();
+    var m = $('zkPassMask');
+    if (!m) return;
+    m.classList.add('on');
+    paint();
+  }
+  function closeZK() {
+    var m = $('zkPassMask');
+    if (m) m.classList.remove('on');
+  }
+
+  /* ============ 渲染 ============ */
+  function paint() {
+    var body = $('zkPassBody'), ttl = $('zkPassTitle'), tp = $('zkPassTip');
+    if (!body) return;
+    body.innerHTML = '';
+    if (S.view === 'types') return paintTypes(body, ttl, tp);
+    if (S.view === 'list') return paintList(body, ttl, tp);
+    if (S.view === 'paper') return paintPaper(body, ttl, tp);
+    if (S.view === 'gate') return paintGate(body, ttl, tp);
+  }
+
+  function paintTypes(body, ttl, tp) {
+    if (ttl) ttl.textContent = '📝 真题闯关';
+    var totSent = 0, totPass = 0;
+    TYPES.forEach(function (t) {
+      pidsOfType(t.key).forEach(function (pid) {
+        totPass++; totSent += sentsOf(PASS[pid]).length;
+      });
+    });
+    if (tp) tp.innerHTML = '河南近五年原卷按题型分开，点进一篇先看题面，再进三关排序。'
+      + '共 <b>' + totPass + '</b> 篇、<b>' + totSent + '</b> 句；另有新编仿真题，标「新编·仿真题」，不是年份真题。';
+
+    var wrap = document.createElement('div');
+    var pg = prog();
+    TYPES.forEach(function (t) {
+      var pids = pidsOfType(t.key);
+      if (!pids.length) return;
+      var sent = 0, done = 0;
+      pids.forEach(function (pid) {
+        var n = sentsOf(PASS[pid]).length;
+        sent += n;
+        done += Math.min(n, pg[pid] || 0);
+      });
+      var pct = sent ? Math.round(done / sent * 100) : 0;
+      var card = document.createElement('div');
+      card.className = 'zpItem';
+      card.innerHTML = '<div class="tt">' + esc(t.name)
+        + '<span class="ss">' + pids.length + ' 篇 · ' + sent + ' 句 · 已过 ' + done + ' 句</span></div>'
+        + '<div class="go">进 ›</div>';
+      card.style.flexDirection = 'column';
+      card.style.alignItems = 'stretch';
+      card.onclick = function () { S.view = 'list'; S.type = t.key; paint(); };
+      wrap.appendChild(card);
+    });
+    body.appendChild(wrap);
+    var wk = document.createElement('div');
+    wk.className = 'zpwk';
+    wk.innerHTML = '排序时把词块点进上面那一行；点上面已放的词块能退回。词块长按 0.6 秒收进词库。';
+    body.appendChild(wk);
+  }
+
+  function paintList(body, ttl, tp) {
+    var name = typeNameOf(S.type);
+    if (ttl) ttl.textContent = '📝 真题闯关 · ' + name;
+    var pids = pidsOfType(S.type);
+    if (tp) tp.innerHTML = '按年份排，点一篇先看题面。';
+    var pg = prog();
+    pids.forEach(function (pid) {
+      var p = PASS[pid];
+      var ss = sentsOf(p);
+      var done = Math.min(ss.length, pg[pid] || 0);
+      var isNew = String(p.tag || '').indexOf('新编') === 0;
+      var item = document.createElement('div');
+      item.className = 'zpItem';
+      item.innerHTML = '<div class="tt">' + esc((p.src && String(p.title || '').indexOf(p.src) !== 0) ? (p.src + ' · ' + p.title) : p.title)
+        + '<span class="ss">' + esc(p.src) + ' · ' + ss.length + ' 句 · 已过 ' + done + ' 句</span></div>'
+        + '<div class="go">' + (isNew ? '新编' : '原卷') + ' ›</div>';
+      item.onclick = function () { S.view = 'paper'; S.pid = pid; paint(); };
+      body.appendChild(item);
+    });
+    var back = document.createElement('button');
+    back.className = 'zpBtn';
+    back.style.marginTop = '8px';
+    back.textContent = '‹ 所有题型';
+    back.onclick = function () { S.view = 'types'; S.type = null; paint(); };
+    body.appendChild(back);
+  }
+
+  function paintPaper(body, ttl, tp) {
+    var p = PASS[S.pid];
+    if (!p) { S.view = 'types'; return paint(); }
+    var ss = sentsOf(p);
+    var isNew = String(p.tag || '').indexOf('新编') === 0;
+    if (ttl) ttl.textContent = '📝 ' + (p.src && String(p.title || '').indexOf(p.src) !== 0 ? p.src + ' · ' + p.title : p.title);
+    if (tp) tp.innerHTML = '先看题面，再点下面「开始闯关」。';
+
+    var meta = document.createElement('div');
+    meta.className = 'zpMeta';
+    meta.innerHTML = '<span class="zpTag' + (isNew ? ' new' : '') + '">' + esc(p.tag || '真题') + '</span>'
+      + '<span class="zpTag">' + esc(p.src) + '</span>'
+      + '<span class="zpTag">' + ss.length + ' 句可排序</span>';
+    body.appendChild(meta);
+
+    if ((p.stems || []).length) {
+      var stem = document.createElement('div');
+      stem.className = 'zpStems';
+      stem.innerHTML = p.stems.map(function (x) { return esc(clean(x)); }).join('\n');
+      body.appendChild(stem);
+    }
+    if (p.box) {
+      var bx = document.createElement('div');
+      bx.className = 'zpStems';
+      bx.style.marginTop = '8px';
+      bx.textContent = '词框：' + clean(p.box);
+      body.appendChild(bx);
+    }
+    /* 对话篇：题面自己没带对话正文（原卷扫描件只有情境说明）时，把补全后的对话摆出来对照 */
+    var diaRows = (p.dia || []);
+    var stemHasDia = (p.stems || []).some(function (x) { return /^[AB]\s*[:：]/.test(String(x || '')); });
+    if (diaRows.length && (p.diaShow || !stemHasDia)) {
+      var dbox = document.createElement('div');
+      dbox.className = 'zpStems';
+      dbox.style.marginTop = '8px';
+      dbox.style.whiteSpace = 'pre-wrap';
+      dbox.textContent = '对话正文（补全后）：\n' + diaRows.map(function (d) {
+        return (d[0] ? d[0] + ': ' : '') + clean(d[1]);
+      }).join('\n');
+      body.appendChild(dbox);
+    }
+    if (p.ans) {
+      var an = document.createElement('div');
+      an.className = 'zpStems';
+      an.style.marginTop = '8px';
+      an.style.background = '#f7f2ea';
+      an.textContent = '参考答案：' + clean(p.ans);
+      body.appendChild(an);
+    }
+    if (p.note) {
+      var nt = document.createElement('div');
+      nt.className = 'zpwk';
+      nt.style.marginTop = '8px';
+      nt.textContent = clean(p.note);
+      body.appendChild(nt);
+    }
+
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    if (ss.length) {
+      var go = document.createElement('button');
+      go.className = 'zpBtn main';
+      go.textContent = '开始闯关 ›';
+      go.onclick = function () { S.view = 'gate'; S.gate = 1; S.idx = 0; newQ(); };
+      bar.appendChild(go);
+    } else {
+      var no = document.createElement('div');
+      no.className = 'zpwk';
+      no.innerHTML = '这一节卷面只有题面和选项，没有可排序的成句（听力原文在音频里），所以这一篇只按题面看。';
+      body.appendChild(no);
+    }
+    var back = document.createElement('button');
+    back.className = 'zpBtn';
+    back.textContent = '‹ 回篇目';
+    back.onclick = function () { S.view = 'list'; paint(); };
+    bar.appendChild(back);
+    body.appendChild(bar);
+  }
+
+  /* ---------- 出题 ---------- */
+  function curSent() {
+    var p = PASS[S.pid];
+    if (!p) return null;
+    var ss = sentsOf(p);
+    if (!ss.length) return null;
+    if (S.gate === 1) return ss[S.idx % ss.length];
+    /* 第 2 关：同句式 + 同谓语类型换一题；第 3 关：同句式 + 换谓语类型（真换句式，不和第2关撞同一句）。
+       都从真题/新编原文里挑，标出处 */
+    var base = ss[S.idx % ss.length];
+    var pool = xpool();
+    var bf = formOf(base.en), bp = predOf(base.en);
+    var want = [];
+    for (var i = 0; i < pool.length; i++) {
+      var x = pool[i];
+      if (norm(x.en) === norm(base.en)) continue;
+      if (x.form !== bf) continue;
+      if (S.gate === 2 && x.pred !== bp) continue;
+      if (S.gate === 3 && x.pred === bp) continue;
+      want.push(x);
+    }
+    if (!want.length && S.gate === 3) {
+      /* 同句式里换不出别的谓语类型时，退回同句式任意一句，保证第3关总有题 */
+      for (var j0 = 0; j0 < pool.length; j0++) {
+        var y0 = pool[j0];
+        if (norm(y0.en) === norm(base.en)) continue;
+        if (y0.form !== bf) continue;
+        want.push(y0);
+      }
+    }
+    if (!want.length) {
+      for (var j = 0; j < pool.length; j++) {
+        if (norm(pool[j].en) !== norm(base.en)) want.push(pool[j]);
+      }
+    }
+    if (!want.length) return base;
+    /* 同一篇同一句号，2 关 / 3 关挑过的句子不重复出 */
+    var uk = S.pid + '|' + S.idx;
+    var ub = S.usedBy || (S.usedBy = {});
+    var u = ub[uk] || (ub[uk] = []);
+    var cand = want.filter(function (x) { return u.indexOf(norm(x.en)) < 0; });
+    if (!cand.length) cand = want;
+    var pick = cand[(S.idx * 7 + (S.gate === 2 ? 3 : 11)) % cand.length];
+    u.push(norm(pick.en));
+    return { en: pick.en, zh: pick.zh, who: '', src: pick.src, form: pick.form };
+  }
+
+  function newQ() {
+    var s = curSent();
+    if (!s) { S.view = 'paper'; return paint(); }
+    var parts = chunksOf(s.en);
+    var order = parts.map(function (w, i) { return i; });
+    /* 打乱：保证不是原顺序 */
+    for (var i = order.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    var same = true;
+    for (var k = 0; k < order.length; k++) if (order[k] !== k) { same = false; break; }
+    if (same && order.length > 1) { order.push(order.shift()); }
+    G = { sent: s, parts: parts, order: order, picked: [], judge: null };
+    paint();
+  }
+
+  function paintGate(body, ttl, tp) {
+    var p = PASS[S.pid];
+    if (!p || !G) { S.view = 'paper'; return paint(); }
+    var ss = sentsOf(p);
+    if (ttl) ttl.textContent = '📝 ' + (typeNameOf(p.type)) + ' · ' + (S.gate === 1 ? '顺序排原句' : (S.gate === 2 ? '换语法点' : '换句式'));
+    if (tp) tp.innerHTML = (S.gate === 1
+      ? '看中文，把词块按原句顺序摆好。'
+      : (S.gate === 2 ? '同语法点换一题：句式相同、谓语类型也相同，从真题 / 新编原文里挑，标出处。' : '换句式换一题：句式相同，但谓语类型换成另一种（否定、助动词、情态等），标出处。'))
+      + ' <b>' + (S.idx % Math.max(1, ss.length) + 1) + ' / ' + ss.length + '</b>';
+
+    /* 关卡切换 */
+    var gs = document.createElement('div');
+    gs.className = 'zpGate';
+    [1, 2, 3].forEach(function (n) {
+      var b = document.createElement('button');
+      b.className = 'g' + (S.gate === n ? ' on' : '');
+      b.textContent = (n === 1 ? '① 顺序排原句' : (n === 2 ? '② 换语法点' : '③ 换句式'));
+      b.onclick = function () { S.gate = n; S.idx = 0; newQ(); };
+      gs.appendChild(b);
+    });
+    body.appendChild(gs);
+
+    /* 出处 */
+    var srcLine = document.createElement('div');
+    srcLine.className = 'zpwk';
+    srcLine.innerHTML = '出处：' + esc(G.sent.src || (p.src + ' · ' + p.typeName))
+      + (G.sent.form ? ('　句式：' + (FORM_CN[G.sent.form] || '')) : '');
+    body.appendChild(srcLine);
+
+    /* 中文提示 */
+    var zh = document.createElement('div');
+    zh.className = 'zpZh';
+    zh.innerHTML = (G.sent.who ? '<span class="who">' + esc(G.sent.who) + '</span>' : '') + esc(G.sent.zh);
+    body.appendChild(zh);
+
+    /* 作答行 */
+    var ansRow = document.createElement('div');
+    ansRow.className = 'zpRow zpAns';
+    ansRow.id = 'zpAnsRow';
+    body.appendChild(ansRow);
+
+    /* 待选区 */
+    var poolRow = document.createElement('div');
+    poolRow.className = 'zpRow';
+    poolRow.id = 'zpPoolRow';
+    body.appendChild(poolRow);
+
+    /* 按钮 */
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    var bUndo = document.createElement('button');
+    bUndo.className = 'zpBtn'; bUndo.id = 'zpUndo'; bUndo.textContent = '退一个';
+    bUndo.onclick = function () { if (G.judge) return; if (G.picked.length) { G.picked.pop(); drawQ(); } };
+    var bCheck = document.createElement('button');
+    bCheck.className = 'zpBtn main'; bCheck.id = 'zpCheck'; bCheck.textContent = '看看对不对';
+    bCheck.onclick = function () { judgeQ(); };
+    var bNext = document.createElement('button');
+    bNext.className = 'zpBtn'; bNext.id = 'zpNext'; bNext.textContent = '下一句 ›';
+    bNext.onclick = function () {
+      S.idx++;
+      progSet(S.pid, S.idx);
+      newQ();
+    };
+    bar.appendChild(bUndo); bar.appendChild(bCheck); bar.appendChild(bNext);
+    body.appendChild(bar);
+
+    /* 反馈区 */
+    var fb = document.createElement('div');
+    fb.className = 'zpFb'; fb.id = 'zpFb';
+    body.appendChild(fb);
+
+    var back = document.createElement('div');
+    back.className = 'zpBar';
+    var bBack = document.createElement('button');
+    bBack.className = 'zpBtn'; bBack.textContent = '‹ 回题面';
+    bBack.onclick = function () { S.view = 'paper'; paint(); };
+    back.appendChild(bBack);
+    body.appendChild(back);
+
+    drawQ();
+  }
+
+  function drawQ() {
+    var ansRow = $('zpAnsRow'), poolRow = $('zpPoolRow');
+    if (!ansRow || !poolRow || !G) return;
+    ansRow.innerHTML = ''; poolRow.innerHTML = '';
+    if (!G.picked.length) {
+      var ph = document.createElement('span');
+      ph.style.cssText = 'font-size:13px;color:#c9b6a0;padding:6px 4px;';
+      ph.textContent = '点下面词块，按原句顺序摆进来';
+      ansRow.appendChild(ph);
+    }
+    G.picked.forEach(function (pi, n) {
+      var b = mkTk(G.parts[pi], 'got');
+      b.onclick = function () { if (G.judge || b.dataset.held) { delete b.dataset.held; return; } G.picked.splice(n, 1); drawQ(); };
+      ansRow.appendChild(b);
+    });
+    G.order.forEach(function (pi) {
+      if (G.picked.indexOf(pi) >= 0) return;
+      var b = mkTk(G.parts[pi], '');
+      bindHold(b, G.parts[pi]);
+      b.onclick = function () {
+        if (b.dataset.held) { delete b.dataset.held; return; }
+        if (G.judge) return;
+        G.picked.push(pi); drawQ();
+      };
+      poolRow.appendChild(b);
+    });
+  }
+
+  function mkTk(txt, cls) {
+    var b = document.createElement('button');
+    b.className = 'zpTk' + (cls ? ' ' + cls : '');
+    b.textContent = txt;
+    return b;
+  }
+
+  function judgeQ() {
+    if (!G || G.judge) return;
+    var mine = G.picked.map(function (i) { return G.parts[i]; }).join(' ');
+    var std = G.parts.join(' ');
+    var ok = norm(mine) === norm(std);
+    G.judge = ok ? 1 : 0;
+    var fb = $('zpFb');
+    if (fb) {
+      if (ok) fb.innerHTML = '<span class="ok">✓ 摆对了。</span>'
+        + '<span class="std">' + esc(G.sent.en) + '</span>';
+      else fb.innerHTML = '<span class="no">× 这次没对上。</span>'
+        + '<span class="std">原句：' + esc(G.sent.en) + '</span>';
+    }
+    var ansRow = $('zpAnsRow');
+    if (ansRow) ansRow.querySelectorAll('.zpTk').forEach(function (b) { b.classList.remove('got'); b.classList.add(ok ? 'ok' : 'no'); });
+    var c = $('zpCheck'); if (c) c.disabled = true;
+    if (ok) progSet(S.pid, (S.idx || 0) + 1);
+  }
+
+  /* ============ 入口绑定 ============ */
+  function bindEntry() {
+    var btn = $('btnZKPass');
+    if (btn) btn.onclick = function () { resetCache(); S = { view: 'types', type: null, pid: null, gate: 1, idx: 0 }; G = null; openZK(); };
+    var x = $('zkPassClose');
+    if (x) x.onclick = closeZK;
+    var m = $('zkPassMask');
+    if (m) m.addEventListener('click', function (e) { if (e.target === m) closeZK(); });
+    var cnt = $('numZKPass');
+    if (cnt) {
+      var n = ORDER.filter(function (pid) { return PASS[pid]; }).length;
+      cnt.textContent = String(n);
+    }
+  }
+
+  /* 暴露给验收脚本（只读） */
+  window.__ZKPass = {
+    open: openZK,
+    close: closeZK,
+    get state() { return S; },
+    get quest() { return G; },
+    types: TYPES,
+    pids: ORDER.slice(),
+    sentCount: function (pid) { return PASS[pid] ? sentsOf(PASS[pid]).length : 0; },
+    poolSize: function () { return xpool().length; },
+    paint: paint,
+    draw: drawQ,
+    judge: judgeQ,
+    newQ: newQ,
+    resetCache: resetCache
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindEntry);
+  else bindEntry();
+})();
