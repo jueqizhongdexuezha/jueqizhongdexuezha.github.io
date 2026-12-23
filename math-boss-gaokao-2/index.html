@@ -1,0 +1,2816 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>第2关 · 常见的比较大小</title>
+<style>
+:root{
+  --bg:#FBF7F0;--card:#FFFFFF;--line:#E7DECD;--pri:#2F5FD0;--sec:#C2410C;
+  --ok:#17855A;--tx:#2A2118;--mu:#7A6C58;--soft:#F5EEE2;--bar:#F1E9DB;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+
+#topbar{flex:0 0 auto;height:42px;display:flex;align-items:center;gap:8px;padding:0 12px}
+#topbar .crumb{font-size:14px;font-weight:800;color:var(--mu);letter-spacing:.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#topbar .sp{flex:1 1 auto}
+.tbtn{height:30px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:#fff;
+  color:var(--pri);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;flex:0 0 auto}
+.tbtn:active{transform:translateY(1px)}
+
+.view{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:none;padding:0 12px 12px}
+.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 2px 8px rgba(120,100,70,.06)}
+
+.hero{padding:2px 2px 8px}
+.hero h1{margin:0;font-size:22px;line-height:1.22;font-weight:800;letter-spacing:.3px}
+.hero .sub{margin:4px 0 0;font-size:13.5px;color:var(--mu);font-weight:600}
+
+.qcard{padding:10px 12px 8px}
+.qbody p{margin:0;font-size:14.4px;line-height:1.5}
+.qbody p+p{margin-top:5px}
+.qbody b{font-weight:800}
+.ifline{font-size:13.4px;color:var(--mu)}
+.qfig{position:relative;height:186px;margin-top:8px;border:1px solid #F0E8DA;border-radius:12px;
+  background:#FFFDF9;overflow:hidden}
+.qfig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* 主厅自适应：图形区吃掉剩余高度（下方不再留大块空白），下限只保底不裁字 */
+#v-hall.on{display:flex;flex-direction:column}
+#v-hall .hero,#v-hall .skgroup,#v-hall #bossBtn,#v-hall .hint{flex:0 0 auto}
+#v-hall .qcard{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#v-hall .qcard>.qbody{flex:0 0 auto}
+#v-hall .qfig{flex:1 1 auto;height:226px;min-height:150px;max-height:none}
+/* BOSS 切换条：主厅顶部一行，直接复用套件的步骤条样式，不新增视觉语言 */
+#v-hall .btabs{flex:0 0 auto;margin-top:8px}
+#v-hall .btabs .tab{height:32px;font-size:12.5px}
+#tabs.t5 .tab{font-size:12.4px}
+@media (max-height:720px){
+  #v-hall .btabs{margin-top:6px}
+  #v-hall .btabs .tab{height:29px;font-size:12px}
+  #v-hall .qfig{min-height:126px}
+}
+@media (max-width:352px){
+  #tabs.t5 .tab{font-size:11.4px}
+  #tabs.t5 .tab .tk{display:none}
+  #v-hall .btabs .tab{font-size:11.5px;height:28px}
+}
+/* 进度条与技能卡贴成一组 */
+.skgroup{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.skgroup .prog{margin-top:0}
+.skgroup .sks{margin-top:0}
+.qnote{margin:7px 0 0;font-size:12px;font-weight:700;color:var(--ok);display:flex;gap:5px;align-items:flex-start;line-height:1.4}
+.qnote i{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block;margin-top:5px}
+/* 关卡页纵向自适应：画布吃掉剩余高度（原固定高度降级为下限），图形按等比放大居中，不会裁切 */
+#v-skill.on{display:flex;flex-direction:column}
+#v-skill>*{flex:0 0 auto;min-height:0}
+#v-skill>.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#v-skill .stage>*{flex:0 0 auto;min-height:0}
+#v-skill .cvsWrap{flex:1 1 auto;min-height:min(252px,33vh)}
+
+.prog{padding:9px 12px 11px;margin-top:10px}
+.progTop{display:flex;align-items:baseline;justify-content:space-between;font-size:13.2px;color:var(--mu);font-weight:700}
+.progTop b{color:var(--tx);font-size:14.2px}
+.bar{height:8px;border-radius:5px;background:#E1D6C1;overflow:hidden;margin-top:7px;
+  box-shadow:inset 0 0 0 1px #D6C9B0}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:5px;transition:width .35s ease}
+
+.sks{display:grid;gap:8px;margin-top:10px}
+.sk{display:flex;align-items:center;gap:10px;padding:9px 12px;width:100%;text-align:left;
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 2px 8px rgba(120,100,70,.06);font:inherit;color:inherit;min-width:0}
+.sk:active{transform:translateY(1px)}
+.sk .ic{flex:0 0 auto;width:36px;height:36px;border-radius:11px;background:var(--soft);
+  display:flex;align-items:center;justify-content:center}
+.sk .tx{flex:1 1 auto;min-width:0;overflow:hidden}
+.sk .tx b{display:block;font-size:15px;font-weight:800;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .tx i{display:block;font-style:normal;font-size:12.3px;color:var(--mu);font-weight:600;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .go{flex:0 0 auto;font-size:12.6px;font-weight:800;color:var(--pri)}
+.sk.lock{opacity:.66}
+.sk.lock .go{color:var(--mu)}
+
+.bossBtn{margin-top:10px;width:100%;height:50px;border-radius:15px;border:0;background:var(--pri);
+  color:#fff;font:inherit;font-size:16.5px;font-weight:800;letter-spacing:.5px}
+.bossBtn[disabled]{background:#E7DECD;color:#9C8E78}
+.bossBtn:not([disabled]):active{transform:translateY(1px)}
+.hint{margin:7px 0 0;text-align:center;font-size:13px;color:var(--mu);font-weight:800;letter-spacing:.2px}
+
+.skhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0}
+.skhead .sktitle{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skhead .sklv{flex:0 0 auto;font-size:13.2px;font-weight:800;color:var(--tx);background:#F3EAD9;
+  border:1px solid #E3D7C0;border-radius:8px;padding:3px 9px;white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.sktip{margin:6px 0 0;padding:0 2px;font-size:14.2px;font-weight:700;color:var(--sec)}
+.tabs{display:flex;align-items:center;flex-wrap:nowrap;gap:3px;margin-top:9px}
+.tab{flex:1 1 0;min-width:0;height:36px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--mu);
+  font:inherit;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:3px;
+  padding:0 2px;white-space:nowrap;overflow:hidden}
+.tab .lb{overflow:hidden;text-overflow:clip}
+.flow{flex:0 0 auto;font-size:11.5px;font-weight:800;line-height:1;color:var(--mu);
+  pointer-events:none;user-select:none;-webkit-user-select:none}
+.flow.on{color:var(--ok)}
+.tab.done{background:#EAF5EF;border-color:#BFE0CE;color:var(--ok)}
+.tab.on{border-color:var(--pri);color:var(--pri);box-shadow:0 0 0 2px rgba(47,95,208,.14)}
+.tab.on.done{color:var(--ok);border-color:var(--ok);box-shadow:0 0 0 2px rgba(23,133,90,.14)}
+.tab .tk{font-size:11px}
+
+.stage{padding:10px 12px 12px;margin-top:9px}
+.stageT{font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px}
+.stageT .num{flex:0 0 auto;width:19px;height:19px;border-radius:50%;background:var(--pri);color:#fff;
+  font-size:11.5px;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* 顶部三拍进度条：不切画面，只点亮当前拍 */
+.beatbar{display:flex;align-items:center;gap:4px;margin-top:6px;height:20px;overflow:hidden;flex-wrap:nowrap}
+.beatbar i{flex:0 0 auto;font-style:normal;font-size:10.2px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
+  padding:2px 5px;border-radius:999px;background:var(--soft);color:#B3A48B;border:1px solid var(--line);
+  transition:background .25s,color .25s,border-color .25s}
+.beatbar i.done{background:#EAF4EE;color:var(--ok);border-color:#BFDECD}
+.beatbar i.now{background:var(--pri);color:#fff;border-color:var(--pri);box-shadow:0 2px 6px rgba(47,95,208,.3)}
+.beatbar i.now.done{background:var(--ok);border-color:var(--ok)}
+.beatbar .ar{flex:0 0 auto;font-size:9px;color:#CDBFA7;line-height:1}
+.cvsWrap{position:relative;height:min(252px,33vh);margin-top:7px;border-radius:12px;
+  background:#FFFDF9;border:1px solid #F0E8DA;overflow:hidden;touch-action:none}
+.cvsWrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.cvsWrap canvas.drag{cursor:grabbing}
+/* 拖动时图形区内的实时读数 */
+.hud{position:absolute;top:8px;right:8px;z-index:3;pointer-events:none;text-align:right;
+  background:rgba(255,253,249,.95);border:1px solid var(--line);border-radius:11px;
+  padding:5px 9px 6px;box-shadow:0 2px 8px rgba(120,100,70,.12);max-width:calc(100% - 16px)}
+.hud .v{display:block;font-size:21px;line-height:1.15;font-weight:800;color:var(--pri);
+  white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.hud .h{display:block;margin-top:2px;font-size:13px;line-height:1.3;font-weight:800;color:var(--sec)}
+.hud .h.ok{color:var(--ok)}
+.hud.bump .v{animation:hbump .2s ease-out}
+@keyframes hbump{from{transform:translateY(-1px) scale(1.07);opacity:.6}to{transform:none;opacity:1}}
+.read{margin:8px 0 0;font-size:14.2px;line-height:1.45;color:var(--tx);font-weight:600;min-height:19px}
+.feed{margin:5px 0 0;font-size:14.2px;line-height:1.45;font-weight:800;min-height:19px}
+.feed.ok{color:var(--ok)}
+.feed.no{color:var(--sec)}
+.chk{width:100%;height:52px;min-height:48px;margin-top:9px;border:0;border-radius:14px;
+  background:var(--pri);color:#fff;font:inherit;font-size:17px;font-weight:800;letter-spacing:.5px}
+.chk:active{transform:translateY(1px)}
+.skfoot{margin:9px 0 0;text-align:center;font-size:13px;color:var(--mu);font-weight:600;line-height:1.5}
+/* 这一步在解题里的作用：图正下方的深色加粗作用条 */
+.role{margin:8px 0 0;padding:7px 11px 8px;border-left:3px solid var(--pri);
+  border-radius:0 10px 10px 0;background:#EDF2FD;font-size:14.2px;line-height:1.42;
+  font-weight:800;color:#1F3A86}
+
+/* 题目要的数值 小卡 */
+.val{margin:8px 0 0;padding:7px 10px 8px;border:1.5px solid var(--ok);border-radius:11px;
+  background:#F0F8F3;font-size:13.2px;font-weight:700;line-height:1.45;color:#14624A}
+.val.lock{border:1.5px dashed #C9BCA4;background:#F7F1E6;color:#8B7C66}
+.val .vt{display:flex;align-items:center;gap:6px;font-size:12.2px;font-weight:800;
+  letter-spacing:.4px;margin:0 0 3px;color:var(--ok)}
+.val.lock .vt{color:#8B7C66}
+.val .vt::before{content:"";flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:currentColor}
+.val ul{margin:0;padding-left:14px}
+.val li{margin:1px 0}
+.val li::marker{color:currentColor}
+
+.collTop{padding:2px 2px 10px}
+.collTop h2{margin:0;font-size:16px;font-weight:800}
+.collTop .sum{margin:6px 0 0;font-size:12.5px;color:var(--mu);font-weight:700;display:flex;
+  align-items:baseline;justify-content:space-between}
+.collTop .sum b{color:var(--tx);font-size:13px}
+.ck{padding:12px;margin-bottom:16px;box-shadow:0 3px 12px rgba(120,100,70,.10)}
+.ck:last-child{margin-bottom:0}
+.ckTop{display:flex;align-items:center;gap:10px}
+.ckTop .ic{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--soft);
+  display:flex;align-items:center;justify-content:center}
+.ckTop .nm{flex:1 1 auto;min-width:0}
+.ckTop .nm b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckTop .nm i{display:block;font-style:normal;font-size:11.5px;color:var(--mu);font-weight:700;margin-top:3px}
+.ckTop .lv{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--pri);background:#EEF3FE;
+  border-radius:8px;padding:3px 8px;white-space:nowrap}
+.ckBar{height:7px;border-radius:4px;background:#E1D6C1;overflow:hidden;margin-top:9px;
+  box-shadow:inset 0 0 0 1px #D6C9B0}
+.ckBar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .35s}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;
+  padding:4px 9px;border-radius:9px;background:#EDE7DC;color:#8B7C66;
+  border:1px dashed #D3C8B4;white-space:nowrap;line-height:1.25}
+.chip::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:2px;
+  background:#B9AC96;box-shadow:inset 0 0 0 1px #A18F76}
+.chip.lit{background:#E3F2EA;color:#14624A;border:1px solid #CDE7DA}
+.chip.lit::before{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:none}
+.ckFoot{margin:9px 0 0;font-size:11.5px;color:var(--mu);font-weight:600;line-height:1.5}
+.ckFoot b{color:var(--tx)}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;
+  max-width:min(92vw,420px);padding:11px 14px;border-radius:14px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 8px 24px rgba(80,64,40,.16);
+  font-size:12.8px;font-weight:700;line-height:1.5;color:var(--tx);
+  transition:opacity .22s ease,transform .22s ease;pointer-events:none;z-index:50}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:352px){
+  .hero h1{font-size:20px}
+  .hero .sub{font-size:12.6px}
+  .hero{padding-bottom:6px}
+  .qbody p{font-size:13.2px;line-height:1.45}
+  .ifline{font-size:12.5px}
+  .qfig{height:150px}
+  #v-hall .qfig{height:178px}
+  .qnote{font-size:11.2px}
+  .sk{padding:8px 10px;gap:8px}
+  .sk .ic{width:32px;height:32px;border-radius:10px}
+  .sk .tx b{font-size:13.2px}
+  .sk .tx i{font-size:11px}
+  .bossBtn{height:46px;font-size:15.5px}
+  .stageT{font-size:14px}
+  .read,.feed{font-size:13.2px}
+  .chk{font-size:16px;height:50px}
+  .hud{top:6px;right:6px;padding:4px 8px 5px}
+  .hud .v{font-size:20px}
+  .hud .h{font-size:12.2px}
+  .chip{font-size:11px;padding:3px 8px}
+}
+@media (max-height:720px){
+  #topbar{height:38px}
+  .hero{padding:0 2px 3px}
+  .hero h1{font-size:19px}
+  .hero .sub{font-size:12.2px;margin-top:3px}
+  .qcard{padding:8px 10px 7px}
+  .qbody p{font-size:12.6px;line-height:1.4}
+  .qbody p+p{margin-top:3px}
+  .ifline{font-size:11.9px}
+  .qfig{height:108px;margin-top:6px}
+  #v-hall .qfig{height:112px;margin-top:6px}
+  .qnote{font-size:10.6px;margin-top:4px}
+  .qnote i{margin-top:4px}
+  .prog{padding:6px 10px 7px;margin-top:6px}
+  .progTop{font-size:12.2px}
+  .progTop b{font-size:13px}
+  .bar{height:7px;margin-top:5px}
+  .sks{margin-top:6px;gap:4px}
+  .sk{padding:5px 10px;gap:8px}
+  .sk .ic{width:26px;height:26px;border-radius:8px}
+  .sk .tx b{font-size:13.6px}
+  .sk .tx i{font-size:11.2px;margin-top:2px}
+  .sk .go{font-size:11.8px}
+  .bossBtn{height:40px;margin-top:6px;font-size:15px}
+  .hint{margin-top:3px;font-size:12.2px}
+  .cvsWrap{height:min(230px,32vh)}
+  .hud{top:6px;right:6px;padding:4px 8px 5px}
+  .hud .v{font-size:19px}
+  .hud .h{font-size:11.8px}
+}
+@media (max-height:600px){
+  .sks{gap:2px}
+  .sk{padding:4px 10px}
+  .bossBtn{height:38px}
+  .hint{margin-top:2px}
+  .prog{padding:5px 10px 6px}
+  .hero .sub{margin-top:2px}
+  .ck{padding:9px 10px;margin-bottom:14px}
+  .ckTop .ic{width:32px;height:32px;border-radius:10px}
+  .ckTop .nm b{font-size:13px}
+  .ckTop .nm i{font-size:10.8px;margin-top:2px}
+  .ckBar{margin-top:6px;height:6px}
+  .chips{margin-top:6px;gap:5px}
+  .chip{font-size:10.8px;padding:3px 7px}
+  .ckFoot{margin-top:6px;font-size:10.8px;line-height:1.42}
+}
+@media (max-width:352px){
+  .val{font-size:11.4px;padding:6px 8px 7px}
+  .val .vt{font-size:10.8px}
+}
+@media (max-height:720px){
+  .val{margin-top:6px;font-size:12.6px;padding:6px 9px 7px}
+}
+@media (max-height:600px){
+  .val{font-size:11.9px;line-height:1.38;padding:5px 8px 6px}
+  .val .vt{font-size:11.2px;margin-bottom:2px}
+}
+/* 矮屏（如 320x568 / 320x480）：技能页整页压进一屏，保证数值卡、检查按钮、底部题解都不出屏 */
+@media (max-height:620px){
+  #v-skill .stage{padding:8px 10px 9px;margin-top:6px}
+  #v-skill .cvsWrap{height:min(206px,27vh);margin-top:5px}
+  #v-skill .read{margin-top:6px;font-size:13.4px;min-height:20px}
+  #v-skill .feed{margin-top:4px;font-size:13.4px;min-height:20px}
+  #v-skill .tabs{margin-top:7px}
+  #v-skill .val{margin-top:5px;padding:5px 8px 6px}
+  #v-skill .chk{height:46px;min-height:46px;margin-top:7px;font-size:15.5px}
+  #v-skill .skfoot{margin-top:6px;font-size:12.6px;line-height:1.45;padding-bottom:2px}
+  #v-skill .role{margin-top:5px;padding:5px 9px 6px;font-size:13.2px;line-height:1.36}
+}
+/* 320×568 折叠档：原理卡收起后继续压掉约 30px 竖向余量，
+   保证收起态（含读数两行 + 提示一行）底部「检查一下」完整落在视口内，不用滚 */
+@media (max-width:352px) and (max-height:620px){
+  #v-skill .tabs{margin-top:5px}
+  #v-skill #prinCard{margin-top:7px}
+  #v-skill .steps{margin-top:5px}
+  #v-skill .stage{margin-top:5px;padding-top:7px;padding-bottom:8px}
+  #v-skill .cvsWrap{height:min(186px,24.5vh);min-height:min(186px,24.5vh);margin-top:4px}
+  #v-skill .read{margin-top:5px;line-height:17px;min-height:17px}
+  #v-skill .feed{margin-top:3px;line-height:17px;min-height:17px}
+  #v-skill .val{margin-top:4px}
+  #v-skill .chk{margin-top:6px}
+  #v-skill .role{margin-top:4px;padding:4px 8px 5px;font-size:12.4px;line-height:1.33}
+  /* 320 收起态按钮贴近屏底，toast 上移，别盖住「检查一下」 */
+  #toast{bottom:82px;font-size:12px;padding:9px 12px}
+}
+
+/* ==== 原理卡 ==== */
+.prin{position:relative;margin-top:9px;padding:11px 13px;border-left:4px solid var(--sec);
+  border-radius:14px;background:var(--bg)}
+.prin .pt{margin:0;font-size:20px;line-height:1.3;font-weight:800;color:var(--tx)}
+.prin .kw{color:var(--sec)}
+.prin .phd{display:flex;align-items:baseline;gap:8px}
+.prin .phd .pt{flex:1 1 auto;min-width:0}
+.prinTog{display:none;flex:0 0 auto;border:1px solid #E9A96B;background:#FFF0DF;color:#B2510F;
+  font-family:inherit;font-size:11px;font-weight:800;border-radius:8px;padding:3px 8px;
+  line-height:1.2;cursor:pointer}
+.prinTog[hidden]{display:none!important}
+/* 320 窄屏折叠：收起态只留标题行 +「展开原理」，390×844 不触发 */
+@media (max-width:352px){
+  #prinCard .prinTog{display:inline-flex;align-items:center}
+  #prinCard .phd{align-items:center}
+  #prinCard.cp{padding:9px 11px}
+  #prinCard.cp .pt{font-size:14.2px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #prinCard.cp .pbd{display:none}
+}
+.prin .pd{margin:7px 0 0;font-size:15px;line-height:1.5;color:var(--mu)}
+.prin .pu{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--mu);font-weight:600}
+.prin .pu b{color:var(--ok);font-weight:800}
+/* ==== 原理卡「写我自己的理解」：原文三段之后的可编辑区（每关一份，默认收成一行） ==== */
+.prin .pEd{margin-top:9px;padding-top:8px;border-top:1px dashed #E3D8C4}
+.prin .pEh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:0;
+  font-family:inherit;cursor:pointer;text-align:left}
+.prin .pEhT{font-size:12.5px;font-weight:800;color:var(--sec);letter-spacing:.3px}
+.prin .pEhS{margin-left:auto;max-width:60%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:11px;color:#B9AC96}
+.prin .pEhS.on{color:var(--ok);font-weight:700}
+.prin .pEbod{display:none}
+.prin .pEd.open .pEbod{display:block;margin-top:6px}
+.prin .pTa{display:block;width:100%;box-sizing:border-box;min-height:62px;max-height:150px;
+  resize:vertical;padding:8px 10px;border:1px solid #E3D8C4;border-radius:10px;
+  background:#FFFDF8;color:var(--tx);font-family:inherit;font-size:14px;line-height:1.5;
+  -webkit-appearance:none;appearance:none;outline:none}
+.prin .pTa:focus{border-color:#E9A96B;box-shadow:0 0 0 3px rgba(233,169,107,.16)}
+.prin .pTa::placeholder{color:#B9AC96}
+.prin .pEb{margin-top:6px;display:flex;align-items:center;gap:7px}
+.prin .pBtn{border:1px solid #E3D8C4;background:#FFF7EA;color:#8A6A3C;font-family:inherit;
+  font-size:12px;font-weight:800;border-radius:8px;padding:5px 10px;line-height:1.2;cursor:pointer}
+.prin .pBtn:active{transform:translateY(1px)}
+.prin .pTip{margin-left:auto;font-size:11px;color:#B9AC96}
+.prin .pTip.ok{color:var(--ok)}
+.prin .seal{margin-top:8px;display:flex;align-items:center;justify-content:flex-end;gap:5px;
+  font-size:11.5px;font-weight:800;color:var(--ok);letter-spacing:.2px}
+.fl{display:inline-block;line-height:0;flex:0 0 auto}
+.fl svg{display:block}
+
+/* ==== 2-1 步骤条（仅 2-1 显示） ==== */
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps[hidden]{display:none}
+.stp{flex:1 1 0;min-width:0;height:27px;border-radius:9px;border:1px solid #E7DECD;background:#fff;
+  color:#8A7A64;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  gap:2px;white-space:nowrap;overflow:hidden;padding:0 3px;letter-spacing:0}
+.stp.on{background:#FFF0DF;border-color:#E9A96B;color:#B2510F;box-shadow:0 0 0 2px rgba(194,65,12,.10)}
+.stp.done{background:#EDF6F1;border-color:#B9DCC9;color:#17855A}
+.stp.wide{flex:1.75 1 0}
+@media (min-height:621px){#v-skill.has-steps .cvsWrap{height:min(208px,28vh);min-height:min(208px,28vh)}}
+@media (max-height:620px){.steps{margin-top:6px}.stp{height:24px;font-size:11px}}
+@media (max-width:352px){.stp{font-size:10.6px;height:25px}}
+
+/* ==== 第 1 步操作提示：放大 + 前置「操作说明」 ==== */
+#v-skill .read.rbig{font-size:16.5px;font-weight:700;line-height:1.4;min-height:23px}
+#v-skill .read.rbig b{color:var(--sec);font-weight:900}
+@media (max-height:620px),(max-width:352px){
+  #v-skill .read.rbig{font-size:15px;line-height:1.35;min-height:21px}
+  .take{padding:4px 7px;font-size:11px;border-radius:7px}
+}
+
+/* ==== 主厅微型小花 ==== */
+.mtrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:3px}
+.sk .tx .mtrow i{display:block;flex:0 0 auto;font-style:normal;font-size:11.5px;color:var(--mu);
+  font-weight:600;white-space:nowrap;overflow:visible;text-overflow:clip;margin-top:0}
+.mf{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.ctag{flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:800;color:var(--ok);white-space:nowrap}
+.ctag[hidden]{display:none}
+
+/* ==== 收藏页花位 ==== */
+.collTop .cnt{margin:4px 0 0;font-size:12.5px;font-weight:700;color:var(--mu)}
+.collTop .cnt b{color:var(--sec);font-weight:800;font-variant-numeric:tabular-nums}
+.fcol{display:grid;gap:9px 4px;margin-top:10px}
+.fslot{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:1px 0 0;
+  display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;color:inherit;
+  min-width:0;cursor:pointer}
+.fslot:active{transform:translateY(1px)}
+.fslot .fn{font-size:12px;line-height:1.25;font-weight:700;color:var(--mu);text-align:center;
+  white-space:normal;word-break:break-word}
+.fslot.on .fn{color:var(--tx);font-weight:800}
+.fslot.sel .fn{color:var(--sec)}
+.fcard{margin-top:11px}
+.fcard[hidden]{display:none}
+
+#wrap.s3 .hud{top:auto;bottom:6px;left:8px;right:auto;text-align:left;
+  background:rgba(255,253,249,.9);border-radius:9px;padding:3px 9px 4px;
+  box-shadow:0 1px 4px rgba(120,100,70,.10);display:flex;align-items:baseline;
+  gap:8px;white-space:nowrap}
+#wrap.s3 .hud .v{font-size:14px;line-height:1.25}
+#wrap.s3 .hud .h{font-size:11px;line-height:1.25;margin-top:0}
+/* 第 1 步：标题下两句拆行 / 画布加高 / 底部操作说明条 */
+.sktip.two{line-height:1.42}
+#v-skill .cvsWrap.big{min-height:min(300px,40vh)}
+.skfoot.ops{text-align:left;padding:7px 11px 8px;border-radius:0 10px 10px 0;
+  background:#F7F1E6;border-left:3px solid var(--sec);font-size:13.2px;font-weight:800;
+  color:#3A2F22;line-height:1.45}
+.skfoot.ops b{color:var(--sec);font-weight:900}
+/* 十六步统一：右上读数框与可复制条说的是同一件事，全关不显示 */
+#wrap .hud,#wrap.s3 .hud{display:none!important}
+/* 十六步统一：交互区只留三行，角色条与底部说明条全关不显示 */
+#v-skill .role,#v-skill .skfoot{display:none}
+/* 可带走的公式条：画布正下方，正好两行，DOM 文本可长按选中复制 */
+.take{display:none;margin:8px 0 0;
+  padding:5px 9px;border-radius:8px;background:#FCF7EB;border:1px dashed #D8C08C;
+  font-size:12px;font-weight:700;line-height:1.32;letter-spacing:.01em;color:#7A5A20;
+  white-space:pre-line;word-break:break-word;
+  user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;
+  touch-action:auto;pointer-events:auto}
+.take.on{display:block}
+/* 「复制」两个字：可点击，点击后把下面两行原文写进剪贴板 */
+.cpBtn{display:inline-block;margin:0 4px 0 0;padding:0 5px;border-radius:5px;
+  background:#F1E2BA;color:#6B4A12;font-weight:900;cursor:pointer;
+  -webkit-user-select:none;user-select:none;box-shadow:inset 0 0 0 1px #D8B970}
+.cpBtn:active{transform:translateY(1px)}
+.cpBtn.ok{background:#CDEFCB;color:#1E6B2A;box-shadow:inset 0 0 0 1px #7FC98A}
+.cpBtn.bad{background:#FAD3D0;color:#A5271C;box-shadow:inset 0 0 0 1px #E39A93}
+@media (max-height:620px){
+  #v-skill .cvsWrap.big{min-height:min(206px,26vh)}
+  #v-skill .skfoot.ops{padding:5px 9px 6px;font-size:12.4px;line-height:1.4}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <button class="tbtn" id="backBtn" hidden>返回</button>
+    <div class="crumb" id="crumb">第2关 · 常见的比较大小</div>
+    <div class="sp"></div>
+    <button class="tbtn" id="collBtn">原理 4</button>
+  </div>
+
+  <div class="view on" id="v-hall">
+    <div class="hero">
+      <h1 id="hallTitle">BOSS 1 · 2ˣ=3ʸ=6ᶻ 推 1/x+1/y=1/z</h1>
+      <p class="sub" id="hallSub">赵礼显 高二寒假班·导数预备知识（1） · 第2关 BOSS 1</p>
+    </div>
+    <div class="tabs btabs" id="bsTabs"></div>
+    <div class="card qcard">
+      <div class="qbody" id="hallQ">
+        <p><b>已知</b>正实数 x、y、z 满足 2<sup>x</sup> = 3<sup>y</sup> = 6<sup>z</sup>，判断 1/x + 1/y = 1/z。</p>
+        <p class="ifline">取对数 → 设共同值 k → 三式取倒数 → 两项相加，四步推到 1/z。</p>
+      </div>
+      <div class="qfig"><canvas id="hallCv"></canvas></div>
+    </div>
+    <div class="skgroup">
+      <div class="card prog">
+        <div class="progTop"><span><b id="hallName">BOSS 1</b> 进度 <b id="hallPct">0%</b></span><span><b id="hallDone">0</b> / <b id="hallTot">4</b> 步</span></div>
+        <div class="bar"><i id="hallBar"></i></div>
+      </div>
+      <div class="sks" id="skList"></div>
+    </div>
+    <button class="bossBtn" id="bossBtn" disabled>去打 BOSS</button>
+    <p class="hint" id="hallHint">四步全过才开门</p>
+  </div>
+
+  <div class="view" id="v-skill">
+    <div class="skhead">
+      <div class="sktitle" id="skTitle">第 1 步 · 取对数</div>
+      <div class="sklv" id="skLv">1 / 4</div>
+    </div>
+    <p class="sktip" id="skTip">把「lg」牌拖到三个式子上</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="card stage">
+      <div class="stageT"><span class="num" id="stNum">1</span><span id="stName">取对数</span></div>
+      <div class="beatbar" id="beatbar"><i data-v="0">① 动手前</i><span class="ar">→</span><i data-v="0">② 这一步</i><span class="ar">→</span><i data-v="0">③ 到位后</i></div>
+      <div class="cvsWrap" id="wrap"><canvas id="cv"></canvas>
+        <div class="hud" id="hud"><span class="v" id="hudV">2ˣ = 3ʸ = 6ᶻ</span><span class="h" id="hudH">指数还挂在肩上</span></div>
+      </div>
+      <div class="take" id="take"></div>
+      <div class="role" id="roleTxt"></div>
+      <p class="read" id="readTxt"></p>
+      <p class="feed" id="feedTxt"></p>
+      <button class="chk" id="chkBtn" disabled>完成这一步</button>
+      <p class="skfoot" id="skFoot"></p>
+    </div>
+  </div>
+
+  <div class="view" id="v-boss">
+    <div class="hero">
+      <h1 id="bossTitle">BOSS 1 · 通解</h1>
+      <p class="sub" id="bossSub">四步串起来，1/x + 1/y 自己合出 1/z</p>
+    </div>
+    <div class="card qcard">
+      <div class="qbody" id="bossQ">
+        <p><b>①</b> 2<sup>x</sup> = 3<sup>y</sup> = 6<sup>z</sup> 三边取对数 → x·lg2 = y·lg3 = z·lg6</p>
+        <p><b>②</b> 设共同值 k → x = k/lg2，y = k/lg3，z = k/lg6</p>
+        <p><b>③</b> 取倒数 → 1/x = lg2/k，1/y = lg3/k，1/z = lg6/k</p>
+        <p><b>④</b> 1/x + 1/y = (lg2 + lg3)/k = lg6/k = 1/z</p>
+      </div>
+      <div class="qfig"><canvas id="bossCv"></canvas></div>
+    </div>
+    <div class="val" id="bossVal">
+      <p class="vt">结论</p>
+      <ul><li>1/x + 1/y = 1/z 成立，选 A</li><li>同法可判 C、D，本题答案 A、C、D</li></ul>
+    </div>
+    <p class="hint" id="bossHint" style="margin-top:9px">这一步走完，BOSS 1 收工</p>
+  </div>
+
+  <div class="view" id="v-coll">
+    <div class="collTop">
+      <h2>本关原理卡</h2>
+      <p class="sum"><span>已点亮 <b id="collLit">0</b> / <b id="collTot">4</b></span><span>拖对一步点亮一张</span></p>
+    </div>
+    <div id="collList"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'mathBossGaokao.gaokao2.v1';
+  var FONT = '"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif';
+  var PRI = '#2F5FD0', SEC = '#C2410C', OK = '#17855A', MU = '#7A6C58', TX = '#2A2118', LN = '#E7DECD';
+
+  var STEPS = [
+    { ic: '①', short: '取对数', n: '三式同时取对数：指数落成系数', s: '取对数',
+      role: '',
+      tip: '2、3、6 都加 lg，\n把 x、y、z 从指数位置上拉下来。',
+      take: 'lg(aⁿ) = n·lg a\n指数交叉相等，两边同取 lg，指数落到系数位',
+      read: '<b>操作说明</b>：拖 lg 牌到三条式子上。',
+      foot: '',
+      card: '交叉相等先取对数：底数和指数交叉相等时，取对数把指数变成系数，这是本题唯一的入口' },
+    { ic: '②', short: '设k', n: '设共同值 k：三式串成一条等式', s: '把三行式子拖成一行',
+      role: '把三行并成一条等式 —— 三条式子等于同一个数，才有一个 k 可以借',
+      tip: '连等的式子，设它等于同一个 k',
+      take: 'x·lg2 = y·lg3 = z·lg6 = k\n连等就设同一个 k，三条式子共用一个分母',
+      read: '<b>操作说明</b>：把下面两行接到第一行后。',
+      foot: '连等就设共同值：x·lg2 = y·lg3 = z·lg6 = k',
+      card: '连等式设共同值 k：三条式子共用一个数，后面的倒数、相加才有同一个分母' },
+    { ic: '③', short: '取倒数', n: '三式取倒数：1/x = lg2/k', s: '把 k 拖过分数线，落到下面',
+      role: '把 k 从分子搬到分母 —— 取倒数后 1/x 里只剩 lg2，k 沉到下面当分母',
+      tip: 'x = k/lg2，取倒数就翻过来',
+      take: 'x = k/lg2 → 1/x = lg2/k\n取倒数就是把分子分母翻个个儿，k 沉到下面',
+      read: '<b>操作说明</b>：按住 k，往下拖过分数线。',
+      foot: 'x = k/lg2 → 1/x = lg2/k；三条式子同样翻一遍',
+      card: '取倒数就是把分子分母翻个个儿：x = k/lg2 翻成 1/x = lg2/k' },
+    { ic: '④', short: '相加', n: '两项相加：1/x + 1/y = 1/z', s: '把 1/y 拖到 1/x 上叠起来',
+      role: '把两项叠成一项 —— lg2/k + lg3/k = (lg2+lg3)/k = lg6/k，正好是 1/z',
+      tip: '同分母直接加：lg2 + lg3 = lg6',
+      take: '(lg2+lg3)/k = lg6/k = 1/z\n同分母相加，分子 lg2+lg3 正好合成 lg6',
+      read: '<b>操作说明</b>：按住那块 1/y，拖到 1/x 上。',
+      foot: '(lg2+lg3)/k = lg6/k = 1/z，两边相等',
+      card: '同分母相加，分子用 lg a + lg b = lg(ab) 合起来：lg2 + lg3 = lg6，正好凑出 1/z' }
+  ];
+
+  /* ============ BOSS 2 的四个步骤 ============ */
+  var STEPS2 = [
+    { ic: '①', short: '定底数', n: '图象过二四象限：底数落到 0~1', s: '拖滑片，把 a 从 2 拉到 1 以下',
+      role: '把 a 拉到 1 以下 —— 曲线由升变降，才可能一头进第二象限、一头进第四象限',
+      tip: 'a 大于 1 往上冲，0 到 1 之间往下掉',
+      take: 'aˣ 递减 ⇔ 0 < a < 1\n图象过二四象限，底数必小于 1',
+      read: '<b>操作说明</b>：拖动滑片，看曲线换方向。',
+      foot: '过二、四象限说明图象递减，所以 0 < a < 1',
+      card: 'aˣ 的增减只看底数：a > 1 递增，0 < a < 1 递减；过二四象限就是递减' },
+    { ic: '②', short: '看截距', n: 'f(0) = 1 − b < 0，所以 b > 1', s: '把 y 轴上的截距点拖到 x 轴下方',
+      role: '把截距压到 x 轴下方 —— f(0) = 1 − b < 0，这就是过第三象限给出的 b > 1',
+      tip: '过第三象限，就是 x = 0 时值是负的',
+      take: 'f(0) = 1 − b < 0 ⇒ b > 1\n截距压到 x 轴下方，就定出 b 大于 1',
+      read: '<b>操作说明</b>：按住 y 轴上的点，往下拖。',
+      foot: 'f(0) = a⁰ − b = 1 − b，过第三象限则 1 − b < 0，b > 1',
+      card: '把 x = 0 代进去：f(0) = 1 − b。图象过第三象限，说明这一点在 x 轴下方，所以 b > 1' },
+    { ic: '③', short: '看象限', n: '图象压进二、三、四象限', s: '把整条曲线拖进那个框里',
+      role: '把曲线整个放进框里 —— 二三四象限都过、第一象限不进，条件就齐了',
+      tip: '不过第一象限：x > 0 时值全负',
+      take: 'a<1 且 b>1 ⇒ 过二三四象限\n两个条件一起看，图象正好不进第一象限',
+      read: '<b>操作说明</b>：把整条曲线拖进虚线框。',
+      foot: '0 < a < 1 且 b > 1 时，图象恰好过二、三、四象限',
+      card: '两个条件一起看：递减定 0 < a < 1，截距为负定 b > 1，图象就落在二三四象限' },
+    { ic: '④', short: '判两式', n: 'aᵇ 落在 0~1，bᵃ 大于 1', s: '把 aᵇ 那张卡拖进 0~1 的框',
+      role: '把 aᵇ 放进 0~1 —— 底数小于 1、指数大于 1，值就压在 0 和 1 中间',
+      tip: '底数小于 1，指数越大值越小',
+      take: '0 < aᵇ < 1，bᵃ > 1\n底数小于 1，指数越大值反而越小',
+      read: '<b>操作说明</b>：把 aᵇ 拖进 0 到 1 的框。',
+      foot: '0 < a < 1 且 b > 1 → 0 < aᵇ < 1；b > 1 且 a > 0 → bᵃ > 1',
+      card: '底数小于 1 时指数是「反着来」的：指数越大值越小，所以 aᵇ 落在 0 到 1 之间' }
+  ];
+
+  /* ============ BOSS 3 的四个步骤 ============ */
+  var STEPS3 = [
+    { ic: '①', short: '移项', n: 'log₂a = 4 − a：把 a 搬过等号', s: '把左边的 a 拖过等号',
+      role: '把 a 搬到右边 —— 方程裂成一条对数曲线和一条直线，解不出来也能画',
+      tip: '未知数移一边，才好画图看交点',
+      take: 'a + log₂a = 4 ⇒ log₂a = 4 − a\n对数留一边、一次式留一边，交点就是根',
+      read: '<b>操作说明</b>：按住 a，拖过等号到右边。',
+      foot: 'a + log₂a = 4 → log₂a = 4 − a',
+      card: '这类方程解不出来就别硬解：移项把对数留一边、一次式留一边，交点就是根' },
+    { ic: '②', short: '加直线', n: '三条对数曲线，两条直线', s: '把 y = 3 − x 拖进画面',
+      role: '把直线拉进画面 —— 一条曲线配一条直线，交点横坐标就是那个根',
+      tip: 'log₃b = 3 − b，直线是 y = 3 − x',
+      take: 'log₃x、log₄x 都配 y = 3 − x\n一条曲线配一条直线，交点横坐标就是根',
+      read: '<b>操作说明</b>：把那条直线拖进画面。',
+      foot: 'b 是 log₃x 与 y = 3 − x 的交点，c 是 log₄x 与 y = 3 − x 的交点',
+      card: '三个方程三张图：log₂x 配 y = 4 − x，log₃x 和 log₄x 都配 y = 3 − x' },
+    { ic: '③', short: '读交点', n: '读横坐标：a、c、b 落位', s: '拖竖线游标，停到交点上去',
+      role: '把游标停到交点 —— 交点的横坐标就是 a，读数一出，跟 c、b 就能比了',
+      tip: '交点横坐标才是答案要的数',
+      take: 'a ≈ 2.62，c ≈ 2.38，b ≈ 2.26\n底数越大曲线越低，同一高度上靠左的数小',
+      read: '<b>操作说明</b>：拖竖线游标，停到交点上。',
+      foot: 'a ≈ 2.62，c ≈ 2.38，b ≈ 2.26',
+      card: '底数越大图象越低：同一水平高度上，log₂ 最靠右，log₄ 最靠左' },
+    { ic: '④', short: '排顺序', n: 'a > c > b，选 A', s: '把三张卡拖进对应位置',
+      role: '把三张卡按大小摆好 —— a 最右、b 最左，答案 a > c > b 定型',
+      tip: '看图上谁在右谁就大',
+      take: 'a > c > b（选 A）\n图上谁在右谁就大，照位置抄顺序',
+      read: '<b>操作说明</b>：三张卡分别拖进三个空位。',
+      foot: 'a ≈ 2.62 > c ≈ 2.38 > b ≈ 2.26',
+      card: '图上三条曲线的相对位置就是答案：底数越大增长越慢，交点越靠左' }
+  ];
+
+  /* ============ 终极 BOSS 的四个步骤 ============ */
+  var STEPS4 = [
+    { ic: '①', short: '判奇偶', n: '左右对折：f 是偶函数', s: '把右半条曲线折到左边',
+      role: '把右半折到左边 —— 两边重合，说明 |x| 和 x² 都是偶的，函数只看 |x|',
+      tip: '|x| 和 x² 都偶，加起来还是偶',
+      take: '|x| 与 x² 都是偶函数 ⇒ f 是偶函数\n两边对折重合，只需看 x 大于 0 的那一半',
+      read: '<b>操作说明</b>：把右半条曲线折到左边。',
+      foot: '(5/4)^|x| 与 x² 都是偶函数，加起来仍是偶函数',
+      card: '先定奇偶：|x| 和 x² 都是偶的，所以 f 是偶函数，只需看 x > 0 那一半' },
+    { ic: '②', short: '取绝对值', n: '三个自变量全取绝对值', s: '把 | | 滚筒从右往左扫过三张卡',
+      role: '把三个数全捋成非负 —— 偶函数只认 |x|，负号扔掉才能比大小',
+      tip: 'f 偶，f(x) = f(|x|)',
+      take: 'f(x) = f(|x|)\n偶函数吃掉负号，三个数先全捋成非负',
+      read: '<b>操作说明</b>：滚筒从右往左扫过三张卡。',
+      foot: '|ln(1/3)| = ln3 ≈ 1.10，|log₃(1/2)| = log₃2 ≈ 0.63，|3^1.2| = 3.74',
+      card: '偶函数把负号吃掉：f(ln(1/3)) 就是 f(1.10)，负号可以直接不要' },
+    { ic: '③', short: '量长短', n: '三个绝对值排一排：0.63 < 1.10 < 3.74', s: '把量尺从左扫到右',
+      role: '把三个长度量出来 —— 谁长谁短一眼看清，函数单调时长短就是大小',
+      tip: '先比自变量，再套函数',
+      take: '0.63 < 1.10 < 3.74\nx 大于 0 时 f 递增，比大小就是比自变量',
+      read: '<b>操作说明</b>：按住量尺，从左拖到右。',
+      foot: 'log₃2 ≈ 0.63 < ln3 ≈ 1.10 < 3^1.2 ≈ 3.74',
+      card: '比大小就比自变量：x > 0 时 f 递增，自变量小的函数值也小' },
+    { ic: '④', short: '定顺序', n: 'b < a < c，选 D', s: '把三张结果卡拖进对应位置',
+      role: '把顺序落定 —— 自变量 0.63 < 1.10 < 3.74，f 递增，答案 b < a < c',
+      tip: 'f 递增，自变量顺序就是函数值顺序',
+      take: 'b < a < c（选 D）\nf 递增，自变量顺序照抄就是函数值顺序',
+      read: '<b>操作说明</b>：三张卡按从小到大摆好。',
+      foot: 'b = f(0.63) < a = f(1.10) < c = f(3.74)',
+      card: '单调递增的函数，自变量的大小顺序照抄就是函数值的大小顺序' }
+  ];
+
+  /* ============ 本关 BOSS 表：壳与交互不变，只换内容 ============ */
+  var BOSSES = [
+    {
+      tag: 'BOSS 1', tab: '① BOSS 1', name: 'BOSS 1 · 2ˣ=3ʸ=6ᶻ 推 1/x+1/y=1/z',
+      sub: '赵礼显 高二寒假班·导数预备知识（1） · 第2关 BOSS 1',
+      q: '<p><b>已知</b>正实数 x、y、z 满足 2<sup>x</sup> = 3<sup>y</sup> = 6<sup>z</sup>，判断 1/x + 1/y = 1/z。</p>' +
+         '<p class="ifline">取对数 → 设共同值 k → 三式取倒数 → 两项相加，四步推到 1/z。</p>',
+      huds: [['2ˣ = 3ʸ = 6ᶻ', '指数还挂在肩上'], ['x·lg2 = y·lg3', '三条式子还没串起来'],
+             ['x = k/lg2', 'x 还在分子上'], ['lg2/k + lg3/k', '两项还没合并']],
+      gateOn: '四步全过，BOSS 1 开门了', gate: '四步全过才开门', gateOpen: '四步全过，点开看通解',
+      bp: {
+        title: 'BOSS 1 · 通解', sub: '四步串起来，1/x + 1/y 自己合出 1/z',
+        lines: ['<b>①</b> 2<sup>x</sup> = 3<sup>y</sup> = 6<sup>z</sup> 三边取对数 → x·lg2 = y·lg3 = z·lg6',
+                '<b>②</b> 设共同值 k → x = k/lg2，y = k/lg3，z = k/lg6',
+                '<b>③</b> 取倒数 → 1/x = lg2/k，1/y = lg3/k，1/z = lg6/k',
+                '<b>④</b> 1/x + 1/y = (lg2 + lg3)/k = lg6/k = 1/z'],
+        val: ['1/x + 1/y = 1/z 成立，选 A', '同法可判 C、D，本题答案 A、C、D'],
+        hint: '这一步走完，BOSS 1 收工'
+      },
+      fin: { t: '1/x + 1/y = 1/z', k: '1/z' },
+      steps: STEPS,
+      chain: [
+        { a: '2ˣ = 3ʸ = 6ᶻ',              hA: '2ˣ',          b: 'x·lg2 = y·lg3 = z·lg6', hB: 'x·lg2',        n: '设共同值 k',        nk: 'k' },
+        { a: 'x·lg2 = y·lg3 = z·lg6',      hA: 'z·lg6',      b: '三条式子 = k',          hB: '= k',          n: '三式取倒数',        nk: '1/x' },
+        { a: 'x = k/lg2',                  hA: 'k/lg2',      b: '1/x = lg2/k',           hB: 'lg2/k',        n: '两项相加',          nk: '1/y' },
+        { a: '1/x = lg2/k，1/y = lg3/k',   hA: '1/y',        b: '1/x + 1/y = 1/z',       hB: '1/z',          n: '',                  nk: '' }
+      ]
+    },
+    {
+      tag: 'BOSS 2', tab: '② BOSS 2', name: 'BOSS 2 · aˣ−b 过二三四象限',
+      sub: '赵礼显 高二寒假班·导数预备知识（1） · 第2关 BOSS 2',
+      q: '<p><b>已知</b> f(x) = a<sup>x</sup> − b（a &gt; 0 且 a ≠ 1）的图象经过二、三、四象限，判断 0 &lt; a<sup>b</sup> &lt; 1 与 b<sup>a</sup> &gt; 1。</p>' +
+         '<p class="ifline">定底数 → 看截距 → 看象限 → 判两式，四步把 a、b 的范围抠出来。</p>',
+      huds: [['a = 2', 'a 大于 1，曲线往上涨'], ['f(0) = 1 − b', '截距还在 x 轴上方'],
+             ['二三四象限', '曲线还没进框'], ['0 < aᵇ < 1', 'aᵇ 还没落进 0 到 1']],
+      gateOn: '四步全过，BOSS 2 开门了', gate: '四步全过才开门', gateOpen: '四步全过，点开看通解',
+      bp: {
+        title: 'BOSS 2 · 通解', sub: '两个条件抠出 a 和 b，两式一判就完',
+        lines: ['<b>①</b> 图象过二、四象限 → 递减 → 0 &lt; a &lt; 1',
+                '<b>②</b> 图象过第三象限 → f(0) = 1 − b &lt; 0 → b &gt; 1',
+                '<b>③</b> a<sup>b</sup>：底数 &lt; 1、指数 &gt; 1 → 0 &lt; a<sup>b</sup> &lt; 1（A 对 C 错）',
+                '<b>④</b> b<sup>a</sup>：底数 &gt; 1、指数 &gt; 0 → b<sup>a</sup> &gt; 1（D 对 B 错）'],
+        val: ['答案 A、D', '两步都靠图：先看增减定 a，再看截距定 b'],
+        hint: '这一步走完，BOSS 2 收工'
+      },
+      fin: { t: '0 < aᵇ < 1，bᵃ > 1', k: 'bᵃ' },
+      steps: STEPS2,
+      chain: [
+        { a: 'f(x) = aˣ − b',        hA: 'aˣ',      b: '图象过二四象限',      hB: '二四象限',  n: '看 x = 0 处截距',  nk: 'f(0)' },
+        { a: '0 < a < 1',            hA: 'a',       b: 'f(0) = 1 − b < 0',    hB: '1 − b',     n: '两条拼一起',      nk: 'b > 1' },
+        { a: '1 − b < 0',            hA: '1 − b',   b: '0 < a < 1，b > 1',    hB: 'b > 1',     n: '判 aᵇ 与 bᵃ',      nk: 'aᵇ' },
+        { a: '0 < a < 1，b > 1',     hA: 'b > 1',   b: '0 < aᵇ < 1，bᵃ > 1',  hB: 'bᵃ > 1',    n: '',                nk: '' }
+      ]
+    },
+    {
+      tag: 'BOSS 3', tab: '③ BOSS 3', name: 'BOSS 3 · 超级方程比大小',
+      sub: '赵礼显 高二寒假班·导数预备知识（1） · 第2关 BOSS 3',
+      q: '<p><b>已知</b> a + log<sub>2</sub>a = 4，b + log<sub>3</sub>b = c + log<sub>4</sub>c = 3，比较 a、b、c 的大小。</p>' +
+         '<p class="ifline">移项 → 加直线 → 读交点 → 排顺序，解不出就画图看。</p>',
+      huds: [['a + log₂a = 4', 'a 还和 log 挤在一边'], ['log₂a = 4 − a', '还差一条直线'],
+             ['x = 0.9', '游标还没到交点'], ['a ? c ? b', '三张卡还没归位']],
+      gateOn: '四步全过，BOSS 3 开门了', gate: '四步全过才开门', gateOpen: '四步全过，点开看通解',
+      bp: {
+        title: 'BOSS 3 · 通解', sub: '三个根都画出来，大小自然排开',
+        lines: ['<b>①</b> 移项：log<sub>2</sub>a = 4 − a，log<sub>3</sub>b = 3 − b，log<sub>4</sub>c = 3 − c',
+                '<b>②</b> 同一坐标系画 y = log<sub>2</sub>x、log<sub>3</sub>x、log<sub>4</sub>x 与 y = 4 − x、y = 3 − x',
+                '<b>③</b> 交点横坐标就是根：a ≈ 2.62，c ≈ 2.38，b ≈ 2.26',
+                '<b>④</b> 底数越大图象越低 → a &gt; c &gt; b'],
+        val: ['答案 A：a > c > b', '解不出的方程别硬解，画图看交点'],
+        hint: '这一步走完，BOSS 3 收工'
+      },
+      fin: { t: 'a > c > b', k: 'a > c > b' },
+      steps: STEPS3,
+      chain: [
+        { a: 'a + log₂a = 4',           hA: 'log₂a',   b: 'log₂a = 4 − a',       hB: '4 − a',    n: '三条方程一起看',  nk: 'log₃b' },
+        { a: 'log₂a = 4 − a',           hA: 'log₂a',   b: '曲线与直线交于 a',    hB: 'y = 4 − x', n: '读交点横坐标',   nk: 'a' },
+        { a: 'log₃b = 3 − b',           hA: 'log₃b',   b: 'a≈2.62，c≈2.38',      hB: 'c',        n: '三个数比大小',    nk: '排序' },
+        { a: 'a≈2.62，c≈2.38，b≈2.26',  hA: 'a',       b: 'a > c > b',           hB: 'a > c > b', n: '',              nk: '' }
+      ]
+    },
+    {
+      tag: '终极 BOSS', tab: '④ 终极', name: '终极 BOSS · 偶函数比三个数',
+      sub: '赵礼显 高二寒假班·导数预备知识（1） · 第2关 终极 BOSS',
+      q: '<p><b>已知</b> f(x) = (5/4)<sup>|x|</sup> + x<sup>2</sup>，a = f(ln(1/3))，b = f(log<sub>3</sub>(1/2))，c = f(3<sup>1.2</sup>)，比较三者大小。</p>' +
+         '<p class="ifline">判奇偶 → 取绝对值 → 量长短 → 定顺序，四步比完。</p>',
+      huds: [['f(x) = (5/4)^|x| + x²', '先看它对称不对称'], ['ln(1/3) = −1.10', '负数还带在身上'],
+             ['|log₃(1/2)| = 0.63', '还没量到数轴上'], ['b ? a ? c', '一张卡还没落位']],
+      gateOn: '四步全过，终极 BOSS 开门了', gate: '四步全过才开门', gateOpen: '四步全过，点开看通解',
+      bp: {
+        title: '终极 BOSS · 通解', sub: '偶函数 + 递增，比自变量就够',
+        lines: ['<b>①</b> |x| 与 x<sup>2</sup> 都是偶函数 → f 是偶函数，f(x) = f(|x|)',
+                '<b>②</b> x &gt; 0 时 (5/4)<sup>x</sup> 与 x<sup>2</sup> 都在增 → f 在 [0, +∞) 递增',
+                '<b>③</b> 取绝对值：|ln(1/3)| = ln3 ≈ 1.10，|log<sub>3</sub>(1/2)| = log<sub>3</sub>2 ≈ 0.63，3<sup>1.2</sup> ≈ 3.74',
+                '<b>④</b> 0.63 &lt; 1.10 &lt; 3.74 → b &lt; a &lt; c'],
+        val: ['答案 D：b < a < c', '先定奇偶只画一半，再比自变量的绝对值'],
+        hint: '这一步走完，第2关全部收工'
+      },
+      fin: { t: 'b < a < c', k: 'b < a < c' },
+      steps: STEPS4,
+      chain: [
+        { a: 'f(x) = (5/4)^|x| + x²',   hA: '|x|',        b: 'f 是偶函数',        hB: '偶函数',    n: '自变量取绝对值',  nk: '|x|' },
+        { a: 'a = f(ln(1/3))',          hA: 'ln(1/3)',    b: '|ln(1/3)| ≈ 1.10',  hB: '1.10',      n: '三个绝对值比长短', nk: '0.63' },
+        { a: '|x|：0.63 < 1.10 < 3.74', hA: '1.10',       b: 'x > 0 时 f 递增',   hB: '递增',      n: '单调照抄顺序',    nk: 'f' },
+        { a: 'f 在 [0,+∞) 递增',        hA: 'b < a < c',  b: 'b < a < c',         hB: 'b < a < c', n: '',              nk: '' }
+      ]
+    }
+  ];
+
+  var S = { boss: 0, step: 0, done: BOSSES.map(function (b) { return b.steps.map(function () { return 0; }); }) };
+  function zeroDone() { return BOSSES.map(function (b) { return b.steps.map(function () { return 0; }); }); }
+  function DONE() { return S.done[S.boss]; }
+  function CS() { return BOSSES[S.boss]; }
+  (function boot() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (raw && typeof raw.boss === 'number' && raw.boss >= 0 && raw.boss < BOSSES.length) S.boss = raw.boss;
+      if (raw && raw.done && raw.done.length > 0) {
+        raw.done.forEach(function (arr, i) {
+          if (i < BOSSES.length && arr && arr.length === BOSSES[i].steps.length) {
+            S.done[i] = arr.map(function (d) { return d ? 1 : 0; });
+          }
+        });
+      }
+    } catch (e) {}
+  })();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ boss: S.boss, done: S.done })); } catch (e) {} }
+  STEPS = BOSSES[S.boss].steps;
+
+  var $ = function (s) { return document.querySelector(s); };
+  var cv = $('#cv'), ctx = null, W = 0, H = 0, sc = null;
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function fs(b) { var k = clamp(W / 390, 0.84, 1.1); return Math.max(10.5, Math.round(b * k * 1.13)); }
+  function rr(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function txt(t, x, y, f, col, align) {
+    ctx.font = '800 ' + f + 'px ' + FONT;
+    var mw = ctx.measureText(t).width, lim = (W || 400) - 12;
+    if (mw > lim && mw > 0) { f = Math.max(9.5, Math.floor(f * lim / mw)); ctx.font = '800 ' + f + 'px ' + FONT; }
+    ctx.fillStyle = col || TX;
+    ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t, x, y);
+  }
+  function tw(t, f) { ctx.font = '800 ' + f + 'px ' + FONT; return ctx.measureText(t).width; }
+
+  function fit(el) {
+    var r = el.parentElement.getBoundingClientRect();
+    var w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (el._w !== w || el._h !== h || el._dpr !== dpr) {
+      el.width = Math.round(w * dpr); el.height = Math.round(h * dpr);
+      el._w = w; el._h = h; el._dpr = dpr;
+    }
+    var c = el.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    return { c: c, W: w, H: h };
+  }
+
+  function setHud(v, h, ok) {
+    $('#hudV').textContent = v;
+    var el = $('#hudH'); el.textContent = h; el.className = 'h' + (ok ? ' ok' : '');
+  }
+  function setFeed(cls, msg) {
+    var el = $('#feedTxt'); el.className = 'feed' + (cls ? ' ' + cls : ''); el.textContent = msg || '';
+    el.hidden = !msg;
+    if (cls === 'no') { CH.shake = performance.now(); kick(); }
+  }
+
+  var toastT = null;
+  function toast(msg) {
+    var el = $('#toast'); el.textContent = msg; el.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 2100);
+  }
+
+  /* ================= 第2关 · BOSS 1：2ˣ=3ʸ=6ᶻ ================= */
+
+  /* 场景一：把 lg 牌拖到三个式子上 */
+  var g1a = {
+    drag: null, done: false, doneAt: -1e9, card: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.card = null; },
+    preDone: function () { this.done = true; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var tiny = H < 132;
+      var c = ctx, f = fs(tiny ? 19 : 22), fy = H * (tiny ? 0.30 : 0.34);
+      var my = H * (tiny ? 0.58 : 0.60), ry = H * (tiny ? 0.80 : 0.84);
+      if (this.done) {
+        var p = pace(this.doneAt), eq = '2ˣ = 3ʸ = 6ᶻ';
+        if (p >= 1) eq = 'lg(2ˣ) = lg(3ʸ) = lg(6ᶻ)';
+        txt(eq, W / 2, fy, p === 0 ? f : fs(tiny ? 13 : 15), PRI);
+        if (p === 0) {
+          if (!tiny) txt('指数还挂在肩上', W / 2, my, fs(11.5), MU);
+        } else {
+          txt('lg(aⁿ) = n · lg a', W / 2, my, fs(tiny ? 14 : 16), OK);
+          if (!tiny) txt('指数搬到前面，当系数', W / 2, my + fs(20), fs(10.5), MU);
+        }
+        if (p === 2) {
+          txt('x·lg2 = y·lg3 = z·lg6', W / 2, ry, fs(tiny ? 15 : 17), TX);
+          if (!tiny) txt('x、y、z 从肩上落到系数位', W / 2, ry + fs(21), fs(10.5), OK);
+        }
+        hudIf(p === 2 ? 'x·lg2 = y·lg3 = z·lg6' : '2ˣ = 3ʸ = 6ᶻ',
+          p === 0 ? '指数还挂在肩上' : (p === 1 ? '三边套上 lg' : '指数全下来了'), p === 2);
+        feedIf('ok', p === 0 ? '动手前是 2ˣ=3ʸ=6ᶻ：x、y、z 都长在肩上，没法加减。'
+          : (p === 1 ? '三边同时取 lg：lg(2ˣ)=lg(3ʸ)=lg(6ᶻ)。式子没变值，只是每边多套一层壳。'
+          : ''));
+        return;
+      }
+      txt('2ˣ = 3ʸ = 6ᶻ', W / 2, fy, f, PRI);
+      if (!tiny) txt('指数还挂在肩上', W / 2, fy + f * 1.05, fs(11), MU);
+      c.save(); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(194,65,12,.38)'; c.lineWidth = 1.3;
+      rr(c, fs(10), fy - f * 1.08, W - fs(20), f * 2.12, 10); c.stroke(); c.restore();
+      var bw = fs(tiny ? 50 : 60), bh = fs(tiny ? 30 : 36), bx, by;
+      if (this.drag) { bx = this.drag.x - bw / 2; by = this.drag.y - bh / 2; }
+      else { bx = (W - bw) / 2; by = H * (tiny ? 0.64 : 0.72); this.card = { x: bx, y: by, w: bw, h: bh }; }
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, bx, by, bw, bh, 10); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, bx, by, bw, bh, 10); c.stroke();
+      txt('lg', bx + bw / 2, by + bh / 2, fs(tiny ? 16 : 19), PRI);
+      if (this.drag) {
+        var over = this.drag.y > fy - f * 1.6 && this.drag.y < fy + f * 1.6;
+        if (over) { c.save(); c.strokeStyle = OK; c.lineWidth = 2.2; rr(c, fs(10), fy - f * 1.08, W - fs(20), f * 2.12, 10); c.stroke(); c.restore(); }
+      }
+    },
+    hit: function (x, y, r, p) { return !!r && x >= r.x - p && x <= r.x + r.w + p && y >= r.y - p && y <= r.y + r.h + p; },
+    down: function (x, y) {
+      if (this.done || !this.hit(x, y, this.card, 10)) return false;
+      this.drag = { x: x, y: y, dx: x - (this.card.x + this.card.w / 2), dy: y - (this.card.y + this.card.h / 2) };
+      setHud('2ˣ = 3ʸ = 6ᶻ', '把 lg 拖到式子上'); return true;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var f = fs(H < 132 ? 19 : 22), fy = H * (H < 132 ? 0.30 : 0.34), over = y > fy - f * 1.6 && y < fy + f * 1.6;
+      setHud(over ? 'lg 到位' : '2ˣ = 3ʸ = 6ᶻ', over ? '松手，三边一起取对数' : '拖到虚线框里', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var f = fs(H < 132 ? 19 : 22), fy = H * (H < 132 ? 0.30 : 0.34);
+      if (y > fy - f * 1.8 && y < fy + f * 1.8) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('x·lg2 = y·lg3 = z·lg6', '指数全下来了', true);
+        setFeed('ok', '2ˣ=3ʸ=6ᶻ 三边同时取对数：x、y、z 从肩上落到系数位。');
+        unlockChk(); return;
+      }
+      setFeed('no', '牌子没落到式子上。不取对数，指数就永远挂在肩上，x、y、z 一个都动不了。');
+      setHud('2ˣ = 3ʸ = 6ᶻ', '没取成');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景二：三行式子拖成一条连等式 */
+  var g1b = {
+    drag: null, done: false, doneAt: -1e9, rows: [], got: [false, false, false],
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.got = [true, false, false]; this.gotAt = [0, 0, 0]; },
+    preDone: function () { this.done = true; this.drag = null; this.got = [true, true, true]; this.gotAt = [-1e9, -1e9, -1e9]; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var L = ['x·lg2', 'y·lg3', 'z·lg6'];
+      if (this.done) {
+        /* 与第1步同构：主体行 → 法则行（含小注）→ 结果行（含小注），三拍递进 */
+        var p = pace(this.doneAt), tiny = H < 132;
+        var fy = H * (tiny ? 0.30 : 0.34), my = H * (tiny ? 0.58 : 0.60), ry = H * (tiny ? 0.80 : 0.84);
+        txt('x·lg2　　y·lg3　　z·lg6', W / 2, fy, p === 0 ? fs(tiny ? 17 : 19) : fs(tiny ? 13 : 15), PRI);
+        if (p === 0) {
+          if (!tiny) txt('三行各说各的，谁也不认识谁', W / 2, my, fs(11.5), MU);
+        } else {
+          txt('三条式子相等 ⇒ 同设一个 k', W / 2, my, fs(tiny ? 14 : 16), OK);
+          if (!tiny) txt('连等的式子，设它等于同一个 k', W / 2, my + fs(20), fs(10.5), MU);
+        }
+        if (p === 2) {
+          txt('x·lg2 = y·lg3 = z·lg6 = k', W / 2, ry, fs(tiny ? 15 : 17), TX);
+          if (!tiny) txt('三行共用一个 k，后面只跟 k 打交道', W / 2, ry + fs(21), fs(10.5), OK);
+        }
+        hudIf(p === 2 ? 'x·lg2 = y·lg3 = z·lg6 = k' : 'x·lg2', p === 2 ? '三条式子串成一个 k' : '三行还没连上', p === 2);
+        feedIf('ok', p === 0 ? '动手前三行各写各的：x·lg2、y·lg3、z·lg6，谁也不认识谁。'
+          : (p === 1 ? '因为 2ˣ=3ʸ=6ᶻ，三边取完对数仍然相等，可以写成一条连等式。'
+          : '让这条连等式等于 k，三行就共用一个 k，下一步取倒数只跟 k 走。'));
+        return;
+      }
+      /* 没做完时：第一行在中间当锚点，另两行在下面各写各的，尾部留一个虚线缺口；
+         拖上去的那一行飞过去并进第一行，最后合成一条连等式 */
+      var now = performance.now(), tiny = H < 132;
+      var f = fs(17), sf = fs(tiny ? 12.5 : 13.5), gap = fs(6);
+      var yM = H * (tiny ? 0.28 : 0.30);
+      var yS0 = H * (tiny ? 0.54 : 0.54), gS = H * (tiny ? 0.15 : 0.16);
+      var eW = tw('=', sf);
+      var wA = [tw(L[0], sf), tw(L[1], sf), tw(L[2], sf)];
+      var all = this.got[1] && this.got[2];
+      var kw = all ? tw('= k', sf) : 0;
+      var cur = W / 2 - (wA[0] + wA[1] + wA[2] + 2 * (gap + eW + gap) + (all ? gap + kw : 0)) / 2;
+      var PX = [];
+      PX[0] = cur + wA[0] / 2; cur += wA[0] + gap;
+      var eq1 = cur + eW / 2; cur += eW + gap;
+      PX[1] = cur + wA[1] / 2; cur += wA[1] + gap;
+      var eq2 = cur + eW / 2; cur += eW + gap;
+      PX[2] = cur + wA[2] / 2; cur += wA[2] + gap;
+      var kx = cur;
+      if (!all) {
+        var gw = fs(46), gh = sf * 1.7;
+        var gx = Math.min(kx, W - gw - fs(6));
+        ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#D9C9AE'; ctx.lineWidth = 1.4;
+        rr(ctx, gx, yM - gh / 2, gw, gh, 8); ctx.stroke(); ctx.restore();
+        txt('拖到这里', gx + gw / 2, yM, fs(9.5), '#BFAE90');
+      }
+      this.rows = [];
+      for (var i = 0; i < 3; i++) {
+        var x = PX[i], y = yM, sz = sf;
+        if (i > 0) {
+          var ys = yS0 + (i - 1) * gS;
+          var pr = this.got[i] ? Math.min(1, (now - (this.gotAt[i] || now)) / 340) : 0;
+          var e = 1 - Math.pow(1 - pr, 3);
+          x = W / 2 + (PX[i] - W / 2) * e;
+          y = ys + (yM - ys) * e;
+          sz = f + (sf - f) * e;
+          if (this.drag && this.drag.i === i) { x = W / 2; y = this.drag.y; sz = f; }
+          else if (!this.got[i]) {
+            var lw = tw(L[i], f);
+            this.rows[i] = { x: W / 2 - lw / 2 - fs(9), y: ys - f * 0.95, w: lw + fs(18), h: f * 1.9 };
+          }
+        }
+        txt(L[i], x, y, sz, this.got[i] ? OK : (i === 0 ? PRI : TX));
+      }
+      var a1 = this.got[1] ? Math.min(1, (now - (this.gotAt[1] || now)) / 340) : 0;
+      if (a1 > 0.9) txt('=', eq1, yM, sf, MU);
+      var a2 = this.got[2] ? Math.min(1, (now - (this.gotAt[2] || now)) / 340) : 0;
+      if (a2 > 0.9 && this.got[1]) txt('=', eq2, yM, sf, MU);
+      if (all) txt('= k', kx, yM, sf, PRI, 'left');
+      if (!tiny) txt(all ? '一条连等式写到底，等于 k' : '三行各说各的，还没有共同的 k',
+        W / 2, H * 0.86, fs(10.5), all ? OK : MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      for (var i = 1; i < 3; i++) {
+        var r = this.rows[i];
+        if (r && !this.got[i] && x >= r.x - 20 && x <= r.x + r.w + 20 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+          this.drag = { i: i, x: x, y: y, dy: y - (r.y + r.h / 2) };
+          setHud('x·lg2', '把这一行拖到第一行后面接上'); return true;
+        }
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var near = Math.abs(y - H * (H < 132 ? 0.28 : 0.30)) < fs(20);
+      setHud(near ? '三条式子' : 'x·lg2', near ? '就放这儿，松手接上' : '往第一行那边拖', near);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (Math.abs(y - H * (H < 132 ? 0.28 : 0.30)) < fs(26)) {
+        this.got[d.i] = true; this.gotAt[d.i] = performance.now();
+        if (this.got[1] && this.got[2]) {
+          this.done = true; this.doneAt = performance.now();
+          setHud('x·lg2 = y·lg3 = z·lg6', '三条式子串成一个 k', true);
+          setFeed('ok', '连写成一个等式：x·lg2 = y·lg3 = z·lg6 = k。三条式子从此共用一个 k。');
+          unlockChk(); return;
+        }
+        setFeed('ok', '这一行接上了，并进了上面那一条。还剩一行，接着拖。');
+        setHud('x·lg2 = y·lg3', '还差一行');
+        kick(560);
+        return;
+      }
+      setFeed('no', '没接到第一行后面。三行分开写，就没有共同的 k 可以借，后面取倒数只能各算各的。');
+      setHud('x·lg2', '没接上');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景三：把 k 拖过分数线（取倒数） */
+  var g1c = {
+    drag: null, done: false, doneAt: -1e9, k: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.k = null; },
+    preDone: function () { this.done = true; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, f = fs(21), ym = H * 0.44, xs = W * 0.40, xe = W * 0.86;
+      if (this.done) {
+        var p = pace(this.doneAt), eq, note;
+        if (p === 0) { eq = 'x = k / lg2'; note = '动手前：k 压在分子上，x 还没翻过来'; }
+        else if (p === 1) { eq = '1/x = lg2 / k'; note = '这一步：两边同时取倒数，上下换个位置'; }
+        else { eq = '1/x = lg2/k'; note = '到位后：三行都翻好了，k 沉到分母'; }
+        txt(eq, W / 2, H * 0.32, f, p === 2 ? TX : PRI);
+        if (p === 2) txt('1/y = lg3/k    1/z = lg6/k', W / 2, H * 0.62, fs(11.5), MU);
+        txt(note, W / 2, H * 0.84, fs(10.5), p === 2 ? OK : MU);
+        hudIf(p === 2 ? '1/x = lg2/k' : (p === 0 ? 'x = k/lg2' : '1/x = lg2/k'),
+          p === 0 ? 'k 还在分子上' : (p === 1 ? '倒数翻过来了' : '倒数取到了'), p === 2);
+        feedIf('ok', p === 0 ? '动手前是 x = k/lg2：k 在分子上，要的是 1/x，还差一步。'
+          : (p === 1 ? 'x = k/lg2 两边同时取倒数，得到 1/x = lg2/k。'
+          : '三条式子同样翻：1/x=lg2/k、1/y=lg3/k、1/z=lg6/k，k 全落进分母。'));
+        return;
+      }
+      txt('x =', W * 0.24, ym, f, TX);
+      var upTxt = 'k', dnTxt = 'lg2';
+      if (this.drag && this.drag.y > ym) { upTxt = 'lg2'; }
+      var kx = this.drag ? this.drag.x : (xs + xe) / 2, ky = this.drag ? this.drag.y : ym - fs(20);
+      c.strokeStyle = TX; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(xs, ym); c.lineTo(xe, ym); c.stroke();
+      if (this.drag && this.drag.y > ym) { txt('lg2', (xs + xe) / 2, ym - fs(19), f, OK); }
+      else { txt('lg2', (xs + xe) / 2, ym + fs(19), f, TX); }
+      var bw = fs(40), bh = fs(30);
+      this.k = this.drag ? null : { x: kx - bw / 2, y: ky - bh / 2, w: bw, h: bh };
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, kx - bw / 2, ky - bh / 2, bw, bh, 9); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, kx - bw / 2, ky - bh / 2, bw, bh, 9); c.stroke();
+      txt('k', kx, ky, fs(17), this.drag && this.drag.y > ym ? OK : PRI);
+      txt('把 k 拖过横线', W / 2, H * 0.86, fs(10.5), MU);
+    },
+    down: function (x, y) {
+      var r = this.k;
+      if (this.done || !r) return false;
+      if (x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 10 && y <= r.y + r.h + 10) {
+        this.drag = { x: x, y: y, dx: x - (r.x + r.w / 2), dy: y - (r.y + r.h / 2) };
+        setHud('x = k/lg2', '往下拖，过横线'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var over = y > H * 0.44 + fs(8);
+      setHud(over ? '1/x = lg2/k' : 'x = k/lg2', over ? '松手，式子翻过来' : '再往下一点', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (y > H * 0.44 + fs(6)) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('1/x = lg2/k', '倒数取到了', true);
+        setFeed('ok', 'x = k/lg2 取倒数，k 落到分母，成了 1/x = lg2/k。三条式子同样翻。');
+        unlockChk(); return;
+      }
+      setFeed('no', 'k 没拖过横线。x 还在分子上，取不到倒数，1/x 就出不来。');
+      setHud('x = k/lg2', '没翻过来');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景四：把 1/y 拖到 1/x 上叠起来 */
+  var g1d = {
+    drag: null, done: false, doneAt: -1e9, blk: null, base: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; },
+    preDone: function () { this.done = true; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, f = fs(15);
+      if (this.done) {
+        var p = pace(this.doneAt), eq, note;
+        if (p === 0) { eq = '1/x = lg2/k    1/y = lg3/k'; note = '动手前：左边两项备好了，右边 1/z 还没接上'; }
+        else if (p === 1) { eq = '(lg2 + lg3)/k = lg6/k'; note = '这一步：分母相同，分子直接加；lg2+lg3=lg6'; }
+        else { eq = '1/x + 1/y = 1/z'; note = '到位后：右边 lg6/k 正好就是 1/z，结论成了'; }
+        txt(eq, W / 2, H * 0.34, fs(p === 2 ? 19 : 12), p === 2 ? TX : PRI);
+        if (p === 1) txt('lg2 + lg3 = lg6', W / 2, H * 0.56, fs(12.5), OK);
+        txt(note, W / 2, H * 0.76, fs(10.5), p === 2 ? OK : MU);
+        hudIf(p === 2 ? '1/x + 1/y = 1/z' : 'lg2/k + lg3/k', p === 2 ? '两块合成 1/z' : '两项还没加', p === 2);
+        feedIf('ok', p === 0 ? '两块摆好了：1/x=lg2/k、1/y=lg3/k，右边要的是 1/z。'
+          : (p === 1 ? '同分母两项分子相加：(lg2+lg3)/k；而 lg2+lg3 正好是 lg6。'
+          : '合完就是 lg6/k，而 lg6/k 正是 1/z —— 1/x + 1/y = 1/z。'));
+        return;
+      }
+      var by = H * 0.40, bw = fs(104), bh = fs(34);
+      this.base = { x: (W - bw) / 2 - fs(8), y: by - bh / 2, w: bw, h: bh };
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(47,95,208,.35)'; c.lineWidth = 1.3;
+      rr(c, this.base.x, this.base.y, this.base.w, this.base.h, 9); c.stroke(); c.restore();
+      txt('1/x = lg2/k', W / 2, by, f, TX);
+      var x2 = this.drag ? this.drag.x : W / 2, y2 = this.drag ? this.drag.y : H * 0.76;
+      this.blk = this.drag ? null : { x: x2 - bw / 2, y: y2 - bh / 2, w: bw, h: bh };
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, x2 - bw / 2, y2 - bh / 2, bw, bh, 9); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, x2 - bw / 2, y2 - bh / 2, bw, bh, 9); c.stroke();
+      txt('1/y = lg3/k', x2, y2, f, PRI);
+      txt('把 1/y 拖上去', W / 2, H * 0.86, fs(10.5), MU);
+    },
+    down: function (x, y) {
+      var r = this.blk;
+      if (this.done || !r) return false;
+      if (x >= r.x - 12 && x <= r.x + r.w + 12 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+        this.drag = { x: x, y: y }; setHud('lg2/k + lg3/k', '拖到上面那块上'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var b = this.base, over = b && x >= b.x - 14 && x <= b.x + b.w + 14 && y >= b.y - 14 && y <= b.y + b.h + 14;
+      setHud(over ? '(lg2+lg3)/k = lg6/k' : 'lg2/k + lg3/k', over ? '松手，两项相加' : '拖上去叠起来', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var b = this.base;
+      if (b && x >= b.x - 18 && x <= b.x + b.w + 18 && y >= b.y - 18 && y <= b.y + b.h + 18) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('1/x + 1/y = 1/z', '合成了', true);
+        setFeed('ok', '同分母直接加：lg2/k + lg3/k = (lg2+lg3)/k = lg6/k，正好是 1/z。');
+        unlockChk(); return;
+      }
+      setFeed('no', '两块没叠上。分母相同的两项，分子一加就合成 (lg2+lg3)/k，这才等于 1/z。');
+      setHud('lg2/k + lg3/k', '没叠上');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  var SCENES = [g1a, g1b, g1c, g1d];
+
+  /* ================= 第2关 · BOSS 2：aˣ−b 过二三四象限 ================= */
+
+  /* 场景一：拖滑片把 a 拉到 0~1 */
+  var g2a = {
+    drag: null, t: 0, done: false, doneAt: -1e9, hd: null,
+    init: function () { this.drag = null; this.t = 0; this.done = false; this.doneAt = -1e9; this.hd = null; },
+    preDone: function () { this.done = true; this.t = 1; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, pX = fs(34), pW = W - fs(68), gt = H * 0.42, gb = H * 0.66;
+      var p = this.done ? pace(this.doneAt) : 0;
+      var tt = this.done ? (p === 0 ? 0 : 1) : this.t;
+      var a = 2 - 1.5 * tt;
+      var px = function (x) { return pX + (x / 3) * pW; };
+      var py = function (v) { return gb - ((v + 0.4) / 2.9) * (gb - gt); };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(pX, gt); c.lineTo(pX, gb); c.lineTo(pX + pW, gb); c.stroke();
+      c.strokeStyle = PRI; c.lineWidth = 2.4; c.beginPath();
+      for (var i = 0; i <= 120; i++) {
+        var xv = 0 + 3 * i / 120, yv = Math.pow(a, xv);
+        var q1 = px(xv), q2 = py(Math.min(yv, 2.4));
+        if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+      }
+      c.stroke();
+      txt('y = aˣ', pX + fs(6), gt + fs(12), fs(11.5), PRI, 'left');
+      txt('a = ' + a.toFixed(2), W - pX, gt + fs(12), fs(13), a < 1 ? OK : SEC, 'right');
+      if (this.done) {
+        txt(p === 0 ? 'a = 2.00（大于 1）' : (p === 1 ? 'a 正被压向 1 以下' : '0 < a < 1'), W / 2, H * 0.80, fs(13), p === 2 ? OK : PRI);
+        txt(p === 0 ? '动手前：底数大于 1，曲线一路往上，x 一大就冲进第一象限'
+          : (p === 1 ? '这一步：把 a 滑到 1 以下，底数小于 1，曲线掉头往下'
+          : '到位后：0 < a < 1，曲线只往下走，二、四象限到手'), W / 2, H * 0.93, fs(9.6), p === 2 ? OK : MU);
+        hudIf(p === 0 ? 'a > 1' : 'a → 0.5', p === 0 ? '曲线往上冲' : (p === 1 ? '正压到 1 以下' : '曲线改往下走了'), p === 2);
+        feedIf('ok', p === 0 ? '动手前 a 还大于 1：y=aˣ 一路往上，x 一大就冲进第一象限。'
+          : (p === 1 ? '把 a 往 1 以下压：底数过 1 这条线，曲线的走向就翻过来。'
+          : 'a 落在 0 和 1 之间，曲线由升变降，过二、四象限靠的就是这一下。'));
+        return;
+      }
+      var tkY = H * 0.80, hx = pX + tt * pW;
+      c.strokeStyle = '#D8CDB8'; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(pX, tkY); c.lineTo(pX + pW, tkY); c.stroke();
+      c.strokeStyle = a < 1 ? OK : PRI; c.beginPath(); c.moveTo(pX, tkY); c.lineTo(hx, tkY); c.stroke();
+      c.lineCap = 'butt';
+      c.save(); c.shadowColor = 'rgba(120,100,70,.22)'; c.shadowBlur = 8; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, hx - fs(13), tkY - fs(13), fs(26), fs(26), 13); c.fill(); c.restore();
+      c.strokeStyle = a < 1 ? OK : PRI; c.lineWidth = 2; rr(c, hx - fs(13), tkY - fs(13), fs(26), fs(26), 13); c.stroke();
+      this.hd = this.drag ? null : { x: hx - fs(16), y: tkY - fs(16), w: fs(32), h: fs(32) };
+      txt('0', pX, tkY + fs(22), fs(10.5), MU);
+      txt('a 越大越靠左', px(2.4), tkY + fs(22), fs(10.5), MU);
+    },
+    down: function (x, y) {
+      var r = this.hd;
+      if (this.done || !r) return false;
+      if (x >= r.x - 14 && x <= r.x + r.w + 14 && y >= r.y - 14 && y <= r.y + r.h + 14) {
+        this.drag = { x: x, y: y }; setHud('a = 2', '往右拉，把 a 压到 1 以下'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      var pX = fs(34), pW = W - fs(68);
+      this.t = clamp((x - pX) / pW, 0, 1);
+      var a = 2 - 1.5 * this.t;
+      setHud('a = ' + a.toFixed(2), a < 1 ? '就是这里，松手' : '还大于 1，曲线在涨', a < 1);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var a = 2 - 1.5 * this.t;
+      if (a < 1) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('0 < a < 1', '曲线改往下走了', true);
+        setFeed('ok', 'a 落到 0 和 1 之间，曲线由升变降——过二、四象限就靠这一下。');
+        unlockChk(); return;
+      }
+      setFeed('no', 'a 还大于 1，曲线一直往上冲，x 一大就冲进第一象限，跟题设冲突。');
+      setHud('a = ' + a.toFixed(2), '还没到 1 以下');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景二：把 y 轴截距点拖到 x 轴下方 */
+  var g2b = {
+    drag: null, v: 0.6, done: false, doneAt: -1e9, pt: null,
+    init: function () { this.drag = null; this.v = 0.6; this.done = false; this.doneAt = -1e9; this.pt = null; },
+    preDone: function () { this.done = true; this.v = -0.6; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, pX = fs(44), pW = W - fs(70), gt = H * 0.16, gb = H * 0.72;
+      var p = this.done ? pace(this.doneAt) : 0;
+      if (this.done) this.v = p === 0 ? 0.6 : (p === 1 ? 0 : -0.6);
+      var px = function (x) { return pX + (x / 3.2) * pW; };
+      var py = function (v) { return gb - ((v + 1.2) / 2.6) * (gb - gt); };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(pX, gt); c.lineTo(pX, gb); c.moveTo(pX, py(0)); c.lineTo(pX + pW, py(0)); c.stroke();
+      txt('x', pX + pW, py(0) + fs(14), fs(10.5), MU, 'right');
+      var b = 1 - this.v;
+      c.strokeStyle = PRI; c.lineWidth = 2.3; c.beginPath();
+      for (var i = 0; i <= 110; i++) {
+        var xv = 3.2 * i / 110, yv = Math.pow(0.5, xv) - b;
+        if (yv < -1.2) break;
+        var q1 = px(xv), q2 = py(yv);
+        if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+      }
+      c.stroke();
+      txt('f(x) = aˣ − b', pX + fs(8), W < 340 ? gt - fs(2) : gt + fs(12), fs(11.5), PRI, 'left');
+      var dotY = py(this.v), dotX = pX;
+      if (this.drag) dotY = this.drag.y;
+      this.pt = this.drag ? null : { x: dotX - fs(15), y: dotY - fs(15), w: fs(30), h: fs(30) };
+      c.fillStyle = this.v < 0 ? OK : SEC;
+      c.beginPath(); c.arc(dotX, dotY, fs(6), 0, 6.2832); c.fill();
+      txt('f(0)=1−b', dotX + fs(12), dotY, fs(11.5), this.v < 0 ? OK : SEC, 'left');
+      txt('b = ' + b.toFixed(2), W - fs(24), gt + fs(12), fs(13), b > 1 ? OK : SEC, 'right');
+      if (this.done) {
+        txt(p === 0 ? 'f(0) = 1 − b = 0.40 > 0' : (p === 1 ? 'f(0) = 1 − b = 0（正好在轴上）' : 'f(0) = 1 − b < 0 → b > 1'), W / 2, H * 0.83, fs(12.5), p === 2 ? OK : PRI);
+        txt(p === 0 ? '动手前：起点在 x 轴上方，图象碰不到第三象限'
+          : (p === 1 ? '这一步：把截距点往 x 轴下方压，看它什么时候翻过去'
+          : '到位后：最左端落到 x 轴下方，第三象限就有了'), W / 2, H * 0.94, fs(9.6), p === 2 ? OK : MU);
+        hudIf(p === 2 ? 'b > 1' : ('f(0) = ' + this.v.toFixed(2)), p === 0 ? '截距在轴上方' : (p === 1 ? '正好压在轴上' : '截距落到轴下'), p === 2);
+        feedIf('ok', p === 0 ? '动手前 f(0)=1−b 是正的：图象起点在 x 轴上方，第三象限进不去。'
+          : (p === 1 ? '把截距点往下压，1−b 变小；到 0 就是分界，再往下就翻负。'
+          : 'f(0)=1−b<0，也就是 b>1：图象最左端进了 x 轴下方，第三象限到手。'));
+      } else if (this.v < 0) txt('x 轴下方 = 过第三象限', W / 2, H * 0.86, fs(11), OK);
+    },
+    down: function (x, y) {
+      var r = this.pt;
+      if (this.done || !r) return false;
+      if (x >= r.x - 16 && x <= r.x + r.w + 16 && y >= r.y - 16 && y <= r.y + r.h + 16) {
+        this.drag = { x: x, y: y }; setHud('f(0) = 1 − b', '把点拖到 x 轴下面'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      var gt = H * 0.16, gb = H * 0.72;
+      this.drag.y = clamp(y, gt, gb);
+      this.v = -1.2 + ((gb - this.drag.y) / (gb - gt)) * 2.6;
+      setHud('f(0) = ' + this.v.toFixed(2), this.v < 0 ? '松手，b > 1 定了' : '还得再往下', this.v < 0);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (this.v < 0) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('b > 1', '截距落到轴下', true);
+        setFeed('ok', 'f(0) = 1 − b < 0 → b > 1。图象过第三象限，说的就是这件事。');
+        unlockChk(); return;
+      }
+      setFeed('no', '点还在 x 轴上方，f(0) 是正的，图象就不过第三象限，跟题设冲突。');
+      setHud('f(0) = ' + this.v.toFixed(2), '还没下去');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景三：把整条曲线拖进二三四象限框 */
+  var g2c = {
+    drag: null, done: false, doneAt: -1e9, dx: 0, dy: 0, box: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.dx = 0; this.dy = 0; this.box = null; },
+    preDone: function () { this.done = true; this.drag = null; this.dx = 0; this.dy = 0; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, pX = fs(30), pW = W - fs(60), gt = H * 0.14, gb = H * 0.70;
+      var p = this.done ? pace(this.doneAt) : 0;
+      var ox = this.done ? 0 : this.dx, oy = this.done ? (p === 0 ? -H * 0.12 : 0) : this.dy;
+      var px = function (x) { return pX + ox + (x / 3.2) * pW; };
+      var py = function (v) { return gb + oy - ((v + 1.3) / 2.7) * (gb - gt); };
+      this.box = { x: pX - fs(6), y: py(0) - fs(10), w: pW + fs(12), h: gb + oy - py(0) + fs(24) };
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(23,133,90,.40)'; c.lineWidth = 1.3;
+      rr(c, this.box.x, this.box.y, this.box.w, this.box.h, 8); c.stroke(); c.restore();
+      txt('二、三、四象限', this.box.x + fs(6), this.box.y + fs(13), fs(10.5), OK, 'left');
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(px(0), py(1.4)); c.lineTo(px(0), py(-1.3)); c.moveTo(pX + ox, py(0)); c.lineTo(pX + ox + pW, py(0)); c.stroke();
+      c.strokeStyle = PRI; c.lineWidth = 2.3; c.beginPath();
+      for (var i = 0; i <= 110; i++) {
+        var xv = -1.2 + 4.4 * i / 110, yv = Math.pow(0.5, xv) - 1.6;
+        var q1 = px(xv), q2 = py(yv);
+        if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+      }
+      c.stroke();
+      txt('y = aˣ − b', W - fs(16), py(0) + fs(15), fs(11.5), PRI, 'right');
+      if (this.done) {
+        txt(p === 0 ? '动手前：曲线还往上翘，第一象限没躲开' : (p === 1 ? '这一步：整条曲线往左下压进框' : '到位后：只过二、三、四象限'), W / 2, H * 0.84, fs(11), p === 2 ? OK : MU);
+        txt(p === 0 ? 'x 一大，aˣ 就压过 b，函数值变正，图象钻进第一象限'
+          : (p === 1 ? '0 < a < 1 让曲线往下走，b > 1 再把它整体压低'
+          : '第一象限一点不进，两个条件拼齐了'), W / 2, H * 0.94, fs(9.6), p === 2 ? OK : MU);
+        hudIf(p === 2 ? '二、三、四象限' : '二三四象限', p === 0 ? '还伸进第一象限' : (p === 1 ? '正往框里压' : '放好了'), p === 2);
+      } else txt('按住曲线，拖进虚线框', W / 2, H * 0.86, fs(10.5), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      if (x > fs(20) && x < W - fs(20) && y > H * 0.10 && y < H * 0.88) {
+        this.drag = { x: x, y: y, ox: this.dx, oy: this.dy };
+        setHud('二三四象限', '往框里拖'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.dx = clamp(this.drag.ox + (x - this.drag.x), -fs(20), fs(40));
+      this.dy = clamp(this.drag.oy + (y - this.drag.y), -fs(10), fs(26));
+      var b = this.box, over = b && this.dy > fs(6);
+      setHud(over ? '图象进框' : '二三四象限', over ? '松手，放进去' : '再往下压一点', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (this.dy > fs(8)) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('二、三、四象限', '放好了', true);
+        setFeed('ok', '0 < a < 1 且 b > 1，图象正好过二、三、四象限，第一象限一点不进。');
+        unlockChk(); return;
+      }
+      setFeed('no', '曲线还伸在第一象限。x 一大，aˣ 就压过 b，值变正，图象就上去了。');
+      setHud('二三四象限', '还没进框');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景四：把 aᵇ 拖进 (0,1) 框 */
+  var g2d = {
+    drag: null, done: false, doneAt: -1e9, blk: null, boxA: null, boxB: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.blk = null; },
+    preDone: function () { this.done = true; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, bw = fs(58), bh = fs(34);
+      this.boxA = { x: fs(24), y: H * 0.14, w: (W - fs(56)) / 2, h: H * 0.40 };
+      this.boxB = { x: W / 2 + fs(4), y: H * 0.14, w: (W - fs(56)) / 2, h: H * 0.40 };
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(23,133,90,.45)'; c.lineWidth = 1.3;
+      rr(c, this.boxA.x, this.boxA.y, this.boxA.w, this.boxA.h, 9); c.stroke(); c.restore();
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(194,65,12,.45)'; c.lineWidth = 1.3;
+      rr(c, this.boxB.x, this.boxB.y, this.boxB.w, this.boxB.h, 9); c.stroke(); c.restore();
+      txt('(0, 1)', this.boxA.x + this.boxA.w / 2, this.boxA.y + fs(16), fs(12.5), OK);
+      txt('(1, +∞)', this.boxB.x + this.boxB.w / 2, this.boxB.y + fs(16), fs(12.5), SEC);
+      if (this.done) {
+        var p = pace(this.doneAt);
+        txt('aᵇ', this.boxA.x + this.boxA.w / 2, this.boxA.y + this.boxA.h * 0.62, fs(19), p >= 1 ? TX : MU);
+        if (p >= 1) txt('bᵃ', this.boxB.x + this.boxB.w / 2, this.boxB.y + this.boxB.h * 0.62, fs(19), TX);
+        if (p === 0) {
+          txt('动手前：aᵇ 还没判，两个区间空着', W / 2, H * 0.70, fs(11), PRI);
+          txt('a 在 0 和 1 之间，b 大于 1，先看 aᵇ 落在哪边', W / 2, H * 0.82, fs(9.8), MU);
+        } else if (p === 1) {
+          txt('这一步：底数 < 1，指数越大值越小', W / 2, H * 0.70, fs(11), PRI);
+          txt('所以 aᵇ < 1，落进 (0, 1)；bᵃ 底数 > 1、指数为正', W / 2, H * 0.82, fs(9.8), MU);
+        } else {
+          txt('到位后：0 < aᵇ < 1，而 bᵃ > 1', W / 2, H * 0.70, fs(11.5), OK);
+          txt('两边一比，aᵇ 比 bᵃ 小，选 A、D', W / 2, H * 0.82, fs(9.8), MU);
+        }
+        hudIf('0 < aᵇ < 1，bᵃ > 1', p === 2 ? '两式都判完' : (p === 0 ? '先判 aᵇ' : 'aᵇ 落下去了'), p === 2);
+        feedIf('ok', p === 0 ? '规则先摆出来：底数在 0 和 1 之间时，指数越大值越小；底数大于 1 时，正指数得正且大于 1。'
+          : (p === 1 ? 'a 在 0 和 1 之间、指数 b>1，所以 aᵇ 一定小于 1，落在 (0,1) 里。'
+          : 'bᵃ 底数大于 1、指数 a 为正，于是 bᵃ 大于 1。所以 0<aᵇ<1<bᵃ，答案 A、D。'));
+        return;
+      }
+      var cx = this.drag ? this.drag.x : W / 2, cy = this.drag ? this.drag.y : H * 0.74;
+      this.blk = this.drag ? null : { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, cx - bw / 2, cy - bh / 2, bw, bh, 9); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, cx - bw / 2, cy - bh / 2, bw, bh, 9); c.stroke();
+      txt('aᵇ', cx, cy, fs(18), PRI);
+      txt('它落在哪个区间？', W / 2, H * 0.86, fs(10.5), MU);
+    },
+    down: function (x, y) {
+      var r = this.blk;
+      if (this.done || !r) return false;
+      if (x >= r.x - 12 && x <= r.x + r.w + 12 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+        this.drag = { x: x, y: y }; setHud('aᵇ', '拖进对应的区间'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var b = this.boxA, over = b && x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 12 && y <= b.y + b.h + 12;
+      setHud(over ? '0 < aᵇ < 1' : 'aᵇ', over ? '松手，落进 (0,1)' : '拖进框里', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var b = this.boxA;
+      if (b && x >= b.x - 14 && x <= b.x + b.w + 14 && y >= b.y - 14 && y <= b.y + b.h + 14) {
+        this.done = true; this.doneAt = performance.now();
+        setHud('0 < aᵇ < 1，bᵃ > 1', '两式都判完', true);
+        setFeed('ok', '底数小于 1、指数大于 1 → aᵇ 落在 0 到 1；底数大于 1、指数大于 0 → bᵃ 大于 1。答案 A、D。');
+        unlockChk(); return;
+      }
+      setFeed('no', '框选错了。a 在 0 和 1 之间，指数越大 aᵇ 越小，只能在 (0,1) 里。');
+      setHud('aᵇ', '放错位置了');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  var SCENES2 = [g2a, g2b, g2c, g2d];
+
+  /* ================= 第2关 · BOSS 3：超级方程 ================= */
+
+  /* 场景一：把 a 拖过等号 */
+  var g3a = {
+    drag: null, done: false, doneAt: -1e9, blk: null, goal: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.blk = null; },
+    preDone: function () { this.done = true; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, f = fs(19), ym = H * 0.34;
+      if (this.done) {
+        var p = pace(this.doneAt);
+        txt(p === 0 ? 'a + log₂a = 4' : 'log₂a = 4 − a', W / 2, H * 0.26, fs(18), TX);
+        txt(p === 0 ? '动手前：a 和 log₂a 搅在一起，一半指数一半对数' : '这一步：把 a 搬到等号右边，左边只剩 log₂a', W / 2, H * 0.45, fs(10.4), p === 0 ? MU : PRI);
+        txt(p === 2 ? '到位后：左边一条曲线，右边一条直线' : '接着看：搬开了才画得出图', W / 2, H * 0.62, fs(10.4), p === 2 ? OK : MU);
+        txt('交点横坐标就是 a', W / 2, H * 0.74, fs(10.4), p === 2 ? OK : MU);
+        txt('这一步的作用：两项吵在一起解不动，搬开才画得出图、读得出 a', W / 2, H * 0.90, fs(9.4), MU);
+        return;
+      }
+      var bw = fs(30), bh = fs(34);
+      var ax = this.drag ? this.drag.x : W * 0.22, ay = this.drag ? this.drag.y : ym;
+      this.blk = this.drag ? null : { x: ax - bw / 2, y: ay - bh / 2, w: bw, h: bh };
+      txt('+', ax + bw / 2 + fs(12), ym, fs(15), MU, 'left');
+      txt('log₂a', ax + bw / 2 + fs(26), ym, f, TX, 'left');
+      txt('=', W * 0.62, ym, f, TX);
+      txt('4', W * 0.78, ym, f, TX);
+      this.goal = { x: W * 0.70, y: ym - bh * 1.1, w: W * 0.24, h: bh * 2.2 };
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(47,95,208,.38)'; c.lineWidth = 1.3;
+      rr(c, this.goal.x, this.goal.y, this.goal.w, this.goal.h, 8); c.stroke(); c.restore();
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, ax - bw / 2, ay - bh / 2, bw, bh, 8); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, ax - bw / 2, ay - bh / 2, bw, bh, 8); c.stroke();
+      txt('a', ax, ay, fs(17), PRI);
+      txt('三项挤在左边，解不出来', W / 2, H * 0.72, fs(10.5), MU);
+    },
+    down: function (x, y) {
+      var r = this.blk;
+      if (this.done || !r) return false;
+      if (x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 10 && y <= r.y + r.h + 10) {
+        this.drag = { x: x, y: y }; setHud('a + log₂a = 4', '把 a 拖过等号'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var g = this.goal, over = g && x >= g.x - 12 && x <= g.x + g.w + 12 && y >= g.y - 12 && y <= g.y + g.h + 12;
+      setHud(over ? 'log₂a = 4 − a' : 'a + log₂a = 4', over ? '松手，a 搬过去了' : '拖到等号右边', over);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var g = this.goal;
+      if (g && x >= g.x - 16 && x <= g.x + g.w + 16 && y >= g.y - 16 && y <= g.y + g.h + 16) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('log₂a = 4 − a', '方程裂成两半了', true);
+        feedIf('ok', '到位了：左边只剩 log₂a，右边是 4 − a。这一步的作用是不搬开就画不了图，a 也读不出来。');
+        unlockChk(); return;
+      }
+      setFeed('no', 'a 没搬过去。三项挤在左边，解不出来也画不了图，这题就卡死了。');
+      setHud('a + log₂a = 4', '没搬过去');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景二：把直线拖进画面 */
+  var g3b = {
+    drag: null, done: false, doneAt: -1e9, off: -0.9, tgt: 0, ln: null,
+    init: function () { this.drag = null; this.done = false; this.doneAt = -1e9; this.off = -0.9; this.ln = null; },
+    preDone: function () { this.done = true; this.off = 0; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var pX = fs(30), pW = W - fs(60), gt = H * 0.12, gb = H * 0.74;
+      var px = function (x) { return pX + (x / 4.2) * pW; };
+      var py = function (v) { return gb - ((v + 1.2) / 4.6) * (gb - gt); };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(pX, gt); c.lineTo(pX, gb); c.moveTo(pX, py(0)); c.lineTo(pX + pW, py(0)); c.stroke();
+      var cfgs = [[2, PRI], [3, OK], [4, SEC]];
+      cfgs.forEach(function (cf) {
+        c.strokeStyle = cf[1]; c.lineWidth = 2.1; c.beginPath();
+        for (var i = 0; i <= 120; i++) {
+          var xv = 0.06 + 4.1 * i / 120, yv = Math.log(xv) / Math.log(cf[0]);
+          if (yv < -1.2 || yv > 3.4) continue;
+          var q1 = px(xv), q2 = py(yv);
+          if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+        }
+        c.stroke();
+      });
+      var lf = H < 260 ? fs(8.6) : fs(10.5);
+      txt('log₂x', px(3.45), py(1.95), lf, PRI, 'left');
+      txt('log₃x', px(2.30), py(1.18), lf, OK, 'left');
+      txt('log₄x', px(3.60), py(0.72), lf, SEC, 'left');
+      var off = this.done ? 0 : this.off;
+      var yy = 3 + off;
+      c.strokeStyle = '#8A5A00'; c.lineWidth = 2; c.setLineDash([6, 4]);
+      c.beginPath(); c.moveTo(px(0.05), py(yy - 0.05)); c.lineTo(px(4.2), py(yy - 4.2)); c.stroke();
+      c.setLineDash([]);
+      var lxv = W < 340 ? 3.30 : 2.0;
+      var lx = px(lxv), ly = py(yy - lxv);
+      c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.fillStyle = '#fff'; rr(c, lx - fs(20), ly - fs(11), fs(44), fs(22), 7); c.fill(); c.restore();
+      c.strokeStyle = LN; c.lineWidth = 1.2; rr(c, lx - fs(20), ly - fs(11), fs(44), fs(22), 7); c.stroke();
+      txt('y=3−x', lx + fs(2), ly, fs(10), '#8A5A00');
+      this.ln = this.drag ? null : { x: lx - fs(24), y: ly - fs(14), w: fs(52), h: fs(28) };
+      txt(this.done ? (p === 0 ? '动手前：虚线斜在外面，交点一个都进不来' : (p === 1 ? '这一步：把虚线抬到穿过三条曲线' : '到位后：直线就位，b、c 都在它上面')) : '把虚线直线拖到穿过三条曲线', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? '这一步的作用：直线摆对了，交点横坐标才是根' : '接着看：交点一出来，根就读到了', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      var r = this.ln;
+      if (this.done || !r) return false;
+      if (x >= r.x - 14 && x <= r.x + r.w + 14 && y >= r.y - 14 && y <= r.y + r.h + 14) {
+        this.drag = { x: x, y: y, o: this.off }; setHud('y = 3 − x', '上下拖，让交点落进画面'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.off = clamp(this.drag.o + (y - this.drag.y) / (H * 0.30), -1.2, 0.1);
+      setHud('y = 3 − x', Math.abs(this.off) < 0.16 ? '就这里，松手' : '还差一点', Math.abs(this.off) < 0.16);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (Math.abs(this.off) < 0.22) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('y = 3 − x 就位', '两条方程配齐', true);
+        feedIf('ok', '到位了：log₃x、log₄x 都配 y = 3 − x，log₂x 配 y = 4 − x。这一步的作用是直线摆对，交点横坐标才是根。');
+        unlockChk(); return;
+      }
+      setFeed('no', '直线位置不对。b + log₃b = 3 移项就是 log₃b = 3 − b，直线必须是 y = 3 − x。');
+      setHud('y = 3 − x', '位置还不对');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景三：拖竖线游标读交点 */
+  var g3c = {
+    drag: null, xc: 1.0, done: false, doneAt: -1e9, hit: false,
+    init: function () { this.drag = null; this.xc = 1.0; this.done = false; this.doneAt = -1e9; this.hit = false; },
+    preDone: function () { this.done = true; this.xc = 2.62; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var pX = fs(26), pW = W - fs(52), gt = H * 0.10, gb = H * 0.74;
+      var px = function (x) { return pX + (x / 4.4) * pW; };
+      var py = function (v) { return gb - ((v + 1.3) / 4.7) * (gb - gt); };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(pX, gt); c.lineTo(pX, gb); c.moveTo(pX, py(0)); c.lineTo(pX + pW, py(0)); c.stroke();
+      c.strokeStyle = '#8A5A00'; c.lineWidth = 1.5; c.setLineDash([5, 4]);
+      c.beginPath(); c.moveTo(px(0.05), py(3.95)); c.lineTo(px(3.95), py(0.05)); c.stroke();
+      c.beginPath(); c.moveTo(px(0.05), py(2.95)); c.lineTo(px(2.95), py(0.05)); c.stroke();
+      c.setLineDash([]);
+      var cfgs = [[2, PRI], [3, OK], [4, SEC]];
+      cfgs.forEach(function (cf) {
+        c.strokeStyle = cf[1]; c.lineWidth = 2; c.beginPath();
+        for (var i = 0; i <= 120; i++) {
+          var xv = 0.06 + 4.3 * i / 120, yv = Math.log(xv) / Math.log(cf[0]);
+          if (yv < -1.3 || yv > 3.3) continue;
+          var q1 = px(xv), q2 = py(yv);
+          if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+        }
+        c.stroke();
+      });
+      if (this.done) this.xc = p === 0 ? 1.60 : 2.62;
+      var near = Math.abs(this.xc - 2.62) < 0.09;
+      this.hit = near;
+      c.strokeStyle = near ? OK : '#7A6C58'; c.lineWidth = near ? 2.2 : 1.4;
+      c.setLineDash(near ? [] : [4, 3]);
+      c.beginPath(); c.moveTo(px(this.xc), gt); c.lineTo(px(this.xc), gb); c.stroke();
+      c.setLineDash([]);
+      var fx = px(this.xc);
+      [[2, 4, PRI], [3, 3, OK], [4, 3, SEC]].forEach(function (cf) {
+        var root = 1;
+        for (var k = 0; k < 40; k++) {
+          var fv = Math.log(root) / Math.log(cf[0]) - (cf[1] - root);
+          var dv = 1 / (root * Math.log(cf[0])) + 1;
+          if (isFinite(fv)) root -= fv / dv;
+        }
+        var pyq = py(Math.log(root) / Math.log(cf[0]));
+        c.fillStyle = cf[2]; c.beginPath(); c.arc(px(root), pyq, fs(3.4), 0, 6.2832); c.fill();
+      });
+      var tagx = Math.min(Math.max(fx, pX + fs(24)), W - fs(26));
+      txt('x ≈ ' + this.xc.toFixed(2), tagx, gt - fs(2), fs(12.5), near ? OK : MU);
+      txt(this.done ? (p === 0 ? '动手前：竖线停在 1.60，还没对上交点' : (p === 1 ? '这一步：把竖线挪到最右那个交点上' : '到位后：a ≈ 2.62 读到了')) : (near ? 'a ≈ 2.62 读到了' : '拖竖线到最右那个交点'), W / 2, H * 0.85, fs(10.2), (this.done ? (p === 2) : near) ? OK : (this.done ? PRI : MU));
+      if (this.done) txt(p === 2 ? '这一步的作用：交点横坐标就是 a，同法 c≈2.38、b≈2.26' : '接着看：对上交点，数字才算读准', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      if (x > fs(10) && x < W - fs(10) && y > H * 0.06 && y < H * 0.88) {
+        this.drag = { x: x, y: y }; setHud('x = ' + this.xc.toFixed(2), '往右拖，找交点'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      var pX = fs(26), pW = W - fs(52);
+      this.xc = clamp(0.3 + ((x - pX) / pW) * 4.4, 0.3, 4.2);
+      var near = Math.abs(this.xc - 2.62) < 0.09;
+      setHud('x ≈ ' + this.xc.toFixed(2), near ? '就是这里，松手' : '接着往右', near);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (Math.abs(this.xc - 2.62) < 0.12) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('a ≈ 2.62', '交点读出来了', true);
+        feedIf('ok', '到位了：交点横坐标就是 a，约 2.62；同法 c ≈ 2.38、b ≈ 2.26。这一步的作用是把三个根都读成数，才有得比。');
+        unlockChk(); return;
+      }
+      setFeed('no', '还没停在交点上。交点横坐标才是根，凭感觉读的数不能拿来比大小。');
+      setHud('x ≈ ' + this.xc.toFixed(2), '没停准');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景四：三张卡按大小归位 */
+  var g3d = {
+    drag: null, done: false, doneAt: -1e9, cards: [], slots: [], put: [null, null, null],
+    init: function () {
+      this.drag = null; this.done = false; this.doneAt = -1e9; this.put = [null, null, null];
+      this.cards = [{ v: 'a≈2.62', at: -1 }, { v: 'c≈2.38', at: -1 }, { v: 'b≈2.26', at: -1 }];
+    },
+    preDone: function () { this.done = true; this.drag = null; this.put = ['a≈2.62', 'c≈2.38', 'b≈2.26']; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var f = fs(13), sw = (W - fs(44)) / 3, sy = H * 0.20, sh = fs(40);
+      var names = ['最大', '中间', '最小'], want = ['a≈2.62', 'c≈2.38', 'b≈2.26'];
+      this.slots = [];
+      for (var i = 0; i < 3; i++) {
+        var sx = fs(22) + i * sw;
+        this.slots.push({ x: sx, y: sy, w: sw - fs(8), h: sh });
+        c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(47,95,208,.35)'; c.lineWidth = 1.3;
+        rr(c, sx, sy, sw - fs(8), sh, 8); c.stroke(); c.restore();
+        txt(names[i], sx + (sw - fs(8)) / 2, sy - fs(12), fs(10.5), MU);
+        if (this.put[i]) txt(this.put[i], sx + (sw - fs(8)) / 2, sy + sh / 2, f, OK);
+      }
+      var cy = H * 0.70;
+      for (var k = 0; k < 3; k++) {
+        var cd = this.cards[k];
+        if (cd.at >= 0) continue;
+        if (this.drag && this.drag.i === k) continue;
+        var cw = (W - fs(40)) / 3, cx = fs(20) + k * cw;
+        cd.rect = { x: cx, y: cy - fs(18), w: cw - fs(6), h: fs(36) };
+        c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+        c.fillStyle = '#fff'; rr(c, cd.rect.x, cd.rect.y, cd.rect.w, cd.rect.h, 9); c.fill(); c.restore();
+        c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, cd.rect.x, cd.rect.y, cd.rect.w, cd.rect.h, 9); c.stroke();
+        txt(cd.v, cd.rect.x + cd.rect.w / 2, cy, f, PRI);
+      }
+      if (this.drag) {
+        var cd2 = this.cards[this.drag.i];
+        txt(cd2.v, this.drag.x, this.drag.y, f, PRI);
+      }
+      txt(this.done ? (p === 0 ? '动手前：三张卡摊在下面，谁大谁小还没定' : (p === 1 ? '这一步：按最大 / 中间 / 最小一个个对上' : '到位后：a > c > b，选 A')) : '按从大到小把卡摆好', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? '这一步的作用：谁最靠右谁最大，顺序定了答案就定了' : '接着看：图片上最右的是 a，最左的是 b', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      for (var k = 0; k < 3; k++) {
+        var cd = this.cards[k];
+        if (cd.at >= 0 || !cd.rect) continue;
+        var r = cd.rect;
+        if (x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+          this.drag = { i: k, x: x, y: y }; setHud(cd.v, '拖进对应的位置'); return true;
+        }
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var s = null;
+      for (var i = 0; i < 3; i++) {
+        var r = this.slots[i];
+        if (r && x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 12 && y <= r.y + r.h + 12) { s = i; break; }
+      }
+      setHud(this.cards[this.drag.i].v, s === null ? '拖到上面的空位' : '松手落位', s !== null);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var want = ['a≈2.62', 'c≈2.38', 'b≈2.26'], s = -1;
+      for (var i = 0; i < 3; i++) {
+        var r = this.slots[i];
+        if (r && x >= r.x - 12 && x <= r.x + r.w + 12 && y >= r.y - 14 && y <= r.y + r.h + 14) { s = i; break; }
+      }
+      var v = this.cards[d.i].v;
+      if (s < 0) { setFeed('no', '卡没落进空位。'); setHud(v, '没落位'); return; }
+      if (want[s] !== v) {
+        setFeed('no', '位置不对。图上谁最靠右谁最大：a 最右、b 最左。');
+        setHud(v, '摆错了'); return;
+      }
+      this.put[s] = v; this.cards[d.i].at = s;
+      if (this.put[0] && this.put[1] && this.put[2]) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('a > c > b', '顺序排好了', true);
+        feedIf('ok', '到位了：a ≈ 2.62 > c ≈ 2.38 > b ≈ 2.26。底数越大图象越低、增长越慢，交点越靠左。这一步的作用是把根排成大小，答案 A 就出来了。');
+        unlockChk(); return;
+      }
+      setFeed('ok', '这一格对了，接着摆剩下的。');
+      setHud(v, '还差几张');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  var SCENES3 = [g3a, g3b, g3c, g3d];
+
+  /* ================= 第2关 · 终极 BOSS：偶函数比三个数 ================= */
+
+  /* 场景一：把右半条曲线折到左边 */
+  var g4a = {
+    drag: null, off: 0, done: false, doneAt: -1e9, curve: null,
+    init: function () { this.drag = null; this.off = 0; this.done = false; this.doneAt = -1e9; this.curve = null; },
+    preDone: function () { this.done = true; this.off = 0; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var pX = W / 2, gt = H * 0.12, gb = H * 0.76;
+      var px = function (x) { return pX + x * (W * 0.16); };
+      var py = function (v) { return gb - (v / 2.6) * (gb - gt); };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(pX, gt - fs(6)); c.lineTo(pX, gb); c.moveTo(fs(16), py(0)); c.lineTo(W - fs(16), py(0)); c.stroke();
+      var mirror = this.done ? 0 : this.off;
+      c.strokeStyle = PRI; c.lineWidth = 2.4; c.beginPath();
+      for (var i = 0; i <= 80; i++) {
+        var xv = 2.2 * i / 80, yv = Math.pow(1.25, xv) + xv * xv;
+        var q1 = px(xv) - mirror * (W * 0.16), q2 = py(yv);
+        if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+      }
+      c.stroke();
+      if (this.done) {
+        c.strokeStyle = OK; c.lineWidth = 2.4; c.beginPath();
+        for (var j = 0; j <= 80; j++) {
+          var xv2 = -2.2 * j / 80, yv2 = Math.pow(1.25, Math.abs(xv2)) + xv2 * xv2;
+          var r1 = px(xv2), r2 = py(yv2);
+          if (j === 0) c.moveTo(r1, r2); else c.lineTo(r1, r2);
+        }
+        c.stroke();
+      }
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1; c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(px(1.6) - mirror * (W * 0.16), py(Math.pow(1.25, 1.6) + 2.56)); c.lineTo(fs(16), py(Math.pow(1.25, 1.6) + 2.56)); c.stroke();
+      c.setLineDash([]);
+      this.curve = this.drag ? null : { x: pX, y: gt, w: W * 0.34, h: gb - gt };
+      txt(this.done ? (p === 0 ? '动手前：只有 x > 0 那半截曲线' : (p === 1 ? '这一步：把右半往左折过去' : '到位后：两边一模一样')) : 'f(x) = (5/4)^|x| + x²', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? 'f 是偶函数：这一步的作用是只算 x > 0 那一半就够' : '接着看：|−x| = |x|，(−x)² = x²，值一点没变', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done || x < W / 2 - fs(12)) return false;
+      this.drag = { x: x, y: y, o: this.off }; setHud('f(x) = (5/4)^|x| + x²', '往左折'); return true;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      var dx = (x - this.drag.x) / (W * 0.16);
+      this.off = clamp(-dx, -2.4, 2.4);
+      setHud('折到左边', this.off > 1.9 ? '松手，看它合不合' : '接着往左', this.off > 1.9);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (this.off > 1.9) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('f 是偶函数', '两边重合', true);
+        feedIf('ok', '到位了：两边完全重合，|x| 和 x² 都是偶的，所以 f 是偶函数。这一步的作用是往后只算 x > 0 那一半就够。');
+        unlockChk(); return;
+      }
+      setFeed('no', '还没折到位。折不过去就说明它不是偶函数，后面丢掉负号这一步就不成立。');
+      setHud('f(x) = (5/4)^|x| + x²', '没折到底');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景二：绝对值滚筒横扫三张卡 */
+  var g4b = {
+    drag: null, x: 0, done: false, doneAt: -1e9, mark: [false, false, false],
+    init: function () { this.drag = null; this.x = 0; this.done = false; this.doneAt = -1e9; this.mark = [false, false, false]; },
+    preDone: function () { this.done = true; this.mark = [true, true, true]; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var raw = ['ln(1/3)', 'log₃(1/2)', '3^1.2'], abs = ['|ln3| ≈ 1.10', '|log₃2| ≈ 0.63', '3.74'];
+      var y0 = H * 0.20, g = H * 0.19, fw = fs(13);
+      for (var i = 0; i < 3; i++) {
+        var y = y0 + i * g;
+        txt(raw[i], W / 2 - fs(12), y, fw, this.mark[i] ? MU : TX, 'right');
+        if (this.mark[i]) txt('→ ' + abs[i], W / 2 + fs(12), y, fw, OK, 'left');
+      }
+      var rx = this.done ? -fs(40) : (this.drag ? this.drag.x : W - fs(34));
+      if (!this.done) {
+        c.save(); c.fillStyle = 'rgba(23,133,90,.10)'; c.strokeStyle = OK; c.lineWidth = 2;
+        c.setLineDash([5, 4]);
+        rr(c, rx - fs(16), y0 - fs(22), fs(32), g * 2 + fs(44), 8); c.fill(); c.stroke(); c.restore();
+        txt('| |', rx, y0 + g * 0.9, fs(15), OK);
+      }
+      txt(this.done ? (p === 0 ? '动手前：前两个的自变量都是负的' : (p === 1 ? '这一步：滚筒扫过去，负号全吃掉' : '到位后：三个自变量全非负')) : '把滚筒从右往左扫过去', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? '这一步的作用：偶函数只认 |x|，负号扔掉才好比大小' : '接着看：|ln3| ≈ 1.10、|log₃2| ≈ 0.63、3.74', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      var rx = W - fs(34);
+      if (x >= rx - fs(30) && y > H * 0.08 && y < H * 0.86) {
+        this.drag = { x: x, y: y }; setHud('ln(1/3) = −1.10', '往左扫，扫过一张变一张'); return true;
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var y0 = H * 0.20, g = H * 0.19, n = 0;
+      for (var i = 0; i < 3; i++) {
+        if (x < W * 0.62 && Math.abs(y - (y0 + i * g)) < g * 0.7) this.mark[i] = true;
+        if (this.mark[i]) n++;
+      }
+      setHud('已取绝对值 ' + n + ' / 3', n === 3 ? '松手，三个都变正了' : '接着往左扫', n === 3);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (this.mark[0] && this.mark[1] && this.mark[2]) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('三个自变量全非负', '负号吃掉了', true);
+        feedIf('ok', '到位了：|ln(1/3)| = ln3 ≈ 1.10，|log₃(1/2)| = log₃2 ≈ 0.63，3^1.2 ≈ 3.74。这一步的作用是负号一扔，三个数才能摆上数轴。');
+        unlockChk(); return;
+      }
+      setFeed('no', '还有卡没扫到。偶函数只认 |x|，负号不扔掉就没法比大小。');
+      setHud('还有漏的', '没扫完');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景三：量尺横扫数轴 */
+  var g4c = {
+    drag: null, x: 0, done: false, doneAt: -1e9, reach: 0,
+    init: function () { this.drag = null; this.x = 0; this.done = false; this.doneAt = -1e9; this.reach = 0; },
+    preDone: function () { this.done = true; this.reach = 3; this.drag = null; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var pX = fs(24), pW = W - fs(48), ay = H * 0.46;
+      var px = function (v) { return pX + (v / 4.2) * pW; };
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(pX, ay); c.lineTo(pX + pW, ay); c.stroke();
+      [0, 1, 2, 3, 4].forEach(function (v) {
+        c.beginPath(); c.moveTo(px(v), ay - 4); c.lineTo(px(v), ay + 4); c.stroke();
+        txt(String(v), px(v), ay + fs(18), fs(10), MU);
+      });
+      var pts = [[0.63, 'log₃2', OK], [1.10, 'ln3', PRI], [3.74, '3^1.2', SEC]];
+      var cut = this.done ? 5 : this.reach;
+      pts.forEach(function (o) {
+        var on = o[0] <= cut;
+        c.fillStyle = on ? o[2] : '#CFC4AE';
+        c.beginPath(); c.arc(px(o[0]), ay, fs(4.6), 0, 6.2832); c.fill();
+        txt(o[0].toFixed(2), px(o[0]), ay - fs(24), fs(11), on ? o[2] : MU);
+        txt(o[1], px(o[0]), ay - fs(40), fs(9.5), on ? MU : '#CFC4AE');
+      });
+      var cx = this.done ? pX + pW : (this.drag ? this.drag.x : pX);
+      c.save(); c.strokeStyle = '#8A5A00'; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(cx, ay - fs(52)); c.lineTo(cx, ay + fs(30)); c.stroke(); c.restore();
+      txt('量尺', cx, ay + fs(44), fs(10.5), '#8A5A00');
+      txt(this.done ? (p === 0 ? '动手前：三个点还没量，长短不明' : (p === 1 ? '这一步：量尺从左扫到右，三个都点亮' : '到位后：0.63 < 1.10 < 3.74')) : '把量尺从最左拖到最右', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? '这一步的作用：函数递增，数轴上的长短就是大小' : '接着看：谁的点更靠右，谁就更大', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      this.drag = { x: x, y: y, o: this.x }; setHud('从左往右量', '把三个点都量一遍'); return true;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      var pX = fs(24), pW = W - fs(48);
+      this.drag.x = x;
+      this.x = clamp(((x - pX) / pW) * 4.2, 0, 4.2);
+      this.reach = Math.max(this.reach, this.x);
+      setHud('量到 ' + this.x.toFixed(2), this.reach > 3.8 ? '松手，三个都量完了' : '接着往右', this.reach > 3.8);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      if (this.reach > 3.8) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('0.63 < 1.10 < 3.74', '三个长度排好了', true);
+        feedIf('ok', '到位了：log₃2 ≈ 0.63 < ln3 ≈ 1.10 < 3^1.2 ≈ 3.74。这一步的作用是数轴上一摆，长短就是大小。');
+        unlockChk(); return;
+      }
+      setFeed('no', '还没量到最右。三个数必须都摆上数轴，才看得出谁大谁小。');
+      setHud('量到 ' + this.x.toFixed(2), '没量完');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  /* 场景四：三张结果卡按从小到大归位 */
+  var g4d = {
+    drag: null, done: false, doneAt: -1e9, cards: [], slots: [], put: [null, null, null],
+    init: function () {
+      this.drag = null; this.done = false; this.doneAt = -1e9; this.put = [null, null, null];
+      this.cards = [{ v: 'b', at: -1 }, { v: 'c', at: -1 }, { v: 'a', at: -1 }];
+    },
+    preDone: function () { this.done = true; this.drag = null; this.put = ['b', 'a', 'c']; },
+    isDragging: function () { return !!this.drag; },
+    draw: function () {
+      var c = ctx, p = this.done ? pace(this.doneAt) : 0;
+      var f = fs(15), sw = (W - fs(44)) / 3, sy = H * 0.20, sh = fs(40);
+      var names = ['最小', '中间', '最大'];
+      this.slots = [];
+      for (var i = 0; i < 3; i++) {
+        var sx = fs(22) + i * sw;
+        this.slots.push({ x: sx, y: sy, w: sw - fs(8), h: sh });
+        c.save(); c.setLineDash([5, 4]); c.strokeStyle = 'rgba(23,133,90,.38)'; c.lineWidth = 1.3;
+        rr(c, sx, sy, sw - fs(8), sh, 8); c.stroke(); c.restore();
+        txt(names[i], sx + (sw - fs(8)) / 2, sy - fs(12), fs(10.5), MU);
+        if (this.put[i]) txt('f(' + this.put[i] + ')', sx + (sw - fs(8)) / 2, sy + sh / 2, f, OK);
+      }
+      var cy = H * 0.70;
+      for (var k = 0; k < 3; k++) {
+        var cd = this.cards[k];
+        if (cd.at >= 0 || (this.drag && this.drag.i === k)) continue;
+        var cw = (W - fs(40)) / 3, cx = fs(20) + k * cw;
+        cd.rect = { x: cx, y: cy - fs(18), w: cw - fs(6), h: fs(36) };
+        c.save(); c.shadowColor = 'rgba(120,100,70,.18)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+        c.fillStyle = '#fff'; rr(c, cd.rect.x, cd.rect.y, cd.rect.w, cd.rect.h, 9); c.fill(); c.restore();
+        c.strokeStyle = LN; c.lineWidth = 1.3; rr(c, cd.rect.x, cd.rect.y, cd.rect.w, cd.rect.h, 9); c.stroke();
+        txt('f(' + cd.v + ')', cd.rect.x + cd.rect.w / 2, cy, f, PRI);
+      }
+      if (this.drag) txt('f(' + this.cards[this.drag.i].v + ')', this.drag.x, this.drag.y, f, PRI);
+      txt(this.done ? (p === 0 ? '动手前：三张结果卡还没排' : (p === 1 ? '这一步：按最小 / 中间 / 最大一个个对上' : '到位后：b < a < c，选 D')) : '按从小到大把卡摆好', W / 2, H * 0.85, fs(10.2), this.done ? (p === 2 ? OK : PRI) : MU);
+      if (this.done) txt(p === 2 ? '这一步的作用：自变量顺序照抄，答案 D 就到手' : '接着看：0.63 < 1.10 < 3.74，f 递增，顺序照抄', W / 2, H * 0.95, fs(9.4), MU);
+    },
+    down: function (x, y) {
+      if (this.done) return false;
+      for (var k = 0; k < 3; k++) {
+        var cd = this.cards[k];
+        if (cd.at >= 0 || !cd.rect) continue;
+        var r = cd.rect;
+        if (x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 12 && y <= r.y + r.h + 12) {
+          this.drag = { i: k, x: x, y: y }; setHud('f(' + cd.v + ')', '拖进对应的位置'); return true;
+        }
+      }
+      return false;
+    },
+    move: function (x, y) {
+      if (!this.drag) return;
+      this.drag.x = x; this.drag.y = y;
+      var s = null;
+      for (var i = 0; i < 3; i++) {
+        var r = this.slots[i];
+        if (r && x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 12 && y <= r.y + r.h + 12) { s = i; break; }
+      }
+      setHud('f(' + this.cards[this.drag.i].v + ')', s === null ? '拖到上面的空位' : '松手落位', s !== null);
+    },
+    up: function (x, y) {
+      var d = this.drag; this.drag = null; if (!d) return;
+      var want = ['b', 'a', 'c'], s = -1;
+      for (var i = 0; i < 3; i++) {
+        var r = this.slots[i];
+        if (r && x >= r.x - 12 && x <= r.x + r.w + 12 && y >= r.y - 14 && y <= r.y + r.h + 14) { s = i; break; }
+      }
+      var v = this.cards[d.i].v;
+      if (s < 0) { setFeed('no', '卡没落进空位。'); setHud('f(' + v + ')', '没落位'); return; }
+      if (want[s] !== v) {
+        setFeed('no', '顺序不对。自变量 0.63 < 1.10 < 3.74，f 递增，顺序照抄。');
+        setHud('f(' + v + ')', '摆错了'); return;
+      }
+      this.put[s] = v; this.cards[d.i].at = s;
+      if (this.put[0] && this.put[1] && this.put[2]) {
+        this.done = true; this.doneAt = performance.now();
+        hudIf('b < a < c', '答案定了', true);
+        feedIf('ok', '到位了：b = f(0.63) < a = f(1.10) < c = f(3.74)。这一步的作用是自变量顺序照抄，答案 D；第2关到这里全部打完。');
+        unlockChk(); return;
+      }
+      setFeed('ok', '这一格对了，接着摆。');
+      setHud('f(' + v + ')', '还差几张');
+    },
+    cancel: function () { this.drag = null; }
+  };
+
+  var SCENES4 = [g4a, g4b, g4c, g4d];
+
+  BOSSES[0].scenes = SCENES; BOSSES[1].scenes = SCENES2; BOSSES[2].scenes = SCENES3; BOSSES[3].scenes = SCENES4;
+  function SC() { return (BOSSES[S.boss].scenes || SCENES)[S.step]; }
+
+  /* ============ 推导链：每步都看见整条式子，高亮本步要换的片段 ============ */
+  /* 推导链随 BOSS 切换，内容见 BOSSES[i].chain */
+  var CHAIN = BOSSES[S.boss].chain;
+  var CH = { h: 0, shake: -1e9, pop: -1e9, passed: null, raf: 0, ky: 0, kf: 0, until: 0 };
+  var KICK = { TRAVEL: 130, HIT: 300, LAND: 470, GOLD: 620, END: 900 };
+  function mix(a, b, p) { return Math.round(a + (b - a) * p); }
+
+  /* 过程三拍：到位后按时间把整件事演一遍，0=动手前长什么样，1=这一步做了什么，2=到位后长什么样 */
+  function beat(t0, ms1, ms2) {
+    var d = performance.now() - t0;
+    if (d < ms1) return 0;
+    if (d < ms2) return 1;
+    return 2;
+  }
+
+  /* 三拍节奏：慢一点，每拍都给足反应时间（旧 1.2s / 2.6s → 2.4s / 5.2s） */
+  var BEATF = null;                 /* 非 null 时强制画某一拍，用于三段并列重绘 */
+  var PACE1 = 2400, PACE2 = 5200;
+  function pace(t0) {
+    if (BEATF !== null) return BEATF;
+    if (!t0 || t0 < 0) return 0;
+    return beat(t0, PACE1, PACE2);
+  }
+  /* 顶部三拍进度条：一直挂在画面上方，随着这一步的推进依次点亮，做完三格全绿 */
+  var BTN = ['\u2460 \u52a8\u624b\u524d', '\u2461 \u8fd9\u4e00\u6b65', '\u2462 \u5230\u4f4d\u540e'];
+  var BTP = ['\u2460 ', '\u2461 ', '\u2462 '];
+  /* 16 步各自的三拍说法：① 动手前长什么样 → ② 这一步做了什么 → ③ 到位后长什么样 */
+  var BT3 = [
+    [['指数挂肩上', '三边取 lg', '落到系数位'], ['三行散着', '串成连等', '共用一个 k'],
+     ['k 压分子上', '上下翻个个', 'k 沉到分母'], ['两项分着', '叠成一项', '合出 1/z']],
+    [['曲线往上升', 'a 拖过 1', '曲线往下掉'], ['截距在轴上', '压到轴下方', '定出 b>1'],
+     ['只过一象限', '拖进虚线框', '二三四全过'], ['a\u1d47 没落位', '拖进 0~1', '0<a\u1d47<1']],
+    [['a 挤在左边', '拖过等号', '裂成两线'], ['只有曲线', '拉进直线', '交点就是根'],
+     ['交点没读', '游标停上去', '读出 a c b'], ['三卡没摆', '按位置摆', 'a>c>b']],
+    [['只画了一半', '右半折过去', '两边重合'], ['三个带负号', '滚筒扫过', '全捋成非负'],
+     ['长短没量', '量尺扫过', '长短排好'], ['结果没定', '按大小摆', 'b<a<c']]
+  ];
+  function beatBar(on) {
+    var el = $('#beatbar');
+    if (!el) return;
+    if (el.style.display !== 'flex') el.style.display = 'flex';
+    var t0 = (sc && sc.doneAt) || 0;
+    var k = (t0 > 0) ? beat(t0, PACE1, PACE2) : 0;
+    var row = (BT3[S.boss] || [])[S.step] || ['动手前', '这一步', '到位后'];
+    var its = el.getElementsByTagName('i');
+    for (var n = 0; n < its.length; n++) {
+      var lab = BTP[n] + (row[n] || BTN[n].slice(2));
+      if (its[n].textContent !== lab) its[n].textContent = lab;
+      var v = n < k ? 2 : (n === k ? 1 : 0);
+      if (k >= 2) v = 2;
+      var vs = String(v);
+      if (its[n].getAttribute('data-v') !== vs) {
+        its[n].setAttribute('data-v', vs);
+        its[n].className = (v === 2 ? 'done' : (v === 1 ? 'now' : ''));
+      }
+    }
+  }
+  /* 到位后持续重绘，把三拍走完；多个请求叠加时取最晚的结束点，不会被中途打断 */
+  function kick(ms) {
+    var now = performance.now(), dur = ms || 1260;
+    CH.until = Math.max(CH.until || 0, now + dur);
+    if (CH.raf) return;
+    CH.raf = 1;
+    var loop = function () {
+      refresh();
+      if (performance.now() < CH.until) requestAnimationFrame(loop); else CH.raf = 0;
+    };
+    requestAnimationFrame(loop);
+  }
+  function hudIf(v, h, ok) {
+    if ($('#hudV').textContent !== v || $('#hudH').textContent !== h) setHud(v, h, ok);
+  }
+  function feedIf(cls, msg) {
+    if ($('#feedTxt').textContent === msg) return;
+    setFeed(cls, msg);
+  }
+
+  function chainRow(s, hl, y, f, st) {
+    var c = ctx, i = hl ? s.indexOf(hl) : -1;
+    var pre = i >= 0 ? s.slice(0, i) : s, mid = i >= 0 ? hl : '', post = i >= 0 ? s.slice(i + hl.length) : '';
+    var px = f * 0.32, out = { mid: null };
+    c.save();
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    c.font = '800 ' + f + 'px ' + FONT;
+    var w1 = c.measureText(pre).width, w2 = mid ? c.measureText(mid).width : 0, w3 = c.measureText(post).width;
+    var bw = mid ? w2 + px * 2 : 0, total = w1 + bw + w3, x = W / 2 - total / 2;
+    var al = st.alpha == null ? 1 : st.alpha;
+    c.globalAlpha = al;
+    c.fillStyle = st.col || TX; c.fillText(pre, x, y);
+    if (mid) {
+      var sc = st.scale || 1, bh = f * 1.68, r = f * 0.36;
+      c.save();
+      c.translate(x + w1 + bw / 2, y); c.scale(sc, sc);
+      if (st.fill) { c.fillStyle = st.fill; rr(c, -bw / 2, -bh / 2, bw, bh, r); c.fill(); }
+      if (st.stroke) { c.strokeStyle = st.stroke; c.lineWidth = 1.4; rr(c, -bw / 2, -bh / 2, bw, bh, r); c.stroke(); }
+      c.font = '800 ' + f + 'px ' + FONT; c.fillStyle = st.midCol || TX; c.textAlign = 'center';
+      c.fillText(mid, 0, 0.5);
+      c.restore();
+      out.mid = { x: x + w1 + bw / 2, y: y, w: bw * sc, h: bh };
+    }
+    c.globalAlpha = al; c.textAlign = 'left';
+    c.font = '800 ' + f + 'px ' + FONT; c.fillStyle = st.col || TX;
+    c.fillText(post, x + w1 + bw, y);
+    c.restore();
+    return out;
+  }
+
+  /* ===== 第 3 步：lg10 飞过去踢掉占位 1，落座成金色 1 ===== */
+  function kickGeom() {
+    var f = CH.kf, y = CH.ky;
+    var pre = 'a\u00b7lg2 = ', post = ' \u2212 lg2', mid = '1';
+    var px0 = f * 0.32, bh = f * 1.68, rd = f * 0.36;
+    var w1 = tw(pre, f), w2 = tw(mid, f), w3 = tw(post, f);
+    var bw = w2 + px0 * 2, total = w1 + bw + w3, x0 = W / 2 - total / 2;
+    return { f: f, y: y, pre: pre, post: post, w1: w1, bw: bw, bh: bh, rd: rd, x0: x0,
+      cx: x0 + w1 + bw / 2, px0: px0 };
+  }
+
+  function drawKick(pop) {
+    var G = kickGeom(), c = ctx, f = G.f, y = G.y, cx = G.cx, bw = G.bw, bh = G.bh, rd = G.rd;
+    if (!f || !y) return;
+    c.save();
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    c.font = '800 ' + f + 'px ' + FONT; c.fillStyle = TX;
+    c.fillText(G.pre, G.x0, y);
+    c.globalAlpha = 1;
+    c.fillText(G.post, G.x0 + G.w1 + bw, y);
+    c.restore();
+
+    /* 灰色占位 1：被撞飞 */
+    if (pop < KICK.LAND + 140) {
+      var kp = clamp((pop - KICK.HIT) / 220, 0, 1);
+      c.save();
+      c.globalAlpha = 1 - kp;
+      c.translate(cx + 24 * kp, y - 30 * kp - 6 * kp * kp);
+      c.rotate(-0.6 * kp);
+      c.fillStyle = '#F1EEE6'; rr(c, -bw / 2, -bh / 2, bw, bh, rd); c.fill();
+      c.strokeStyle = '#C9BCA4'; c.lineWidth = 1.2; c.setLineDash([4, 3]);
+      rr(c, -bw / 2, -bh / 2, bw, bh, rd); c.stroke(); c.setLineDash([]);
+      txt('1', 0, 0.5, f, '#A2937B', 'center');
+      c.restore();
+    }
+
+    /* 落座：金色 1 + 薄光 + 光环，末尾转绿 */
+    if (pop >= KICK.LAND) {
+      var lp = clamp((pop - KICK.LAND) / 150, 0, 1);
+      var gp = clamp((pop - KICK.GOLD) / (KICK.END - KICK.GOLD), 0, 1);
+      var sy = 1 - 0.14 * Math.sin(Math.PI * Math.min(1, lp)) * (1 - lp * 0.5);
+      var r1 = mix(226, 23, gp), g1 = mix(168, 133, gp), b1 = mix(42, 90, gp);
+      var fa = 0.86 - 0.71 * gp, sa = 0.95 - 0.45 * gp;
+      if (gp < 1) {
+        var lg = c.createLinearGradient(cx - bw, 0, cx + bw, 0);
+        lg.addColorStop(0, 'rgba(226,168,42,0)');
+        lg.addColorStop(0.5, 'rgba(226,168,42,' + (0.48 * (1 - gp)).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(226,168,42,0)');
+        c.save(); c.fillStyle = lg;
+        c.fillRect(cx - bw, y + bh / 2 + f * 0.08, bw * 2, f * 0.4);
+        c.restore();
+      }
+      if (pop < KICK.LAND + 300) {
+        var rp = (pop - KICK.LAND) / 300;
+        c.save();
+        c.strokeStyle = 'rgba(226,168,42,' + (0.55 * (1 - rp)).toFixed(3) + ')';
+        c.lineWidth = 2.4;
+        c.beginPath(); c.arc(cx, y, bw * (0.5 + 1.15 * rp), 0, 6.2832); c.stroke();
+        c.restore();
+      }
+      c.save();
+      c.translate(cx, y); c.scale(1, sy);
+      c.fillStyle = 'rgba(' + r1 + ',' + g1 + ',' + b1 + ',' + fa.toFixed(3) + ')';
+      rr(c, -bw / 2, -bh / 2, bw, bh, rd); c.fill();
+      c.strokeStyle = 'rgba(' + r1 + ',' + g1 + ',' + b1 + ',' + sa.toFixed(3) + ')';
+      c.lineWidth = 1.6; rr(c, -bw / 2, -bh / 2, bw, bh, rd); c.stroke();
+      c.fillStyle = gp < 0.55 ? '#FFFFFF' : OK;
+      c.font = '800 ' + f + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('1', 0, 0.5);
+      c.restore();
+    }
+  }
+
+  /* 飞行碎片画在场景之上，避免飞过画布区时被覆盖 */
+  function kickFly() {
+    if (S.boss !== 0 || S.step !== 2 || !CH.passed) return;
+    var pop = performance.now() - CH.pop;
+    if (!(pop >= 0 && pop < KICK.LAND)) return;
+    var G = kickGeom(), f = G.f, y = G.y, c = ctx;
+    if (!f || !y) return;
+    var s0 = SC(), g = (s0 && s0.geo && typeof s0.geo !== 'function') ? s0.geo : null;
+    var sx = g ? g.padL + (10 / 12) * g.iw : G.cx + 46;
+    var sy = g ? g.padT + (0.2 / 2.4) * g.ih + CH.h : y + 60;
+    var p = clamp((pop - KICK.TRAVEL) / (KICK.LAND - KICK.TRAVEL), 0, 1);
+    var e = 1 - Math.pow(1 - p, 2.1);
+    var cxp = (sx + G.cx) / 2 + 20, cyp = Math.min(sy, y) - 28;
+    var fw = tw('lg10', f) + G.px0 * 2;
+    var sc = 0.62 + 0.38 * e;
+    var at = function (q) {
+      var u = 1 - q;
+      return { x: u * u * sx + 2 * u * q * cxp + q * q * G.cx, y: u * u * sy + 2 * u * q * cyp + q * q * y };
+    };
+    [0.16, 0.28].forEach(function (d, k) {
+      var q = clamp(e - d, 0, 1), pp = at(q);
+      c.save(); c.globalAlpha = k ? 0.1 : 0.2;
+      c.fillStyle = '#E2A82A';
+      c.beginPath(); c.arc(pp.x, pp.y, (4.4 - k * 1.2) * (0.6 + 0.4 * sc), 0, 6.2832); c.fill();
+      c.restore();
+    });
+    var pt = at(e);
+    c.save();
+    c.translate(pt.x, pt.y); c.scale(sc, sc);
+    c.fillStyle = '#FFF6E2';
+    rr(c, -fw / 2, -G.bh / 2, fw, G.bh, G.rd); c.fill();
+    c.strokeStyle = '#E2A82A'; c.lineWidth = 1.8;
+    rr(c, -fw / 2, -G.bh / 2, fw, G.bh, G.rd); c.stroke();
+    txt('lg10', 0, 0.5, f, '#B4771A', 'center');
+    c.restore();
+  }
+
+  function drawChain() {
+    var c = ctx, i = S.step, C = CHAIN[i], now = performance.now();
+    /* 第 1 步不再画顶部链式提示条（与画布内三式重复） */
+    if (S.boss === 0 && S.step === 0) { CH.h = 0; return 0; }
+    var f = clamp(fs(14.5), 11.2, 15), lh = f * 1.95, padT = f * 0.6, padB = f * 0.52;
+    var subF = f * 0.8, showSub = H >= 168, subH = showSub ? subF * 1.8 : 0;
+    var h = Math.round(padT + lh + subH + padB);
+    CH.h = h;
+
+    c.save();
+    var gd = c.createLinearGradient(0, 0, 0, h);
+    gd.addColorStop(0, '#FCF7EB'); gd.addColorStop(1, '#F6EFDD');
+    c.fillStyle = gd; c.fillRect(0, 0, W, h);
+    c.strokeStyle = '#E6DBC3'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(0, h - 0.5); c.lineTo(W, h - 0.5); c.stroke();
+    c.fillStyle = CH.passed ? OK : PRI;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(5, 0); c.lineTo(5, h); c.lineTo(0, h); c.closePath(); c.fill();
+    c.restore();
+
+    var sk = 0, dt = now - CH.shake;
+    if (dt < 540) sk = Math.sin(now / 22) * 6 * (1 - dt / 540);
+    var pop = now - CH.pop, inPop = pop >= 0 && pop < 900;
+    var y1 = padT + lh / 2, y2 = y1 + lh * 0.82 + subF * 0.35;
+    CH.ky = y1; CH.kf = f;
+
+    if (!CH.passed) {
+      var pulse = 0.12 + 0.09 * (0.5 + 0.5 * Math.sin(now / 240));
+      chainRow(C.a, C.hA, y1 + sk, f, {
+        col: TX, midCol: PRI, fill: 'rgba(47,95,208,' + pulse.toFixed(3) + ')',
+        stroke: 'rgba(47,95,208,.45)'
+      });
+      if (showSub) chainRow('做完就是 → ' + C.b, C.hB, y2, subF, { col: '#A2937B', midCol: '#7E9AC8', alpha: 0.95 });
+    } else {
+      var sc2 = 1, ringP = -1;
+      var kickAnim = (S.boss === 0 && i === 2 && pop >= 0 && pop < KICK.END);
+      if (kickAnim) drawKick(pop);
+      if (inPop && pop < 260) { ringP = pop / 260; sc2 = 1 + 0.14 * Math.sin(pop / 260 * Math.PI); }
+      var fill = 'rgba(23,133,90,.15)', stroke = 'rgba(23,133,90,.5)';
+      if (inPop && pop < 420) {
+        var k = 1 - pop / 420;
+        fill = 'rgba(226,168,42,' + (0.52 * k + 0.14).toFixed(3) + ')';
+        stroke = 'rgba(226,168,42,' + (0.85 * k).toFixed(3) + ')';
+      }
+      var row = kickAnim ? null : chainRow(C.b, C.hB, y1, f, { col: TX, midCol: OK, fill: fill, stroke: stroke, scale: sc2 });
+      if (showSub) {
+        var nb = i < CHAIN.length - 1 ? CHAIN[i + 1] : null;
+        if (nb) chainRow('下一步 → ' + C.n, C.nk, y2, subF, { col: '#A2937B', midCol: PRI, alpha: inPop ? 0.5 : 0.95 });
+        else chainRow('收工 → ' + CS().fin.t, CS().fin.k, y2, subF, { col: '#A2937B', midCol: OK, alpha: inPop ? 0.5 : 0.95 });
+      }
+      if (!kickAnim && ringP >= 0 && row.mid) {
+        c.save();
+        c.strokeStyle = 'rgba(226,168,42,' + (0.72 * (1 - ringP)).toFixed(3) + ')';
+        c.lineWidth = 3;
+        c.beginPath(); c.arc(row.mid.x, row.mid.y, row.mid.w * (0.45 + 1.9 * ringP), 0, 6.2832); c.stroke();
+        c.restore();
+        for (var q = 0; q < 4; q++) {
+          var ang = -Math.PI * 0.9 + q * 0.6, rad = row.mid.w * (0.3 + 1.4 * ringP);
+          c.save(); c.globalAlpha = 0.9 * (1 - ringP);
+          c.fillStyle = '#E2A82A';
+          c.beginPath(); c.arc(row.mid.x + Math.cos(ang) * rad, row.mid.y + Math.sin(ang) * rad, 2.8 * (1 - ringP) + 0.8, 0, 6.2832); c.fill();
+          c.restore();
+        }
+      }
+      if (pop >= 900) CH.pop = -1e9;
+    }
+    var hd = $('#hud'); if (hd) hd.style.top = (S.boss === 0 && S.step === 2) ? '' : (h + 6) + 'px';
+    return h;
+  }
+
+  function unlockChk() { var b = $('#chkBtn'); if (!DONE()[S.step]) { b.disabled = false; b.textContent = '收下这一步'; } kick(PACE2 + 1200); }
+
+  function offY(r) {
+    if (!r) return null;
+    var o = { x: r.x, y: r.y + (CH.hDraw || 0), w: r.w, h: r.h };
+    return o;
+  }
+
+  function refresh() {
+    if (!sc) return;
+    var passed = !!(sc.done || sc.snap || sc.moved);
+    var wrapEl = $('#wrap');
+    if (CH.passed !== passed) {
+      if (passed) {
+        CH.pop = (S.boss === 0 && S.step === 2 && (performance.now() - (sc.doneAt || 0)) > 1600) ? -1e9 : performance.now();
+        if (wrapEl) wrapEl.style.minHeight = '';
+        kick(PACE2 + 1200);
+      } else if (wrapEl) {
+        wrapEl.style.minHeight = '';
+      }
+      CH.passed = passed;
+    }
+    var r = fit(cv); ctx = r.c; W = r.W; H = r.H;
+    var ch = drawChain();
+    CH.hDraw = ch;
+    var fullH = H;
+    ctx.save(); ctx.translate(0, ch); H = fullH - ch;
+    sc.draw();
+    beatBar(true);
+    H = fullH; ctx.restore();
+    kickFly();
+    H = fullH - ch;
+    var slots = null;
+    if (sc.boxes && sc.boxes.x === undefined) {
+      slots = {};
+      for (var k in sc.boxes) slots[k] = offY(sc.boxes[k]);
+    } else slots = sc.boxes || null;
+    var geo = null;
+    if (typeof sc.geo === 'function') {
+      var gg = sc.geo() || {};
+      geo = { pw: gg.pw, bh: gg.bh, y: (gg.y || 0) + ch, f: gg.f };
+    } else if (sc.geo) {
+      geo = { padL: sc.geo.padL, padR: sc.geo.padR, padT: sc.geo.padT + ch, padB: sc.geo.padB, iw: sc.geo.iw, ih: sc.geo.ih };
+    }
+    window.__MG.probe = {
+      w: W, h: H, chain: ch, step: S.step, boss: S.boss,
+      slots: slots,
+      blocks: (sc.blocks || []).map(function (b) { return offY(b.rect); }),
+      abox: offY(sc.aRect), slot2: offY(sc.slot),
+      box: offY(sc.box), geo: geo, eqX: sc.eqX || 0,
+      blk: offY(sc.blk), pile: offY(sc.pile), port: offY(sc.port), bin: offY(sc.bin), tgt: offY(sc.tgt),
+      from: offY(sc.from), to: offY(sc.to),
+      cards: (sc.cards || []).map(function (cd, i) {
+        var r = (typeof sc.cardR === 'function') ? sc.cardR(i) : null;
+        return r ? { key: cd.key, placed: !!cd.placed, rect: offY(r) } : { key: cd.key, placed: !!cd.placed, rect: null };
+      }),
+      slots3: (typeof sc.slotsDef === 'function') ? (function () {
+        var o = {}, s0 = sc.slotsDef();
+        for (var k in s0) o[k] = { lab: s0[k].lab, rect: offY(s0[k]) };
+        return o;
+      })() : null,
+      th: (typeof sc.th === 'function') ? sc.th() : 0,
+      done: passed
+    };
+    H = fullH;
+  }
+
+  /* 每个 BOSS 一张专属静态图：大厅页与通解页共用本关的图，切 BOSS 立刻换图 */
+  function drawBossFig(el, bi, mode) {
+    var r = fit(el), c = r.c, w = r.W, h = r.H;
+    var k = clamp(w / 390, 0.84, 1.1);
+    var FS = Math.max(10, Math.round(11.4 * k));
+    var FB = Math.max(11, Math.round(13.4 * k));
+    var padL = Math.round(w * 0.095), padR = Math.round(w * 0.035);
+    var padT = Math.round(h * 0.13), padB = Math.round(h * 0.19);
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var G = '#E9E1D2', AX = '#C9BCA4';
+
+    function ln(x1, y1, x2, y2, col, lw, dash) {
+      c.strokeStyle = col || AX; c.lineWidth = lw || 1.2;
+      c.setLineDash(dash || []); c.beginPath();
+      c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
+    }
+    function dot(x, y, rad, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, rad, 0, 6.2832); c.fill(); }
+    function wr(t, x, y, f, col, align, base, wt) {
+      c.font = (wt || '700') + ' ' + f + 'px ' + FONT; c.fillStyle = col;
+      c.textAlign = align || 'center'; c.textBaseline = base || 'middle'; c.fillText(t, x, y);
+    }
+    function tag(t, x, y, col, align) {          // 白底标签，压不住图形
+      c.font = '700 ' + FS + 'px ' + FONT;
+      var mw = c.measureText(t).width;
+      var lx = align === 'left' ? x : align === 'right' ? x - mw : x - mw / 2;
+      c.fillStyle = 'rgba(255,253,249,.95)';
+      c.fillRect(lx - 2, y - FS * 0.68, mw + 4, FS * 1.36);
+      wr(t, x, y, FS, col, align);
+    }
+    function curve(x0, x1, fy, px, py, col, lw, n) {
+      c.strokeStyle = col; c.lineWidth = lw || 2.3; c.beginPath();
+      n = n || 220;
+      for (var i = 0; i <= n; i++) {
+        var xv = x0 + (x1 - x0) * i / n, q1 = px(xv), q2 = py(fy(xv));
+        if (i === 0) c.moveTo(q1, q2); else c.lineTo(q1, q2);
+      }
+      c.stroke();
+    }
+    function axes(px, py, ys) {
+      ys.forEach(function (yv) { ln(padL, py(yv), w - padR, py(yv), G, 1); });
+      ln(padL, py(0), w - padR, py(0), AX, 1.3);
+      ln(padL, padT, padL, padT + ih, AX, 1.3);
+    }
+    function foot(t) {
+      var f = FB; c.font = '800 ' + f + 'px ' + FONT;
+      var mw = c.measureText(t).width, lim = iw + Math.round(w * 0.04);
+      if (mw > lim) f = Math.max(10, Math.floor(FB * lim / mw));
+      wr(t, w - 3, h - Math.round(f * 0.42), f, PRI, 'right', 'bottom', '800');
+    }
+    c.save();
+
+    if (bi === 0) {
+      /* BOSS 1：2ˣ=3ʸ=6ᶻ 三边同取对数，指数落到系数位 */
+      var cy1 = padT + ih * 0.12, cy2 = padT + ih * 0.44, cy3 = padT + ih * 0.70, cy4 = padT + ih * 0.94;
+      wr('2ˣ = 3ʸ = 6ᶻ', w / 2, cy1, FB * 1.1, PRI, 'center', 'middle', '800');
+      ln(w / 2, cy1 + FB * 0.55, w / 2, cy2 - FB * 0.85, SEC, 1.6);
+      ln(w / 2 - 4, cy2 - FB * 1.1, w / 2, cy2 - FB * 0.8, SEC, 1.6);
+      ln(w / 2 + 4, cy2 - FB * 1.1, w / 2, cy2 - FB * 0.8, SEC, 1.6);
+      tag('两边同取 lg', w / 2 + FS * 0.7, (cy1 + cy2) / 2 + 1, SEC, 'left');
+      wr('x·lg2 = y·lg3 = z·lg6 = k', w / 2, cy2, FB, TX, 'center', 'middle', '800');
+      ln(w / 2, cy2 + FB * 0.65, w / 2, cy3 - FB * 0.75, OK, 1.6);
+      ln(w / 2 - 4, cy3 - FB * 1.0, w / 2, cy3 - FB * 0.7, OK, 1.6);
+      ln(w / 2 + 4, cy3 - FB * 1.0, w / 2, cy3 - FB * 0.7, OK, 1.6);
+      tag('取倒数', w / 2 + FS * 0.7, (cy2 + cy3) / 2 + 1, OK, 'left');
+      wr('1/x + 1/y = (lg2+lg3)/k', w / 2, cy3, FS, TX, 'center', 'middle', '700');
+      wr('= lg6/k = 1/z', w / 2, cy4, FS, OK, 'center', 'middle', '800');
+      foot('1/x + 1/y = 1/z');
+    } else if (bi === 1) {
+      /* BOSS 2：0<a<1、b>1 时，aˣ−b 的图象过二、三、四象限 */
+      var px2 = function (x) { return padL + ((x + 1.3) / 5.5) * iw; };
+      var py2 = function (y) { return padT + ((1.45 - y) / 3.05) * ih; };
+      axes(px2, py2, [0]);
+      curve(-1.2, 4.1, function (x) { return Math.pow(0.5, x) - 1.6; }, px2, py2, PRI, 2.4, 160);
+      wr('y = aˣ − b', padL + FS * 0.4, py2(0.55), FS, PRI, 'left', 'middle', '800');
+      dot(px2(0), py2(-0.6), 3.6, SEC);
+      tag('f(0) = 1 − b < 0', px2(0) + FS * 0.8, py2(-0.6), SEC, 'left');
+      ln(px2(0), padT + 2, px2(0), padT + ih - 2, 'rgba(47,95,208,.16)', 1, [3, 3]);
+      ln(px2(0), py2(0), w - padR - 2, padT + 2, 'rgba(47,95,208,.16)', 1, [3, 3]);
+      tag('第一象限不进', w - padR - FS * 0.3, padT + FS * 1.0, OK, 'right');
+      wr('0 < a < 1', w - padR - FS * 0.3, py2(0) + FS * 1.2, MU, 'right');
+      wr('b > 1', w - padR - FS * 0.3, py2(0) + FS * 2.5, MU, 'right');
+      foot('0 < a < 1，b > 1 → 过二、三、四象限');
+    } else if (bi === 2) {
+      /* BOSS 3：三条对数曲线各配一条直线，交点横坐标就是根 */
+      var px3 = function (x) { return padL + (x / 4.6) * iw; };
+      var py3 = function (y) { return padT + ((3.3 - y) / 3.5) * ih; };
+      axes(px3, py3, [0]);
+      var bg = [[2, PRI], [3, OK], [4, SEC]];
+      bg.forEach(function (cf) {
+        curve(0.06, 4.4, function (x) { return Math.log(x) / Math.log(cf[0]); }, px3, py3, cf[1], 2.1, 180);
+      });
+      wr('log₂x', px3(4.35), py3(2.2), FS, PRI, 'right', 'middle', '800');
+      wr('log₃x', px3(4.35), py3(1.42), FS, OK, 'right', 'middle', '800');
+      wr('log₄x', px3(4.35), py3(1.10), FS, SEC, 'right', 'middle', '800');
+      ln(px3(0.75), py3(3.25), px3(4.3), py3(-0.03), '#8A5A00', 1.5, [5, 3]);
+      ln(px3(0.55), py3(2.45), px3(3.3), py3(-0.03), '#8A5A00', 1.5, [5, 3]);
+      tag('y=4−x', px3(3.55), py3(0.5), '#8A5A00', 'left');
+      tag('y=3−x', px3(2.55), py3(0.5), '#8A5A00', 'left');
+      var RA = 2.62;
+      ln(px3(RA), py3((Math.log(RA) / Math.log(2))), px3(RA), py3(0), SEC, 1.2, [3, 3]);
+      dot(px3(RA), py3((Math.log(RA) / Math.log(2))), 3.4, SEC);
+      dot(px3(2.38), py3((Math.log(2.38) / Math.log(3))), 3.2, OK);
+      dot(px3(2.26), py3((Math.log(2.26) / Math.log(4))), 3.2, PRI);
+      tag('a≈2.62', px3(RA) + FS * 0.4, py3((Math.log(RA) / Math.log(2))) - FS * 1.1, SEC, 'left');
+      foot('a ≈ 2.62 > c ≈ 2.38 > b ≈ 2.26');
+    } else {
+      /* 终极 BOSS：偶函数捋成非负后，三个数在数轴上排长短 */
+      var px4 = function (v) { return padL + (v / 4.2) * iw; };
+      var ay = padT + ih * 0.55;
+      ln(padL, ay, w - padR, ay, AX, 1.5);
+      [0, 1, 2, 3, 4].forEach(function (v) { ln(px4(v), ay - 3, px4(v), ay + 3, AX, 1.1); });
+      wr('0', px4(0), ay + FS * 1.3, FS, MU);
+      wr('1', px4(1), ay + FS * 1.3, FS, MU);
+      wr('2', px4(2), ay + FS * 1.3, FS, MU);
+      wr('3', px4(3), ay + FS * 1.3, FS, MU);
+      wr('4', px4(4), ay + FS * 1.3, FS, MU);
+      var P4 = [[0.63, '0.63', 'log₃2 = b', OK, 'left', 1], [1.10, '1.10', 'ln3 = a', PRI, 'center', 2], [3.74, '3.74', '3^1.2 = c', SEC, 'right', 3]];
+      P4.forEach(function (o) {
+        var qx = px4(o[0]);
+        ln(qx, ay, qx, ay - FS * (0.9 + o[5] * 0.8), o[3], 1.3, [3, 3]);
+        dot(qx, ay, 4, o[3]);
+        var ax2 = o[4] === 'left' ? qx + FS * 0.25 : o[4] === 'right' ? qx - FS * 0.25 : qx;
+        tag(o[1], ax2, ay - FS * (2.0 + o[5] * 0.8), o[3], o[4]);
+        wr(o[2], ax2, ay - FS * (3.3 + o[5] * 0.8), Math.max(9.4, FS - 1.2), MU, o[4]);
+      });
+      wr('f 递增，自变量越长值越大', w / 2, padT + FS * 0.4, FS, MU);
+      foot('b < a < c');
+    }
+    c.restore();
+  }
+
+  /* ---------- 渲染 ---------- */
+  function countDone() { return DONE().reduce(function (a, b) { return a + b; }, 0); }
+
+  function renderHallText() {
+    var C = CS(), tot = STEPS.length;
+    $('#hallTitle').textContent = C.name;
+    $('#hallSub').textContent = C.sub;
+    $('#hallQ').innerHTML = C.q;
+    $('#hallName').textContent = C.tag;
+    $('#hallTot').textContent = tot;
+  }
+
+  function renderBsTabs() {
+    var h = '';
+    BOSSES.forEach(function (b, i) {
+      h += '<button class="tab' + (i === S.boss ? ' on' : '') + '" data-b="' + i + '"><span class="lb">' + b.tab + '</span></button>';
+    });
+    $('#bsTabs').innerHTML = h;
+  }
+
+  function renderHall() {
+    renderHallText();
+    var h = '';
+    STEPS.forEach(function (s, i) {
+      h += '<button class="sk" data-i="' + i + '"><span class="ic">' + s.ic + '</span><span class="tx"><b>' + s.n +
+        '</b><i>' + s.s + '</i></span><span class="go">' + (DONE()[i] ? '已过' : '进入') + '</span></button>';
+    });
+    $('#skList').innerHTML = h;
+    var d = countDone(), tot = STEPS.length, pct = Math.round(d / tot * 100);
+    $('#hallDone').textContent = d; $('#hallPct').textContent = pct + '%';
+    $('#hallBar').style.width = pct + '%';
+    var b = $('#bossBtn'), full = d === tot;
+    b.disabled = !full;
+    $('#hallHint').textContent = full ? CS().gateOpen : (CS().gate + '（还差 ' + (tot - d) + ' 步）');
+    $('#collBtn').textContent = '原理 ' + tot;
+  }
+
+  function setBoss(b) {
+    if (b === S.boss) return;
+    S.boss = b; S.step = 0;
+    STEPS = BOSSES[S.boss].steps; CHAIN = BOSSES[S.boss].chain;
+    save(); renderBsTabs(); renderHall(); renderTabs(); show('v-hall');
+  }
+
+  function renderTabs() {
+    var tb = $('#tabs'); if (tb) tb.classList.toggle('t5', STEPS.length >= 5);
+    var h = '';
+    STEPS.forEach(function (s, i) {
+      if (i) h += '<span class="flow' + (DONE()[i - 1] ? ' on' : '') + '">›</span>';
+      h += '<button class="tab' + (DONE()[i] ? ' done' : '') + (i === S.step ? ' on' : '') + '" data-i="' + i +
+        '"><span class="tk">' + s.ic + '</span><span class="lb">' + s.short + '</span></button>';
+    });
+    $('#tabs').innerHTML = h;
+  }
+
+  function renderColl() {
+    var h = '';
+    STEPS.forEach(function (s, i) {
+      var lit = !!DONE()[i];
+      h += '<div class="card ck"><div class="ckTop"><span class="ic">' + s.ic + '</span><span class="nm"><b>' + s.n +
+        '</b><i>' + s.s + '</i></span><span class="lv">' + (lit ? '已点亮' : '未点亮') + '</span></div>' +
+        '<div class="ckBar"><i style="width:' + (lit ? 100 : 0) + '%"></i></div>' +
+        '<p class="ckFoot">' + (lit ? s.card : '拖对这一步就点亮，卡里写的都是这一步用到的原理') + '</p></div>';
+    });
+    $('#collList').innerHTML = h;
+    $('#collLit').textContent = countDone();
+    var ct = $('#collTot'); if (ct) ct.textContent = STEPS.length;
+  }
+
+  function show(id) {
+    ['v-hall', 'v-skill', 'v-boss', 'v-coll'].forEach(function (v) {
+      $('#' + v).classList.toggle('on', v === id);
+    });
+    $('#backBtn').hidden = (id === 'v-hall');
+    $('#crumb').textContent = id === 'v-hall' ? ('第2关 · ' + CS().tag)
+      : id === 'v-skill' ? ('第2关 · ' + CS().tag + ' 第 ' + (S.step + 1) + ' 步')
+      : id === 'v-boss' ? ('第2关 · ' + CS().tag + ' 通解') : ('第2关 · 原理卡');
+    if (id === 'v-hall') drawBossFig($('#hallCv'), S.boss, 'hall');
+    if (id === 'v-boss') drawBossFig($('#bossCv'), S.boss, 'boss');
+    if (id === 'v-coll') renderColl();
+  }
+
+  function renderBossView() {
+    var C = CS(), bp = C.bp, q = '';
+    $('#bossTitle').textContent = bp.title;
+    $('#bossSub').textContent = bp.sub;
+    bp.lines.forEach(function (l) { q += '<p>' + l + '</p>'; });
+    $('#bossQ').innerHTML = q;
+    $('#bossVal').innerHTML = '<p class="vt">结论</p><ul><li>' + bp.val[0] + '</li><li>' + bp.val[1] + '</li></ul>';
+    $('#bossHint').textContent = bp.hint;
+  }
+
+  function openStep(i) {
+    S.step = i; sc = SC();
+    var wr = $('#wrap'); if (wr) wr.classList.toggle('s3', S.boss === 0 && i === 2);
+    if (wr) wr.classList.toggle('big', S.boss === 0 && i === 0);
+    sc.init();
+    CH.passed = null; CH.pop = -1e9; CH.shake = -1e9;
+    if (DONE()[i]) sc.preDone();
+    renderTabs(); renderBossView();
+    if ($('#v-boss').classList.contains('on')) drawBossFig($('#bossCv'), S.boss, 'boss');
+    $('#skTitle').textContent = '第 ' + (i + 1) + ' 步 · ' + STEPS[i].s;
+    $('#skLv').textContent = (i + 1) + ' / ' + STEPS.length;
+    var tpEl = $('#skTip'), tpTx = String(STEPS[i].tip || '');
+    tpEl.innerHTML = tpTx.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>');
+    tpEl.classList.toggle('two', tpTx.indexOf('\n') >= 0);
+    tpEl.style.display = tpTx ? '' : 'none';
+    $('#stNum').textContent = i + 1;
+    $('#stName').textContent = STEPS[i].s;
+    var rdEl = $('#readTxt'), rdTx = String(STEPS[i].read || '');
+    if (rdTx.indexOf('<b>') === 0) { rdEl.innerHTML = rdTx; rdEl.classList.add('rbig'); }
+    else { rdEl.textContent = rdTx; rdEl.classList.remove('rbig'); }
+    var tkEl = $('#take'), tkTx = String(STEPS[i].take || '');
+    /* 顶部公式条：「复制」是可点按钮，不进正文数据、不进拖选；正文只有定死的那两行 */
+    tkEl.innerHTML = '';
+    if (tkTx) {
+      var cpB = document.createElement('span');
+      cpB.className = 'cpBtn'; cpB.id = 'cpBtn'; cpB.textContent = '复制';
+      var cpR = document.createElement('span');
+      cpR.className = 'cpRest'; cpR.textContent = tkTx;
+      tkEl.appendChild(cpB); tkEl.appendChild(cpR);
+    }
+    tkEl.classList.toggle('on', !!tkTx);
+    var rt = $('#roleTxt'), roTx = String(STEPS[i].role || '');
+    rt.textContent = roTx; rt.style.display = roTx ? '' : 'none';
+    var ft = $('#skFoot'), ftTx = String(STEPS[i].foot || '');
+    ft.classList.toggle('ops', ftTx.indexOf('操作说明') === 0);
+    if (ftTx.indexOf('操作说明') === 0) {
+      var ci = ftTx.indexOf('：');
+      ft.innerHTML = '<b>' + ftTx.slice(0, ci + 1) + '</b>' + ftTx.slice(ci + 1);
+    } else ft.textContent = ftTx;
+    ft.style.display = ftTx ? '' : 'none';
+    setFeed('', '');
+    var b = $('#chkBtn');
+    if (DONE()[i]) { b.disabled = true; b.textContent = '这步已经过了'; }
+    else { b.disabled = true; b.textContent = '完成这一步'; }
+    show('v-skill');
+    setTimeout(function () {
+      refresh();
+      if (DONE()[i]) setHud('已过关', '再拖一遍也行', true);
+      else {
+        var h0 = CS().huds[i];
+        setHud(h0[0], h0[1]);
+      }
+    }, 30);
+  }
+
+  /* ==== 「复制」两个字：点击把两行原文写进剪贴板 ==== */
+  function copyTake(b) {
+    var tkEl = b.parentNode, cpR = tkEl ? tkEl.querySelector('.cpRest') : null;
+    var txt = cpR ? String(cpR.textContent || '') : '';
+    function done(ok) {
+      b.textContent = ok ? '已复制 ✓' : '复制失败';
+      b.classList.toggle('ok', !!ok); b.classList.toggle('bad', !ok);
+      clearTimeout(b.__cpT);
+      b.__cpT = setTimeout(function () {
+        b.textContent = '复制'; b.classList.remove('ok', 'bad');
+      }, 1200);
+    }
+    function legacy() {
+      var ta = null;
+      try {
+        ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        done(!!ok);
+      } catch (err) { done(false); }
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    }
+    if (!txt) { done(false); return; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { done(true); }, legacy);
+      } else legacy();
+    } catch (e) { legacy(); }
+  }
+  var cpArmed = null, cpX = 0, cpY = 0, cpT = 0;
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target, b = (t && t.closest) ? t.closest('#cpBtn') : null;
+    if (!b) { cpArmed = null; return; }
+    cpArmed = b; cpX = e.clientX; cpY = e.clientY; cpT = Date.now();
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    var b = cpArmed; cpArmed = null;
+    if (!b) return;
+    if (Math.abs(e.clientX - cpX) < 6 && Math.abs(e.clientY - cpY) < 6 &&
+        Date.now() - cpT < 1000) copyTake(b);
+  }, true);
+
+  function pt(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top - (CH.hDraw || 0) };
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    if (!sc) return;
+    var p = pt(e);
+    if (p.y < 0) return;
+    var fh = H; H = fh - (CH.hDraw || 0);
+    var hit = sc.down(p.x, p.y);
+    if (!hit && !(sc.done || sc.snap || sc.moved)) {
+      /* 兜底：手指压偏一点也算抓住——在触点周围找一个能抓的位置 */
+      var R = [6, 11, 16, 21], AN = 8;
+      for (var ri = 0; ri < R.length && !hit; ri++) {
+        for (var ai = 0; ai < AN && !hit; ai++) {
+          var ang = ai * 2 * Math.PI / AN;
+          hit = sc.down(p.x + Math.cos(ang) * R[ri], p.y + Math.sin(ang) * R[ri]);
+        }
+      }
+    }
+    H = fh;
+    if (hit) { try { cv.setPointerCapture(e.pointerId); } catch (err) {} cv.classList.add('drag'); }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!sc || !sc.isDragging()) return;
+    var p = pt(e);
+    var fh = H; H = fh - (CH.hDraw || 0);
+    sc.move(p.x, p.y);
+    H = fh;
+    refresh();
+  });
+  cv.addEventListener('pointerup', function (e) {
+    cv.classList.remove('drag');
+    if (!sc) return;
+    var p = pt(e);
+    var fh = H; H = fh - (CH.hDraw || 0);
+    sc.up(p.x, p.y);
+    H = fh;
+    refresh();
+  });
+  cv.addEventListener('pointercancel', function () {
+    cv.classList.remove('drag');
+    if (sc && sc.cancel) sc.cancel();
+    refresh();
+  });
+
+  $('#bsTabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.tab'); if (!t) return;
+    setBoss(+t.getAttribute('data-b'));
+  });
+  $('#tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.tab'); if (!t) return;
+    var i = +t.getAttribute('data-i'); if (i !== S.step) openStep(i);
+  });
+  $('#skList').addEventListener('click', function (e) {
+    var t = e.target.closest('.sk'); if (!t) return;
+    openStep(+t.getAttribute('data-i'));
+  });
+  $('#chkBtn').addEventListener('click', function () {
+    if (this.disabled) return;
+    DONE()[S.step] = 1; save();
+    this.disabled = true; this.textContent = '这步已经过了';
+    renderTabs(); renderHall();
+    var d = countDone(), tot = STEPS.length;
+    toast(d === tot ? (CS().gateOn + '') : ('第 ' + (S.step + 1) + ' 步收到，已点亮 ' + d + ' 张原理卡'));
+    setTimeout(function () { show('v-hall'); }, 260);
+  });
+  $('#bossBtn').addEventListener('click', function () { if (!this.disabled) show('v-boss'); });
+  $('#backBtn').addEventListener('click', function () { show('v-hall'); });
+  $('#collBtn').addEventListener('click', function () { show('v-coll'); });
+
+  var rt = null;
+  function onResize() {
+    clearTimeout(rt);
+    rt = setTimeout(function () {
+      var v = document.querySelector('.view.on');
+      if (v && v.id === 'v-skill') refresh();
+      else if (v && v.id === 'v-hall') drawBossFig($('#hallCv'), S.boss, 'hall');
+      else if (v && v.id === 'v-boss') drawBossFig($('#bossCv'), S.boss, 'boss');
+    }, 60);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
+  renderBsTabs(); renderHall(); renderTabs();
+  show('v-hall');
+  setTimeout(function () { drawBossFig($('#hallCv'), S.boss, 'hall'); }, 40);
+
+  window.__MG = {
+    ch: CH, S: S, STEPS: STEPS, BOSSES: BOSSES,
+    chain: function () { return CHAIN; },
+    steps: function () { return STEPS; },
+    openStep: openStep, show: show, refresh: refresh, setBoss: setBoss,
+    scene: function () { return sc; },
+    reset: function () {
+      S.done = BOSSES.map(function (b) { return b.steps.map(function () { return 0; }); });
+      save(); S.step = 0; STEPS = BOSSES[S.boss].steps; CHAIN = BOSSES[S.boss].chain;
+      renderBsTabs(); renderHall(); renderTabs(); show('v-hall');
+    } };
+})();
+</script>
+</body>
+</html>
