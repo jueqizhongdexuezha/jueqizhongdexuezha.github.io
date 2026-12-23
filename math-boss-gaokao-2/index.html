@@ -447,6 +447,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   #v-skill .cvsWrap.big{min-height:min(206px,26vh)}
   #v-skill .skfoot.ops{padding:5px 9px 6px;font-size:12.4px;line-height:1.4}
 }
+/* 极窄短屏（如 320x568）：大厅画布与技能卡不再互相压叠，改为大厅内部纵向滚动 */
+@media (max-width:344px) and (max-height:620px){
+  #v-hall{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  #v-hall .qcard{flex:0 0 auto}
+}
 </style>
 </head>
 <body>
