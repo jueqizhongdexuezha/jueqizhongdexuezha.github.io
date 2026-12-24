@@ -1913,8 +1913,8 @@
     $("feedPage").style.display = t === "feed" ? "flex" : "none";
     $("trainPage").style.display = t === "train" ? "flex" : "none";
     $("stationPage").style.display = t === "station" ? "flex" : "none";
-    $("reviewPage").style.display = t === "review" ? "flex" : "none";
-    $("bookPage").style.display = t === "book" ? "flex" : "none";
+    /* 20261224：复习与句子本已并进「光辉岁月」，顶层只留四个页面 */
+    $("gloryPage").style.display = t === "glory" ? "flex" : "none";
     if (t === "feed") { paintFeedStat(); paintVault(); say(coreTalk()); }
     else if (t === "station") { paintStation(); say(!sta.layer ? "先挑一个仓：<b>小松果袋</b>是起步词，进去还要点一类；中松果仓按词性，仁爱特供按册。" : (sta.layer === "core" ? "小松果袋在这儿，点一类进去看词。" : (sta.layer === "mid" ? "中松果仓按词性摆好了，一组五个。" : "仁爱特供按五册摆好了，词牌右上角就是它的册次。"))); coneTipFirstStation(); }
     else if (t === "train") {
@@ -1929,7 +1929,10 @@
       else if (qp.left.length) say("（翻了翻词仓）这组用上 <b>" + qp.left.join("、") + "</b> 就成。");
       else say("用你自己喂的词拼一句。");
     }
-    else if (t === "book") { bkEnter(); }
+    else if (t === "glory") {
+      /* 20261224 光辉岁月：一级页总账+三卡；词火里才是原来的复习页 */
+      try { if (window.GLORY) window.GLORY.enter(); else rvEnter(); } catch (eGl) { rvEnter(); }
+    }
     else { rvEnter(); }
     window.scrollTo(0, 0);
   }
@@ -3406,30 +3409,64 @@
     if (st.fed[w] || st.fed[k]) return true;
     return !!st.fed[fedBaseOf(k)];
   }
+  /* 20261224：★ 收词独立通道（只动这一条链路，长按收词的老规则不动）
+     - 键只认这个词自己：点 best 就是收/移 best，不再顺指原形 good（旧逻辑会把 good 删掉）
+     - 短语 out of / as soon as、带点号 p.m. / etc.、省略号 not only...but also 都能收
+     - 中文注释卡（补给站里的脏数据）明确拒收，不塞进词库 */
+  function starNorm(w) { return String(w == null ? "" : w).replace(/\s+/g, " ").trim().toLowerCase(); }
+  function starKey(w) { return starNorm(w); }
+  function starHasSelf(w) { var k = starKey(w); return !!(k && st.fed[k]); }
+  function starCollect(w) {
+    var raw = String(w == null ? "" : w).replace(/\s+/g, " ").trim();
+    var key = starNorm(w);
+    if (!key) return false;
+    if (!/[a-z]/.test(key) || /[\u4e00-\u9fa5]/.test(raw)) {
+      say("「" + raw + "」不是英文词，收不了。");
+      return false;
+    }
+    if (st.fed[key]) {
+      sfx("tick");
+      say("「<b>" + raw + "</b>」词库里已经有了，不重复收。");
+      return false;
+    }
+    st.fed[key] = 1;
+    (st.fedList || (st.fedList = [])).push(key);
+    if (!st.fedN[key]) st.fedN[key] = 1;
+    var bw = /^[a-z][a-z'\-]*$/.test(key) ? fedBaseOf(key) : key;
+    var known = WORD_SET[key] || CORE_SET[key] || BOOK_SET[key] ||
+                WORD_SET[bw] || CORE_SET[bw] || BOOK_SET[bw] || CORE_CN[key] || CORE_CN[bw];
+    if (!known) st.ext[key] = 1;
+    vNewMark = key;
+    persist();
+    paintVault(); paintFeedStat(); paintStation();
+    sfx("pop");
+    say("已收进词库：<b>" + raw + "</b><br><span style='color:#a89684'>右上角词库数字跟着涨了一个；点顶部「🌰 词库」能找到它。</span>");
+    setTimeout(function () { vNewMark = ""; }, 3000);
+    return true;
+  }
   function starWord(w, card, starEl) {
-    var k = String(w || "").toLowerCase();
+    var k = starKey(w);
     if (!k) return;
-    if (fedHas(w)) {
-      var _bk = fedBaseOf(k);
-      st.fedList = (st.fedList || []).filter(function (x) { var lx = String(x).toLowerCase(); return lx !== k && lx !== _bk; });
+    if (st.fed[k]) {
+      st.fedList = (st.fedList || []).filter(function (x) { return String(x).toLowerCase() !== k; });
       delete st.fed[k]; delete st.fedN[k]; delete st.ext[k]; delete st.wctx[k];
-      delete st.fed[_bk]; delete st.fedN[_bk]; delete st.ext[_bk]; delete st.wctx[_bk];
       persist();
       if (starEl) { starEl.className = "tstar"; starEl.textContent = "☆"; starEl.title = "点亮就把「" + w + "」收进词库"; }
-      if (card) card.classList.remove("done");
+      if (card) { if (fedHas(w)) card.classList.add("done"); else card.classList.remove("done"); }
       sfx("tick");
       say("「<b>" + w + "</b>」从词库移出了。");
       try { paintFeedStat(); paintVault(); } catch (e) {}
       return;
     }
-    var okAdd = collectWord(w, "");
+    var okAdd = starCollect(w);
+    var on = okAdd || st.fed[k];
     if (starEl) {
-      starEl.className = "tstar" + (okAdd || fedHas(w) ? " on" : "");
-      starEl.textContent = (okAdd || fedHas(w)) ? "★" : "☆";
-      starEl.title = "「" + w + "」已在词库，点一下移出";
+      starEl.className = "tstar" + (on ? " on" : "");
+      starEl.textContent = on ? "★" : "☆";
+      starEl.title = on ? ("「" + w + "」已在词库，点一下移出") : ("点亮就把「" + w + "」收进词库");
       if (okAdd) { void starEl.offsetWidth; starEl.classList.add("pop"); setTimeout(function () { starEl.classList.remove("pop"); }, 620); }
     }
-    if (card && (okAdd || fedHas(w))) card.classList.add("done");
+    if (card && on) card.classList.add("done");
   }
   function todoText(all) {
     var ks = todoKeys();
@@ -3592,6 +3629,8 @@
     var info = WORD_SET[w] || WORD_SET[String(w).toLowerCase()] || {};
     var bk = BOOK_SET[w] || BOOK_SET[String(w).toLowerCase()];
     var done = fedHas(w);
+    /* 20261224：★ 只表示「这个词自己」在不在词库；卡面 done 口径不变，视觉不变 */
+    var starOn = starHasSelf(w);
     var hitN = hitOf(w);
     var d = document.createElement("div");
     d.className = "chip" + (sel[kind][w] ? " sel" : "") + (done ? " done" : "")
@@ -3669,9 +3708,9 @@
     /* v26 阶段5：不会的词点左上角 ☆ 收进要背清单 */
     /* 20261218：五角星 = 词库。点亮就是在词库里，再点一下移出 */
     var tb = document.createElement("i");
-    tb.className = "tstar" + (done ? " on" : "");
-    tb.textContent = done ? "★" : "☆";
-    tb.title = done ? ("「" + w + "」已在词库，点一下移出") : ("点亮就把「" + w + "」收进词库");
+    tb.className = "tstar" + (starOn ? " on" : "");
+    tb.textContent = starOn ? "★" : "☆";
+    tb.title = starOn ? ("「" + w + "」已在词库，点一下移出") : ("点亮就把「" + w + "」收进词库");
     tb.onclick = function (ev) { ev.stopPropagation(); starWord(w, d, tb); };
     d.appendChild(tb);
     d.onclick = function () {
@@ -4460,7 +4499,9 @@
     vPick = {};
     var vp = $("vaultPop"); if (vp) vp.classList.remove("on");
     paintVault();
-    switchTab("review");
+    /* 20261224：复习已并进「光辉岁月 · 词火」，这里切过去并直接进单词复习 */
+    switchTab("glory");
+    try { if (window.GLORY) window.GLORY.openWord(); } catch (e) {}
     if (typeof setRVGuan === "function") setRVGuan(1);
     say("已把 <b>" + n + "</b> 个词送进复习，这几个词排在复习最前头，第一个就考它。", "ok", true);
   }
@@ -7167,6 +7208,7 @@ function loadQ() {
     progDone(S.id);   /* 20261220 P4：练成一句就记一笔，换地址/关页面都不丢 */
     /* 20261223 P6：造对的记进句子本 */
     try { bkRecord(S, true); } catch (eBk) {}
+    /* 20261224：同一句也记进光辉岁月「句迹」 */ try { if (window.GLORY) window.GLORY.onWin(S); } catch (eGl) {}
     gstat.ok++; if (tv.tries === 0) gstat.okFirst++;
     litSlots(); refreshChips(popMap);
     $("slots").className = "slots ok";
@@ -7245,6 +7287,18 @@ function loadQ() {
     if (!msg) msg = S.point;
     /* 20261223 P6：造错的也记一条，并把「坑在什么」一起存下 */
     try { bkRecord(S, false, msg); } catch (eBk) {}
+    /* 20261224：造错也记进光辉岁月「句迹」，附上每个词位的应填/实填，用来归四类错因 */
+    try {
+      if (window.GLORY) {
+        var _gpr = [], _gi, _gw, _gu;
+        for (_gi = 0; _gi < S.ans.length; _gi++) {
+          _gw = S.ans[_gi] ? String(S.ans[_gi].w || "") : "";
+          _gu = (pick && pick[_gi]) ? String(pick[_gi].w || pick[_gi]) : "";
+          _gpr.push({ i: _gi, want: _gw, got: _gu, ok: _gw === _gu });
+        }
+        window.GLORY.onLose(S, _gpr);
+      }
+    } catch (eGl) {}
 
     /* v12 P1：同一格连错几次 → 三档反应；换了格子就重新计 */
     if (!tv.slotFail) tv.slotFail = {};
@@ -7341,6 +7395,8 @@ function loadQ() {
   function next() {
     tv.i++;
     if (tv.i >= tv.list.length) {
+      /* 20261224：这一组走完，先把成绩交给光辉岁月「战报」 */
+      try { if (window.GLORY) window.GLORY.onRoundEnd(gstat.ok, gstat.okFirst, tv.list.length); } catch (eGl) {}
       var sumHtml = gstatHtml();
       tv.i = 0;
       /* v40：一组走完就换新的一组句子，不再原地重放同一批 */
@@ -8019,5 +8075,77 @@ paintVault();
       return true;
     } catch (e) { return false; }
   };
+
+  /* =======================================================
+     20261224 光辉岁月对接层：中考版 glory.js 靠 window.__ZW 取主程序能力，
+     主站没有这套口子，这里按主站现有函数做一份等价映射；
+     只读主站状态 + 复用现成的复习/回炉，不碰判定、题库、旧存档键。
+  ======================================================= */
+  var GLORY_MIG_KEY = "sq_glmig_v1";
+  function gloryMigrate() {
+    try {
+      if (localStorage.getItem(GLORY_MIG_KEY)) return;
+      var raw = localStorage.getItem("sq_book_v1");
+      if (!raw) { localStorage.setItem(GLORY_MIG_KEY, "1"); return; }
+      var src = JSON.parse(raw) || {}, out = { r: [], w: [], rN: 0, wN: 0 };
+      var map = [["ok", "r"], ["bad", "w"]], mi, k2, a, i, rec;
+      for (mi = 0; mi < map.length; mi++) {
+        k2 = map[mi][0];
+        a = src[k2] || [];
+        for (i = 0; i < a.length; i++) {
+          rec = a[i] || {};
+          out[map[mi][1]].push({
+            id: rec.k || rec.en || ("old" + map[mi][1] + i),
+            en: rec.en || "", cn: rec.cn || "", kp: "", sk: "",
+            cls: map[mi][1] === "w" ? "phrase" : "", why: rec.why || "",
+            n: map[mi][1] === "w" ? 1 : 0, ts: rec.t || Date.now()
+          });
+        }
+      }
+      out.rN = out.r.length;
+      out.wN = out.w.length;
+      if (!localStorage.getItem("sq_glbook_v1")) localStorage.setItem("sq_glbook_v1", JSON.stringify(out));
+      localStorage.setItem(GLORY_MIG_KEY, "1");
+    } catch (e) {}
+  }
+  function glorySentenceById(id) {
+    var A = window.SENTENCES || [], i;
+    for (i = 0; i < A.length; i++) if (A[i] && A[i].id === id) return A[i];
+    return null;
+  }
+  window.__ZW = {
+    switchTab: switchTab,
+    rvEnter: rvEnter,
+    setRVGuan: setRVGuan,
+    sentenceById: glorySentenceById,
+    kv: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    get st() { return st; },
+    get tab() { return tab; },
+    /* 句迹里「回炉 / 随机抽考」：按 id 取出原句，直接铺到造句页重练 */
+    requeue: function (ids) {
+      var arr = [], i, one;
+      for (i = 0; i < (ids || []).length; i++) {
+        one = glorySentenceById(ids[i]);
+        if (one) arr.push(one);
+      }
+      if (!arr.length) return 0;
+      try { if (window.__setType) window.__setType("natural"); } catch (e) {}
+      switchTab("train");
+      tv.list = arr; tv.i = 0; tv.done = 0; tv.tries = 0; tv.picked = null;
+      try { gstatReset(); } catch (e) {}
+      try { loadQ(); } catch (e) {}
+      return arr.length;
+    },
+    /* 战报里点薄弱词：把这个词记进「要背」，切到词火并进第一关词卡 */
+    wordFocus: function (w) {
+      var k = String(w || "").replace(/[^A-Za-z']/g, "").toLowerCase();
+      if (!k) return;
+      try { st.impQ = [k]; localStorage.setItem("sq_impq", JSON.stringify([k])); } catch (e) {}
+      switchTab("glory");
+      try { if (window.GLORY) window.GLORY.openWord(); } catch (e) {}
+      try { setRVGuan(1); } catch (e) {}
+    }
+  };
+  gloryMigrate();
 
 })();
