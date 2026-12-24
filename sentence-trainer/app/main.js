@@ -3455,7 +3455,8 @@
       if (card) { if (fedHas(w)) card.classList.add("done"); else card.classList.remove("done"); }
       sfx("tick");
       say("「<b>" + w + "</b>」从词库移出了。");
-      try { paintFeedStat(); paintVault(); } catch (e) {}
+      /* 20261224 移出后同步组标题计数：重画补给站，当前这一捧不换 */
+      try { paintFeedStat(); paintVault(); paintStation(); } catch (e) {}
       return;
     }
     var okAdd = starCollect(w);
@@ -4991,15 +4992,17 @@
           backBtn.onclick = function () { sta.cg = null; paintStation(); window.scrollTo(0, 0); };
           backRow.appendChild(backBtn);
           box.appendChild(backRow);
+          /* 20261224 收词后卡不消失：这一捧摆出来就一直摆着，点星只是星变 ★，位置不动 */
+          var curIn = cshow[gIn.name];
+          if (curIn && curIn.length) curIn = curIn.filter(function (w) { return !isDel(w); });
+          if (!curIn || !curIn.length) curIn = (leftIn.length ? leftIn : keepIn).slice(0, 5);
+          cshow[gIn.name] = curIn;
+          box.appendChild(groupBlock(gIn.name, cntIn, curIn, function () { refillCore(gIn); }, "再给我几个 ↻"));
           if (!leftIn.length) {
-            box.appendChild(doneBlock(gIn.name, cntIn, "这一类的 " + keepIn.length + " 个词，全在我这儿了。"));
-          } else {
-            var curIn = cshow[gIn.name];
-            if (!curIn) curIn = leftIn.slice(0, 5);
-            else curIn = curIn.filter(function (w) { return !st.fed[w] && !isDel(w); });
-            if (!curIn.length) curIn = leftIn.slice(0, 5);
-            cshow[gIn.name] = curIn;
-            box.appendChild(groupBlock(gIn.name, cntIn, curIn, function () { refillCore(gIn); }, "再给我几个 ↻"));
+            var doneIn = document.createElement("div");
+            doneIn.className = "catDone";
+            doneIn.innerHTML = "这一类的 <b>" + keepIn.length + "</b> 个词，全在我这儿了。";
+            box.appendChild(doneIn);
           }
           paintLayerBars();
           return;
@@ -5033,6 +5036,7 @@
 
   /* ===== 20261217 中松果 / 大松果：按「考试作用」六类看词，一词只归一类 ===== */
   var exOff = {};   /* 每一类翻到第几批 */
+  var exShow = {};  /* 20261224 每一类当前这一捧：收词后不换人，只有点「再给我几个 ↻」才换 */
 
   function _examCatOf(w) {
     return EXAM_CLS[String(w).toLowerCase()] || "高频实词";
@@ -5070,17 +5074,34 @@
       var left = all.filter(function (w) { return !st.fed[w]; });
       var cnt = (all.length - left.length) + "/" + all.length;
       if (!all.length) { box.innerHTML = "<div class='empty'>这一类在这个仓里没有词。</div>"; return; }
-      if (!left.length) {
-        box.appendChild(doneBlock(cat, cnt, "这一类的 <b>" + all.length + "</b> 个词，全在我这儿了。"));
-        return;
-      }
       var key = L + "|" + cat;
-      var off = (exOff[key] || 0) % left.length;
-      var show = [];
-      for (var i = 0; i < 5 && i < left.length; i++) show.push(left[(off + i) % left.length]);
-      box.appendChild(groupBlock(cat, cnt, show, (function (k, o, n) {
-        return function () { exOff[k] = (o + 5 >= n) ? 0 : o + 5; paintStation(); };
-      })(key, off, left.length), "再给我几个 ↻"));
+      /* 20261224 收词后卡不消失：这一捧摆着不动，点了只是星变 ★；点「再给我几个 ↻」才换批 */
+      var pool = left.concat(all.filter(function (w) { return st.fed[w]; }));
+      var eShow = exShow[key];
+      if (eShow && eShow.length) eShow = eShow.filter(function (w) { return all.indexOf(w) >= 0; });
+      if (!eShow || !eShow.length) {
+        var o0 = (exOff[key] || 0) % pool.length;
+        eShow = [];
+        for (var i0 = 0; i0 < 5 && i0 < pool.length; i0++) eShow.push(pool[(o0 + i0) % pool.length]);
+      }
+      exShow[key] = eShow;
+      box.appendChild(groupBlock(cat, cnt, eShow, (function (k) {
+        return function () {
+          var poolN = left.concat(all.filter(function (w) { return st.fed[w]; }));
+          var o = ((exOff[k] || 0) + 5) % Math.max(poolN.length, 1);
+          exOff[k] = o;
+          var nx = [];
+          for (var j = 0; j < 5 && j < poolN.length; j++) nx.push(poolN[(o + j) % poolN.length]);
+          exShow[k] = nx;
+          paintStation();
+        };
+      })(key), "再给我几个 ↻"));
+      if (!left.length) {
+        var doneEx = document.createElement("div");
+        doneEx.className = "catDone";
+        doneEx.innerHTML = "这一类的 <b>" + all.length + "</b> 个词，全在我这儿了。";
+        box.appendChild(doneEx);
+      }
       var back = document.createElement("button");
       back.className = "more";
       back.style.marginTop = "10px";
