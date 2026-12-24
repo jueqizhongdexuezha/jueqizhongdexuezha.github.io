@@ -523,7 +523,7 @@
         ["sq_energy", "sq_fed", "sq_fedn", "sq_ext", "sq_del", "sq_streak", "sq_day", "sq_fruit",
           "sq_hit", "sq_seen", "sq_todo", "sq_quest", "sq_quest_cool", "sq_rv", "sq_sv", "sq_vc",
           "sq_sw", "sq_sched", "sq_wctx", "sq_use", "sq_master", "sq_wcn", "sq_impq",
-          "sq_hint", "sq_mix", "sq_mix_sh", "sq_prog"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+          "sq_hint", "sq_mix", "sq_mix_sh", "sq_prog", "sq_glbook_v1", "sq_glstat_v1"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
         try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
         window.__sqFresh = 1;
       }
@@ -1574,6 +1574,12 @@
   };
   /* 20261221 错因新口径：说法只从《必须会的句式》《必须会的基本语法》里出，
      口吻照《02 我的语言风格》—— 说清这题坑在哪，不喊「错」 */
+  /* 20261224 甲方案：词全挑对只是站位不同，松鼠自己挪回去后过关，不说成“你自己迈过去了” */
+  var XW_WIN = [
+    "归位了。",
+    "摆回真题的位置，这句就过了。",
+    "对了。真题就是这么排的。"
+  ];
   var XW_WHY = {
     SWAP: "第 {n} 格换了岗。先说谁，再说干了什么，最后说落到谁身上。",
     SWAPS: "第 {n} 格换了岗。两块对调，念一遍，先后顺序就露出来了。",
@@ -1586,6 +1592,7 @@
     NEG: "第 {n} 格要 not。它贴着助动词或 be 动词，别自己往后跑。",
     V: "第 {n} 格要动词。这句讲什么时候的事，动词就照那个形态站。",
     NOUN: "第 {n} 格要主语或宾语。那儿站人、站物，别塞别的词块。",
+    IMP: "第 {n} 格是祈使句的动词。祈使句不站主语，动词原形打头，直接叫人做事。",
     PREP: "第 {n} 格要介词。它和后面跟着的东西不能分家。",
     CONJ: "第 {n} 格要连接词。它站从句那一半的开头，把两半接起来。",
     THERE: "第 {n} 格走 there be。先亮 there be，再说有什么，最后说在哪。",
@@ -1628,13 +1635,21 @@
     if (key === _xwLast) { _xwN++; } else { _xwLast = key; _xwN = 1; }
     return _xwN >= 2 ? "又是这一格。" + txt : txt;
   }
-  function lightHint(diff, A, sameOrder, wrongs) {
+  /* 20261224：祈使句首词在题库里被标成 r=S，提示条不能按「主语」讲，要先认出祈使句 */
+  function isImpS(S) {
+    try {
+      var l = (window.SV && SV.tagOf && S) ? (SV.tagOf(S).line || "") : "";
+      return l.indexOf("祈使句") >= 0;
+    } catch (e) { return false; }
+  }
+  function lightHint(diff, A, sameOrder, wrongs, imp) {
     /* 20261221：两档都走同一套口径，第 1 次说坑在哪，格子自己会动，不再喊「错在」 */
     var cell = diff + 1, base;
     if (wrongs && wrongs.length >= 2 && sameOrder)
       base = xwFill(A.length >= 5 ? XW_WHY.SWAP : XW_WHY.SWAPS, wrongs.map(function (i) { return i + 1; }).join("、"));
     else if (sameOrder) base = xwFill(XW_WHY.PICK, cell);
     else if (A.r === "V" || A.r === "Aux") base = xwFill(XW_WHY.V, cell);
+    else if (imp && A.r === "S") base = xwFill(XW_WHY.IMP, cell);
     else if (A.r === "S" || A.r === "O") base = xwFill(XW_WHY.NOUN, cell);
     else if (A.r === "Det") base = xwFill(XW_WHY.DET, cell);
     else if (A.r === "Q") base = xwFill(XW_WHY.QW, cell);
@@ -1652,6 +1667,76 @@
     var box = $("qTip"); if (!box || !msg) return;
     box.className = "qTip wrong";
     box.innerHTML = "<i>坑在｜</i>" + msg;
+    box.onclick = null;
+    box.classList.remove("open");
+  }
+
+  /* 20261224 甲：词全挑对、只是站的先后跟真题不一样。
+     只认两种可核对的情形：一个词纯挪位、两个词对调；别的一律不认。 */
+  function xwOrderOnly(S, pick) {
+    var n = S.ans.length, a = [], p = [], i, k;
+    for (i = 0; i < n; i++) {
+      a.push(S.ans[i] ? S.ans[i].w : "");
+      p.push(pick[i] ? pick[i].w : "");
+    }
+    if (!n || a.join("\u0001") === p.join("\u0001")) return null;
+    var ca = {}, cu = {};
+    for (i = 0; i < n; i++) { ca[a[i]] = (ca[a[i]] || 0) + 1; cu[p[i]] = (cu[p[i]] || 0) + 1; }
+    var keys = Object.keys(ca);
+    for (k = 0; k < keys.length; k++) if (ca[keys[k]] !== (cu[keys[k]] || 0)) return null;
+    if (Object.keys(cu).length !== keys.length) return null;
+    var same = function (arr) { return arr.join("\u0001") === a.join("\u0001"); };
+    var q, t, c, x, tmp;
+    for (q = 0; q < n; q++) {
+      for (t = 0; t < n; t++) {
+        if (q === t) continue;
+        c = p.slice(); x = c.splice(q, 1)[0]; c.splice(t, 0, x);
+        if (same(c)) return { word: p[q], other: "", from: q, to: t, pair: false };
+      }
+    }
+    for (q = 0; q < n; q++) {
+      for (t = q + 1; t < n; t++) {
+        if (p[q] === p[t]) continue;
+        c = p.slice(); tmp = c[q]; c[q] = c[t]; c[t] = tmp;
+        if (same(c)) return { word: p[q], other: p[t], from: q, to: t, pair: true };
+      }
+    }
+    return null;
+  }
+  /* 真题这句里这个词站在哪儿（只说能核对的事实） */
+  function xwWhere(S, oo) {
+    var n = S.ans.length;
+    if (oo.pair) return "站在 <b>" + oo.other + "</b> " + (oo.to > oo.from ? "后面" : "前面");
+    if (oo.to === 0) return "打头站";
+    if (oo.to === n - 1) return "摆在最后";
+    return "站在 <b>" + S.ans[oo.to - 1].w + "</b> 后面";
+  }
+  /* 能不能挪：只挪用户自己摆的格，锁定格和自动补的格一律不动 */
+  function xwCanMove(oo) {
+    if (!oo || !tv.picked) return false;
+    var lo = Math.min(oo.from, oo.to), hi = Math.max(oo.from, oo.to), k;
+    for (k = lo; k <= hi; k++) {
+      if (tv.picked[k] === null || tv.picked[k] === undefined) return false;
+      if ((tv.lockIdx || []).indexOf(k) >= 0) return false;
+      if ((tv.autoIdx || []).indexOf(k) >= 0) return false;
+    }
+    return true;
+  }
+  function xwNudge(oo) {
+    if (!xwCanMove(oo)) return false;
+    var seq = tv.picked.slice(), x;
+    if (oo.pair) { x = seq[oo.from]; seq[oo.from] = seq[oo.to]; seq[oo.to] = x; }
+    else { x = seq.splice(oo.from, 1)[0]; seq.splice(oo.to, 0, x); }
+    tv.picked = seq; tv.aim = null;
+    try { tv.xwNudged = 1; } catch (e) {}
+    renderSlots(); renderPool();
+    return true;
+  }
+  /* 红标那块用“说一句”，不写“坑在” */
+  function paintTell(msg) {
+    var box = $("qTip"); if (!box || !msg) return;
+    box.className = "qTip wrong";
+    box.innerHTML = "<i>说一句｜</i>" + msg;
     box.onclick = null;
     box.classList.remove("open");
   }
@@ -2090,7 +2175,8 @@
     $("feedPage").style.display = t === "feed" ? "flex" : "none";
     $("trainPage").style.display = t === "train" ? "flex" : "none";
     $("stationPage").style.display = t === "station" ? "flex" : "none";
-    $("reviewPage").style.display = t === "review" ? "flex" : "none";
+    $("gloryPage").style.display = t === "glory" ? "flex" : "none";
+    $("reviewPage").style.display = "none";   /* 20261224 词火（原复习）由光辉岁月二级层开合 */
     if (t === "feed") { paintFeedStat(); paintVault(); say(coreTalk()); }
     else if (t === "station") { paintStation(); say(!sta.layer ? "先挑一个仓：<b>小松果袋</b>是起步词，进去还要点一类；中松果仓按词性，仁爱特供按册。" : (sta.layer === "core" ? "小松果袋在这儿，点一类进去看词。" : (sta.layer === "mid" ? "中松果仓按词性摆好了，一组五个。" : "仁爱特供按五册摆好了，词牌右上角就是它的册次。"))); coneTipFirstStation(); }
     else if (t === "train") {
@@ -2105,7 +2191,7 @@
       else if (qp.left.length) say("（翻了翻词仓）这组用上 <b>" + qp.left.join("、") + "</b> 就成。");
       else say("用你自己喂的词拼一句。");
     }
-    else { rvEnter(); }
+    else if (t === "glory") { try { window.GLORY.enter(); } catch (e) { rvEnter(); } }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll(".tab").forEach(function (b) {
@@ -2190,7 +2276,10 @@
     if (schedBypassOn(g)) return (pool || []).slice(0, n);
     var lim = schedLimit(g, n);
     if (lim <= 0) return [];
-    return schedFilter(pool, g).slice(0, lim);
+    var picked = schedFilter(pool, g).slice(0, lim);
+    /* 20261224 批二②间隔重复：到期该复习的词提到最前，名额不变 */
+    try { if (window.__SRS) picked = window.__SRS.order(picked); } catch (e) {}
+    return picked;
   }
   /* 轮转：从 from 往后找第一个还没做满的关；四关都满返回 0 */
   function schedNextGuan(from) {
@@ -2323,6 +2412,25 @@
     st.impQ = st.impQ.filter(function (x) { return String(x).toLowerCase() !== k; });
     try { localStorage.setItem("sq_impq", JSON.stringify(st.impQ)); } catch (e) {}
   }
+  /* 20261224 光辉岁月：每个词在真题句库里出现过几次，第一次用时算一遍，之后直接用缓存 */
+  var ZKFREQ = null;
+  function zkFreqOf(w) {
+    if (!ZKFREQ) {
+      ZKFREQ = {};
+      var A = window.ZK_SENT_ALL || [], i, j, ans, t;
+      for (i = 0; i < A.length; i++) {
+        ans = A[i] && A[i].ans;
+        if (!ans || !ans.length) continue;
+        for (j = 0; j < ans.length; j++) {
+          t = String((ans[j] && ans[j].w) || "").toLowerCase().replace(/[^a-z']/g, "");
+          if (!t || t.length < 2) continue;
+          ZKFREQ[t] = (ZKFREQ[t] || 0) + 1;
+        }
+      }
+    }
+    w = String(w || "").toLowerCase().replace(/[^a-z']/g, "");
+    return ZKFREQ[w] || 0;
+  }
   function rvPool() {
     var seen = {}, out = [];
     function push(w) {
@@ -2344,6 +2452,9 @@
       if (pa && pb) return pa - pb;
       if (pa) return -1;
       if (pb) return 1;
+      /* 20261224 光辉岁月：先按近五年中考真题里的出现频次，从高到低；频次一样再按喂过的等级 */
+      var fa = zkFreqOf(a), fb = zkFreqOf(b);
+      if (fb !== fa) return fb - fa;
       return fedLvOf(b) - fedLvOf(a);
     });
     return out;
@@ -2482,6 +2593,7 @@
       saySoft("不是。<b>" + q.w + "</b> 是" + q.cn + "。", true, "anim");
     }
     impDrop(q.w);
+    try { if (window.__SRS) window.__SRS.mark(q.w, ok); } catch (e) {}   /* 20261224 批二②：排下次 */
     rvSave();
     setTimeout(function () { rv.i++; rvRender(); }, ok ? 900 : 2000);
   }
@@ -2593,6 +2705,7 @@
     if (vc.i >= vc.list.length) vc.i = vc.list.length - 1;
     var k = vc.list[vc.i], cn = wordCnOf(k), ipa = ipaOf(k), pos = posOf(k);
     schedMark(k, 1);   /* T7：翻到这一张，才算这个词今天进过第一关 */
+    try { if (window.__SRS) window.__SRS.touch(k); } catch (e) {}   /* 20261224 批二②：今天见过 */
     if (cn && cn.indexOf("「") === 0) cn = "";
     var sen = vcSentOf(k), last = vc.i >= vc.list.length - 1;
     var html = rvHeadHTML(1, "第 " + (vc.i + 1) + " / " + vc.list.length + " 张");
@@ -3427,6 +3540,7 @@
       sfx("soft");
       saySoft("不是。这句里 <b>" + svEsc(q.w) + "</b> 是" + svEsc(q.cn) + "。", true, "anim", "不是，这个词的意思是");
     }
+    try { if (window.__SRS) window.__SRS.mark(q.w, ok); } catch (e) {}   /* 20261224 批二②：排下次 */
     svSave();
     setTimeout(function () { sv.i++; svRender(); }, ok ? 1200 : 2400);
   }
@@ -4645,7 +4759,8 @@
     vPick = {};
     var vp = $("vaultPop"); if (vp) vp.classList.remove("on");
     paintVault();
-    switchTab("review");
+    switchTab("glory");
+    try { window.GLORY.openWord(); } catch (e) {}
     if (typeof setRVGuan === "function") setRVGuan(1);
     say("已把 <b>" + n + "</b> 个词送进复习，这几个词排在复习最前头，第一个就考它。", "ok", true);
   }
@@ -7403,7 +7518,10 @@ function loadQ() {
     /* B方案 20261215 兜底：候选阶段之外再拦一道，这一句过不了检查就往后顺延，坏句不上屏 */
     try {
       var qSkip = 0;
-      while (S && tv.i + 1 < tv.list.length && qSkip < 15 && !qGate(S)) {
+      var svOk = function (x) {                       /* 20261224：句式硬伤闸门（拼回原文/词块/语法铁错） */
+        try { return !(window.SV && window.SV.gate) || window.SV.gate(x).ok; } catch (e) { return true; }
+      };
+      while (S && tv.i + 1 < tv.list.length && qSkip < 15 && (!qGate(S) || !svOk(S))) {
         qSkip++; tv.i++; S = tv.list[tv.i];
       }
     } catch (qErr) {}
@@ -7426,6 +7544,14 @@ function loadQ() {
     if (S.lv) tv.lv = S.lv;                       /* 四档混出：层级标签跟着这句本身的层级走 */
     /* 20261222 真题句没有中文译文：题面写清“暂无译文”，并把出处（年份）挂上去，每句都能看到来源 */
     $("cn").textContent = cnOf(S) || ("出处：" + (S.src || ""));
+    /* 20261224：中文题面天生标不出句式（如中文“休息的次数要比你想象的多”对应的英文是祈使句），
+       这里从标准答案反推「要造什么句子」，直接摆在中文下面，学生不用猜。 */
+    (function () {
+      var wb = $("wantBar"); if (!wb) return;
+      var tg = (window.SV && window.SV.tagOf) ? window.SV.tagOf(S) : null;
+      if (tg && tg.line) { wb.textContent = tg.line; wb.classList.remove("hide"); }
+      else { wb.textContent = ""; wb.classList.add("hide"); }
+    })();
     paintTip(S);
     var fedHit = bodyWords(S).filter(function (k) { return st.fed[k]; });
     fedHit.forEach(function (k) { gstat.own[k] = 1; });
@@ -7641,6 +7767,7 @@ function loadQ() {
   }
 
   function win(S) {
+    var xwWas = !!tv.xwNudged; tv.xwNudged = 0;
     var popMap = {};
     var grew = hitUp(S.ans, popMap);
     var goldNew = 0;
@@ -7648,10 +7775,14 @@ function loadQ() {
     st.energy += 3; persist(); tv.done++;
     progDone(S.id);   /* 20261220 P4：练成一句就记一笔，换地址/关页面都不丢 */
     gstat.ok++; if (tv.tries === 0) gstat.okFirst++;
+    /* 20261224 光辉岁月：造对一句就记进句迹 */
+    try { if (window.GLORY) window.GLORY.onWin(S); } catch (e) {}
     litSlots(); refreshChips(popMap);
     $("slots").className = "slots ok";
+    /* 20261224 甲方案：松鼠自己挪回去过关的，别把“站位跟真题不一样”的红标留在屏幕上 */
+    if (xwWas) { try { var _qt = $("qTip"); if (_qt) { _qt.className = "qTip"; _qt.innerHTML = ""; _qt.onclick = null; } } catch (e) {} }
     combo.n++;
-    var head = (tv.tries === 0) ? pickOne(WIN_CLEAN) : pickOne(WIN_AGAIN);
+    var head = (tv.tries === 0) ? pickOne(WIN_CLEAN) : (xwWas ? pickOne(XW_WIN) : pickOne(WIN_AGAIN));
     var bonus = "", sname = "ok";
     if (combo.n === 3) { bonus = "<br>" + pickOne(WIN_COMBO3); starRain(10); sname = "ok3"; }
     else if (combo.n >= 5 && combo.n % 5 === 0) { bonus = "<br>" + pickOne(WIN_COMBO5).replace("{n}", combo.n); starRain(16); actPlay("spin", 860); sname = "great"; }
@@ -7684,7 +7815,17 @@ function loadQ() {
     var wrongs = [], wi;
     for (wi = 0; wi < S.ans.length; wi++) { if (!pick[wi] || pick[wi].w !== S.ans[wi].w) wrongs.push(wi); }
     var diff = wrongs.length ? wrongs[0] : 0;
+    /* 20261224 光辉岁月：造错一句就记进句迹，并带上「该填什么 / 填成了什么」用来归因 */
+    try {
+      if (window.GLORY) {
+        window.GLORY.onLose(S, wrongs.map(function (i) {
+          return { i: i, want: (S.ans[i] && S.ans[i].w) || "", got: (pick[i] && pick[i].w) || "" };
+        }));
+      }
+    } catch (e) {}
     var A = S.ans[diff], U = pick[diff], msg = "", tag = "";
+    /* 20261224 甲：词全挑对、只是站位不一样 —— 这条路不写“坑在”，也不判对 */
+    var oo = xwOrderOnly(S, pick);
     var ca = {}, cu = {};
     S.ans.forEach(function (t) { ca[t.w] = (ca[t.w] || 0) + 1; });
     pick.forEach(function (t) { cu[t.w] = (cu[t.w] || 0) + 1; });
@@ -7735,9 +7876,15 @@ function loadQ() {
     if (outOfTries) tier = 3;
     /* 20261220 P4：红标那块直接写「错在哪」—— 三档都给，讲义口吻 */
     var _sw = S.ans.map(function (t) { return t.w; });
-    paintWrong((outOfTries || tier >= 3)
-      ? xwFill(XW_WHY.STRUCT, 0, xwStruct(_sw))
-      : lightHint(diff, A, sameOrder, wrongs));
+    if (oo && !outOfTries) {
+      paintTell(oo.pair
+        ? "词你都挑对了，是 <b>" + oo.word + "</b> 和 <b>" + oo.other + "</b> 的先后跟真题对调了。"
+        : "词你都挑对了，只是 <b>" + oo.word + "</b> 站的先后跟真题不一样。");
+    } else {
+      paintWrong((outOfTries || tier >= 3)
+        ? xwFill(XW_WHY.STRUCT, 0, xwStruct(_sw))
+        : lightHint(diff, A, sameOrder, wrongs, isImpS(S)));
+    }
 
     /* 先让那一格自己动一下，再让松鼠跑过去指；v20 起所有错格都标出来 */
     wrongs.forEach(function (wj) {
@@ -7752,7 +7899,7 @@ function loadQ() {
     });
     flyToSlot(diff, tier);
     /* B 版：动画播完后把错词块真的收回词池 */
-    if (PB_MODE === 1 && tier < 3) setTimeout(function () { pushBackSlot(diff); }, 480);
+    if (PB_MODE === 1 && tier < 3 && !oo) setTimeout(function () { pushBackSlot(diff); }, 480);
 
     /* v9：先指出真做对的地方，不对的地方再给针对性解释；没做对就不硬夸 */
     /* v45 P1e：只报你自己填的那几格，锁定的和自动补的不掺进来 */
@@ -7786,17 +7933,22 @@ function loadQ() {
       var bc = $("btnCheck");
       bc.textContent = "下一句 →"; bc.className = "btn next"; bc.onclick = next;
       $("btnReset").disabled = true;
-    } else if (tier === 1) {
-      /* 一档：先指格 + 给一句方向提示（怎么改），把答案留给用户自己 */
+    } else if (tier === 1 && oo && xwCanMove(oo)) {
+      /* 20261224 甲：词全挑对、只是站位不一样 —— 只说真题怎么摆，挪回去让他自己再对一下 */
       sfx("tick");
-      say("<b>" + pickOne(LOSE_T1) + "</b>" +
-        "<br><span style='color:#8a7663'>提示｜" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
-        "<br><span style='color:#a89684'>还有 " + left + " 次，慢慢想。</span>", null, false);
       resetMood(1400);
+      say("<b>词你都挑对了。</b><br>" +
+        (oo.pair
+          ? "真题这句里，<b>" + oo.word + "</b> 跟 <b>" + oo.other + "</b> 的先后是反的。"
+          : "真题这句里，<b>" + oo.word + "</b> " + xwWhere(S, oo) + "。") +
+        "<br>我先挪回去，你再点一下「对一下」。", null, false);
+      setTimeout(function () {
+        if (xwNudge(oo)) say("挪好了。再点一下「对一下」。", null, false);
+      }, 1000);
     } else {
       /* 二档：还是这一格 —— 松鼠自己出声，把原因说短一点 */
       var t2 = pickOne(LOSE_T2);
-      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
+      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + lightHint(diff, A, sameOrder, wrongs, isImpS(S)) + "</span>" + good +
         "<br><span style='color:#a89684'>还有 " + left + " 次机会。</span>", null, false,
         "anim", t2);
       resetMood(1800);
@@ -7820,6 +7972,8 @@ function loadQ() {
     tv.i++;
     if (tv.i >= tv.list.length) {
       var sumHtml = gstatHtml();
+      /* 20261224 光辉岁月：一轮走完，记一份草稿等老板决定存不存 */
+      try { if (window.GLORY) window.GLORY.onRoundEnd(gstat.ok, gstat.okFirst, tv.list.length); } catch (e) {}
       tv.i = 0;
       /* v40：一组走完就换新的一组句子，不再原地重放同一批 */
       try { buildGear(paintGearInfo(), true); } catch (e) { loadQ(); }
@@ -8287,6 +8441,48 @@ paintVault();
     }
     try { if (window.__syncTypeBtn) window.__syncTypeBtn(); } catch (e) {}
     return { idx: diffIdx(), name: DIF[diffIdx()].name, v: v };
+  };
+
+  /* =======================================================
+     20261224 光辉岁月：给 app/glory.js 的桥（只读状态 + 三个动作）
+     · 句子本回炉 / 抽考：把指定的几句直接摆进造句页当这一组
+     · 战报点薄弱词：把那个词塞进复习队列最前，并落到词火第一关
+  ======================================================= */
+  window.__ZW = {
+    switchTab: switchTab,
+    rvEnter: rvEnter,
+    setRVGuan: setRVGuan,
+    get st() { return st; },
+    get tab() { return tab; },
+    kv: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    sentenceById: function (id) {
+      var A = window.ZK_SENT_ALL || [], i;
+      for (i = 0; i < A.length; i++) { if (A[i] && A[i].id === id) return A[i]; }
+      return null;
+    },
+    requeue: function (ids) {
+      var arr = [], i;
+      for (i = 0; i < (ids || []).length; i++) {
+        var s = window.__ZW.sentenceById(ids[i]);
+        if (s) arr.push(s);
+      }
+      if (!arr.length) return 0;
+      switchTab("train");                 /* 先进造句页，让它把旧组那两句换词的事干完 */
+      try { window.__setType("natural"); } catch (e) {}
+      tv.list = arr; tv.i = 0; tv.done = 0; tv.tries = 0; tv.picked = null;
+      try { gstatReset(); } catch (e) {}
+      try { loadQ(); } catch (e) {}
+      return arr.length;
+    },
+    wordFocus: function (w) {
+      w = String(w || "").toLowerCase();
+      if (!w) return;
+      st.impQ = [w];
+      try { localStorage.setItem("sq_impq", JSON.stringify(st.impQ)); } catch (e) {}
+      switchTab("glory");
+      try { window.GLORY.openWord(); } catch (e) {}
+      if (typeof setRVGuan === "function") setRVGuan(1);
+    }
   };
 
 })();

@@ -224,7 +224,16 @@
       '.zpItem .tt{flex:1;font-size:14px;color:#6b5643;font-weight:600;}',
       '.zpItem .ss{font-size:11.5px;color:#b09a84;font-weight:400;display:block;margin-top:2px;}',
       '.zpItem .go{font-size:12px;color:#b5713a;}',
-      '.zpToast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:300;background:#5f4b39;color:#fff;font-size:13px;padding:9px 15px;border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.18);}'
+      '.zpToast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:300;background:#5f4b39;color:#fff;font-size:13px;padding:9px 15px;border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.18);}',
+      '.zpW{margin-top:12px;padding:10px 12px;background:#f0e6d3;border:1px solid #ddd0b4;border-radius:12px;}',
+      '.zpWT{font-size:13.5px;font-weight:600;color:#5d4a37;}',
+      '.zpWT span{font-weight:400;font-size:11.5px;color:#8a7663;margin-left:6px;}',
+      '.zpWZh{font-size:13px;color:#6b5643;line-height:1.7;margin:7px 0 8px;padding:8px 10px;background:#faf1de;border:1px dashed #e0cda9;border-radius:10px;}',
+      '.zpWShow{font-size:13px;color:#3f342a;line-height:1.7;margin-top:8px;padding:8px 10px;background:#f6ece0;border:1px solid #ddd0b4;border-radius:10px;}',
+      '.zpWLine{min-height:46px;padding:7px;background:#f6ece0;border:1.5px dashed #e3cfae;border-radius:11px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}',
+      '.zpWPool{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;}',
+      '.zpWPh{font-size:12px;color:#b09a84;line-height:1.6;}',
+      '.zpWBar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -358,6 +367,128 @@
     body.appendChild(back);
   }
 
+  /* ===== 作文篇：照着写一句（20261224 批二③）
+     取本篇范文逐句 lines[i]：先只给中文，按顺序把英文摆出来；逐词严格判对；
+     对了直接进「光辉岁月 → 句迹」造对的里；判对口径与造句页一致，不放宽。 ===== */
+  var WD = { on: false, k: 0, pick: [], pool: [], en: '', zh: '', pid: '', show: false };
+
+  function wdShuf() {
+    var i, j, t;
+    for (i = WD.pool.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = WD.pool[i]; WD.pool[i] = WD.pool[j]; WD.pool[j] = t;
+    }
+  }
+  function wdInit(p) {
+    var L = (p && p.lines) || [];
+    if (!L.length) { WD.en = ''; WD.zh = ''; WD.pick = []; WD.pool = []; return; }
+    if (WD.k < 0 || WD.k >= L.length) WD.k = 0;
+    WD.en = clean(L[WD.k][0] || '').replace(/\s+/g, ' ').trim();
+    WD.zh = clean(L[WD.k][1] || '').replace(/\s+/g, ' ').trim();
+    WD.pid = (p && p.pid) || S.pid || '';
+    WD.pick = [];
+    WD.pool = chunksOf(WD.en);
+    wdShuf();
+  }
+  function wdPaint() {
+    var line = $('zpWLine'), pool = $('zpWPool');
+    if (!line || !pool) return;
+    line.innerHTML = WD.pick.length
+      ? WD.pick.map(function (w, i) {
+        return '<button class="zpTk got" data-wd="p" data-i="' + i + '">' + esc(w) + '</button>';
+      }).join('')
+      : '<span class="zpWPh">点下面的词块，按顺序摆进来</span>';
+    pool.innerHTML = WD.pool.length
+      ? WD.pool.map(function (w, i) {
+        return '<button class="zpTk" data-wd="o" data-i="' + i + '">' + esc(w) + '</button>';
+      }).join('')
+      : '<span class="zpWPh">词块都用完了</span>';
+  }
+  function wdCheck(p) {
+    var fb = $('zpWFb');
+    if (!fb) return;
+    if (!WD.pick.length) { fb.innerHTML = '<span class="no">还没摆呢。</span>'; return; }
+    var got = WD.pick.join(' ').replace(/\s+/g, ' ').trim();
+    var want = WD.en;
+    if (got === want) {
+      var added = false;
+      try { added = !!(window.GLORY && window.GLORY.addOut && window.GLORY.addOut(want, WD.zh, WD.pid)); }
+      catch (e) { added = false; }
+      fb.innerHTML = '<span class="ok">这一句对，逐词都到位。</span>'
+        + (added ? '<span class="std">已记进「光辉岁月 → 句迹」里，回那边能看到。</span>'
+          : '<span class="std">这一句以前写过，句迹里已有，不重复记。</span>');
+      return;
+    }
+    var A = got.split(' '), B = want.split(' '), k = -1, i;
+    for (i = 0; i < Math.max(A.length, B.length); i++) {
+      if (A[i] !== B[i]) { k = i; break; }
+    }
+    var msg;
+    if (A.length !== B.length) msg = '词数不对：现在是 ' + A.length + ' 个，这一句是 ' + B.length + ' 个。';
+    else if (k >= 0) msg = '第 ' + (k + 1) + ' 个词不对：你放的是「' + esc(A[k] || '空') + '」，这一句是「' + esc(B[k]) + '」。';
+    else msg = '再看一遍。';
+    fb.innerHTML = '<span class="no">' + msg + '</span><span class="std">标准写法：' + esc(want) + '</span>';
+  }
+  function wdBar(p, host) {
+    /* 作文篇：范文逐句下面挂一步「照着写一句」，收起时不留痕 */
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    var btn = document.createElement('button');
+    btn.className = 'zpBtn';
+    btn.id = 'zpWOpen';
+    btn.textContent = WD.on ? '收起照着写 ‹' : '照着写一句 ›';
+    bar.appendChild(btn);
+    var hold = document.createElement('div');
+    hold.id = 'zpWBox';
+    bar.appendChild(hold);
+    btn.onclick = function () {
+      if (WD.on) { WD.on = false; hold.innerHTML = ''; btn.textContent = '照着写一句 ›'; return; }
+      WD.on = true; WD.k = 0; WD.show = false;
+      wdInit(p); paintWrite(p, hold); btn.textContent = '收起照着写 ‹';
+    };
+    return { bar: bar, hold: hold, btn: btn };
+  }
+  function paintWrite(p, host) {
+    if (!WD.en) wdInit(p);
+    host.innerHTML = '';
+    var L = (p && p.lines) || [];
+    var box = document.createElement('div');
+    box.className = 'zpW';
+    var h = [];
+    h.push('<div class="zpWT">照着写一句<span>第 ' + (WD.k + 1) + ' / ' + L.length +
+      ' 句 · 逐词严格判对，对了自动进句迹</span></div>');
+    h.push('<div class="zpWZh">' + (WD.zh ? esc(WD.zh) : '这一句没配中文，点下面「看英文原文」对着写。') + '</div>');
+    h.push('<div class="zpWLine" id="zpWLine"></div>');
+    h.push('<div class="zpWPool" id="zpWPool"></div>');
+    h.push('<div class="zpWBar">'
+      + '<button class="zpBtn main" id="zpWCheck">看对不对</button>'
+      + '<button class="zpBtn" id="zpWPeek">' + (WD.show ? '藏起原文' : '看英文原文') + '</button>'
+      + '<button class="zpBtn" id="zpWNext">换一句</button>'
+      + '<button class="zpBtn" id="zpWClr">重来</button></div>');
+    if (WD.show) h.push('<div class="zpWShow">' + esc(WD.en) + '</div>');
+    h.push('<div class="zpFb" id="zpWFb"></div>');
+    box.innerHTML = h.join('');
+    host.appendChild(box);
+    wdPaint();
+    box.addEventListener('click', function (ev) {
+      var el = ev.target;
+      if (!el || !el.getAttribute) return;
+      var kind = el.getAttribute('data-wd');
+      if (!kind) return;
+      var idx = el.getAttribute('data-i') | 0, w;
+      if (kind === 'o') { w = WD.pool.splice(idx, 1)[0]; WD.pick.push(w); }
+      else { w = WD.pick.splice(idx, 1)[0]; WD.pool.push(w); }
+      wdPaint();
+    }, false);
+    $('zpWCheck').onclick = function () { wdCheck(p); };
+    $('zpWClr').onclick = function () {
+      WD.pick = []; WD.pool = chunksOf(WD.en); wdShuf(); wdPaint();
+      if ($('zpWFb')) $('zpWFb').innerHTML = '';
+    };
+    $('zpWNext').onclick = function () { WD.k++; wdInit(p); paintWrite(p, host); };
+    $('zpWPeek').onclick = function () { WD.show = !WD.show; paintWrite(p, host); };
+  }
+
   function paintPaper(body, ttl, tp) {
     var p = PASS[S.pid];
     if (!p) { S.view = 'types'; return paint(); }
@@ -413,6 +544,11 @@
       nt.style.marginTop = '8px';
       nt.textContent = clean(p.note);
       body.appendChild(nt);
+    }
+    /* 批二③：作文篇（有范文逐句的）在范文下面加一步「照着写一句」 */
+    if (String(p.type || '') === 'writing' && (p.lines || []).length) {
+      var wd = wdBar(p, body);
+      body.appendChild(wd.bar);
     }
 
     var bar = document.createElement('div');

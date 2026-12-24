@@ -710,6 +710,13 @@
   .questCard .qfoot button { font-size: 11.5px; padding: 3px 10px; }
 
   .cn2 { font-size: 21px; font-weight: 600; line-height: 1.5; margin: 14px 0 4px; color: #3f3024; }
+  /* 20261224：中文题面标不出句式，从标准答案反推「要造什么句子」，摆在中文下面一行 */
+  .wantBar {
+    margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px;
+    background: #fdf6e6; border-left: 4px solid #b8862f;
+    font-size: 15px; font-weight: 800; line-height: 1.55; color: #2f2a20; letter-spacing: .2px;
+  }
+  @media (max-width: 380px) { .wantBar { font-size: 13.5px; padding: 5px 8px; } }
   /* v17 阶段3：题干提示条 —— 一句话提示，点开看细节 */
   /* v32：提示整句提亮 —— 原来 11.5px/#8d7455 太淡，看不清 */
   .qTip {
@@ -1305,7 +1312,7 @@
       <button class="tab on" data-tab="feed">投喂</button>
       <button class="tab" data-tab="train">造句</button>
       <button class="tab" data-tab="station">补给站</button>
-      <button class="tab" data-tab="review">复习</button>
+      <button class="tab" data-tab="glory">光辉岁月</button>
     </div>
     <div class="topRight">
       <button class="sndBtn" id="btnVoice" title="台词朗读开关" aria-label="台词朗读开关" aria-pressed="true" style="display:none">🗣</button>
@@ -1411,6 +1418,15 @@
     <!-- 20261215 入口说明：先把松果这几个仓弄完，再往下走 -->
     <div style="margin-top:10px;font-size:12px;color:#b09a84;line-height:1.5;">先把下面这几个松果仓弄完，再往下走，效果会更好。</div>
     <!-- 20261223 补给站新增顶级标签：真题闯关（河南原卷按题型拆 + 新编仿真题，进页面看题面后进三关） -->
+    <!-- 20261224 批三：往高中去改成五个玩法（改一个词/拆长句/接下一句/三十秒认结构/中英互认），仍不新增分类、不动八类数字、不进题池 -->
+    <div class="layers" id="layersHighWay">
+      <button class="layerCard" id="btnHighWay">
+        <span class="ln">🎓 往高中去 <span class="num" id="numHighWay">5</span></span>
+        <span class="lc">五个玩法：改一个词 / 拆长句 / 接下一句 / 三十秒认结构 / 中英互认</span>
+        <span class="lbar"><i style="width:100%"></i></span>
+      </button>
+    </div>
+    <div id="highwayBox" style="display:none;"></div>
     <div class="layers" id="layersZKPass">
       <button class="layerCard" id="btnZKPass" style="flex:1 1 100%;">
         <span class="ln">📝 真题闯关 <span class="num" id="numZKPass">59</span></span>
@@ -1488,9 +1504,19 @@
     </div>
   </section>
 
-  <!-- ================= v29 阶段6-4 T4：复习（第二关 · 认词选义） ================= -->
-  <section id="reviewPage" style="flex:1;display:none;flex-direction:column;">
-    <div id="rvBody"></div>
+  <!-- ================= 20261224 光辉岁月：一级页（总账 + 三张卡 + 30天） / 二级页（词火·句迹·战报） ================= -->
+  <section id="gloryPage" style="flex:1;display:none;flex-direction:column;">
+    <div id="gloryHome"></div>
+    <div id="gloryL2" style="display:none;flex:1;flex-direction:column;">
+      <div class="glL2Top">
+        <button class="glBack" id="glBack">‹ 返回</button>
+        <span class="glL2Title" id="glL2Title"></span>
+      </div>
+      <div id="glBody"></div>
+      <section id="reviewPage" style="flex:1;display:none;flex-direction:column;">
+        <div id="rvBody"></div>
+      </section>
+    </div>
   </section>
 
   <!-- ================= v26 阶段5：要背清单 ================= -->
@@ -1603,6 +1629,7 @@
     <div class="step" id="stepTxt"></div>
 
     <div class="cn2" id="cn"></div>
+    <div class="wantBar hide" id="wantBar"></div>
     <div class="dirBar hide" id="dirBar"></div>
         <div class="qTip" id="qTip"></div>
     <div class="pat" id="pat"></div>
@@ -1671,7 +1698,10 @@
 <script src="data/clause_ext2.js" onload="window.__bootTick()"></script>
 <script src="data/clause_ext3.js" onload="window.__bootTick()"></script>
 <script src="data/clause_ext4.js" onload="window.__bootTick()"></script>
-<script src="app/main.js" onload="window.__bootTick()"></script><script>
+<script src="app/svtag.js"></script>
+    <script src="app/srs.js"></script>
+  <script src="app/main.js" onload="window.__bootTick()"></script>
+<script src="app/glory.js" onload="window.__bootTick()"></script><script>
 /* 20261219 首屏提速：3.04MB 声音包从主文件搬出去，空闲时再拉，先把页面放出来 */
 /* 没拉到之前读句子会退回系统 TTS，点一下「读」会立刻催它下载 */
 (function () {
@@ -2067,6 +2097,234 @@
   /* ===== 20261220 P4：答错就在题面提示栏（红标那块）写清错在哪 ===== */
   .qTip.wrong { background:#fff1ef; border-color:#f0b4ab; color:#a5372a; }
   .qTip.wrong i, .qTip.wrong b { color:#c0392b; }
+
+  /* 20261224 第四标签改「光辉岁月」：四个标签在 320 屏也要各占一行不折 */
+  .tabs { flex-wrap: nowrap; min-width: 0; }
+  .tab { white-space: nowrap; padding: 5px 10px; font-size: 12.5px; }
+  @media (max-width: 400px) {
+    .top { gap: 4px; }
+    .tabs { gap: 4px; }
+    .tab { padding: 4px 7px; font-size: 12px; }
+  }
+
+  /* ================= 20261224 光辉岁月 =================
+     配色沿用站点米棕底，只压亮度不加光：金用 #a8842f（低饱和），
+     所有卡片 1px 细边 + 平涂，不做大面积渐变与发光，避免刺眼；
+     也不上深底黑金，避免发阴。
+  ===================================================== */
+  #gloryPage { color: #3f352a; }
+  #gloryHome { background: #faf4e9; padding: 10px 11px 14px; border-radius: 14px; }
+  #gloryL2 { background: #faf4e9; padding: 10px 11px 14px; border-radius: 14px; }
+  #gloryL2.nobg { background: transparent; padding: 0; }
+  .glAcct {
+    display: flex; gap: 6px; margin: 2px 0 10px;
+  }
+  .glAcct .cell {
+    flex: 1 1 0; min-width: 0; text-align: center;
+    background: #f3ead9; border: 1px solid #dfd0b9; border-radius: 11px;
+    padding: 8px 2px 7px;
+  }
+  .glAcct .n {
+    font-size: 19px; font-weight: 700; color: #6b4f33; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .glAcct .n i { font-size: 11px; font-style: normal; font-weight: 600; color: #8f7a5e; margin-left: 1px; }
+  .glAcct .k { font-size: 10.5px; color: #8a7458; margin-top: 3px; white-space: nowrap; }
+
+  .glCards { display: flex; flex-direction: column; gap: 8px; }
+  .glCard {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    background: #fcf7ee; border: 1px solid #dfd0b9; border-radius: 13px;
+    padding: 11px 12px; cursor: pointer; text-align: left; font-family: inherit;
+    transition: background .15s, border-color .15s, transform .08s;
+  }
+  .glCard:hover { background: #fcf5ea; border-color: #e6d8c0; }
+  .glCard:active { transform: translateY(1px); }
+  .glCard .ic { flex: 0 0 40px; height: 40px; }
+  .glCard .tx { flex: 1 1 auto; min-width: 0; }
+  .glCard .t1 { font-size: 15px; font-weight: 700; color: #5e4629; letter-spacing: .5px; }
+  .glCard .t2 { font-size: 11.5px; color: #877457; margin-top: 3px; line-height: 1.4; }
+  .glCard .dot {
+    flex: 0 0 auto; font-size: 10.5px; color: #7a5c33; background: #f2e7d3;
+    border: 1px solid #d8c9b2; border-radius: 999px; padding: 1px 7px; margin-left: 2px;
+  }
+  .glCard .go { flex: 0 0 auto; color: #b09c80; font-size: 16px; }
+
+  .glBarsWrap { margin-top: 12px; background: #f3ead9; border: 1px solid #dfd0b9; border-radius: 12px; padding: 10px 11px 8px; }
+  .glBarsHead { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: #8a7458; margin-bottom: 8px; }
+  .glBarsHead b { color: #6b4f33; font-size: 11.5px; }
+  .glBars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+  .glBars i {
+    flex: 1 1 0; display: block; background: #cbb894; border-radius: 1px 1px 0 0;
+    min-height: 2px;
+  }
+  .glBars i.on { background: #a8842f; }
+
+  .glMsWrap { margin-top: 12px; background: #f3ead9; border: 1px solid #dfd0b9; border-radius: 12px; padding: 10px 11px 11px; }
+  .glMsHead { font-size: 11.5px; color: #6b4f33; font-weight: 700; margin-bottom: 8px; }
+  .glMsHead span { font-weight: 400; color: #8f7a5e; font-size: 10.5px; margin-left: 5px; }
+  .glMs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .glMs .m { text-align: center; }
+  .glMs .m svg { display: block; margin: 0 auto; }
+  .glMs .m .mn { font-size: 9.5px; color: #8f7a5e; margin-top: 3px; white-space: nowrap; }
+  .glMs .m.on .mn { color: #7a5c33; }
+  @keyframes glScan { 0% { opacity: .25; } 50% { opacity: 1; } 100% { opacity: 1; } }
+  .glMs .m.just svg { animation: glScan .6s ease-out 1; }
+
+  /* ---- 二级页 ---- */
+  .glL2Top { display: flex; align-items: center; gap: 8px; margin: 0 0 9px; }
+  .glBack {
+    font-family: inherit; font-size: 12.5px; color: #6b4f33; background: #f7efdf;
+    border: 1px solid #dacbb3; border-radius: 999px; padding: 4px 11px 4px 8px; cursor: pointer;
+  }
+  .glBack:active { background: #f7efdf; }
+  .glL2Title { font-size: 14px; font-weight: 700; color: #5e4629; letter-spacing: .5px; }
+  .glL2Title span { font-weight: 400; font-size: 11px; color: #8f7a5e; margin-left: 6px; letter-spacing: 0; }
+
+  /* ---- 句迹 ---- */
+  .glSeg { display: flex; gap: 6px; margin-bottom: 9px; }
+  .glSeg button {
+    flex: 1 1 0; font-family: inherit; font-size: 12.5px; padding: 6px 4px; cursor: pointer;
+    background: #f7efdf; border: 1px solid #dacbb3; border-radius: 9px; color: #7c6a56;
+  }
+  .glSeg button.on { background: #6b4f33; border-color: #6b4f33; color: #fff; font-weight: 600; }
+  .glSeg button b { font-weight: 700; }
+  .glOps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .glOps button {
+    font-family: inherit; font-size: 11.5px; padding: 5px 9px; cursor: pointer;
+    background: #f9f1e3; border: 1px solid #ddceb6; border-radius: 999px; color: #6b4f33;
+  }
+  .glOps button:active { background: #f1e7d6; }
+  .glOps button.on { background: #6b4f33; border-color: #6b4f33; color: #fff; font-weight: 600; }
+  .glSum .dm{margin-top:3px;font-size:12.5px;color:#7c6a56;line-height:1.5;}
+  .glHint {
+    display: block; width: 100%; text-align: left; font-family: inherit; cursor: pointer;
+    font-size: 11.5px; color: #7a5c33; background: #f7efdf; border: 1px dashed #e0d1b8;
+    border-radius: 9px; padding: 6px 10px; margin: 0 0 8px;
+  }
+  .glHint b { color: #6b4f33; }
+  .glHint:active { background: #f7efdf; }
+  .glOps button[disabled] { color: #a89880; border-color: #ebe0cf; background: #fdf8ee; cursor: default; }
+  .glList { display: flex; flex-direction: column; gap: 6px; }
+  .glItem {
+    display: flex; gap: 8px; align-items: flex-start; background: #faf3e7;
+    border: 1px solid #dfd0b9; border-radius: 11px; padding: 8px 10px;
+  }
+  .glItem .ck { flex: 0 0 auto; margin-top: 2px; accent-color: #6b4f33; width: 14px; height: 14px; }
+  .glItem .bd { flex: 1 1 auto; min-width: 0; }
+  .glItem .en { font-size: 13px; font-weight: 600; color: #4f3f2f; line-height: 1.5; word-break: break-word; }
+  .glItem .cn { font-size: 11.5px; color: #82715c; margin-top: 2px; line-height: 1.45; }
+  .glItem .mt { font-size: 10px; color: #a3907a; margin-top: 3px; }
+  .glItem .cls {
+    flex: 0 0 auto; font-size: 10px; color: #7a5c33; background: #f2e7d3;
+    border: 1px solid #d8c9b2; border-radius: 6px; padding: 1px 5px; white-space: nowrap;
+  }
+  .glEmpty { text-align: center; color: #8f7a5e; font-size: 12px; padding: 26px 10px; line-height: 1.7; }
+
+  /* ---- 战报 ---- */
+  .glRepOne {
+    background: #f7efdf; border: 1px solid #efe2cb; border-radius: 12px;
+    padding: 10px 12px; font-size: 13px; color: #5e4629; line-height: 1.6; margin-bottom: 9px;
+  }
+  .glRepOne b { color: #7a5c33; }
+  .glRep { background: #faf3e7; border: 1px solid #dfd0b9; border-radius: 12px; padding: 10px 11px; margin-bottom: 8px; }
+  .glRep .hd { display: flex; justify-content: space-between; font-size: 11px; color: #8f7a5e; margin-bottom: 7px; }
+  .glRep .row { display: flex; gap: 6px; }
+  .glRep .row .c { flex: 1 1 0; text-align: center; }
+  .glRep .row .c b { display: block; font-size: 16px; color: #6b4f33; font-variant-numeric: tabular-nums; }
+  .glRep .row .c span { font-size: 10px; color: #8f7a5e; }
+  .glRep .kv { margin-top: 8px; font-size: 11.5px; color: #7c6a56; line-height: 1.6; }
+  .glRep .kv b { color: #5e4629; }
+  .glChips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .glChips button {
+    font-family: inherit; font-size: 11px; padding: 3px 8px; cursor: pointer;
+    background: #f9f1e3; border: 1px solid #ddceb6; border-radius: 999px; color: #6b4f33;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .glSub { font-size: 11.5px; color: #6b4f33; font-weight: 700; margin: 11px 0 6px; }
+  .glSub span { font-weight: 400; color: #8f7a5e; font-size: 10.5px; margin-left: 5px; }
+
+  /* ---- 提示条（存不存） ---- */
+  .glAsk {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; width: calc(100% - 28px); max-width: 400px;
+    background: #fdf8f0; border: 1px solid #d8c9b2; border-radius: 13px; padding: 11px 12px;
+    box-shadow: 0 4px 14px rgba(90,70,40,.13); z-index: 60;
+  }
+  .glAsk .q { font-size: 13px; color: #4b3f32; line-height: 1.5; }
+  .glAsk .q b { color: #6b4f33; }
+  .glAsk .btns { display: flex; gap: 8px; margin-top: 9px; }
+  .glAsk .btns button {
+    flex: 1 1 0; font-family: inherit; font-size: 12.5px; padding: 7px 0; cursor: pointer;
+    border-radius: 9px; border: 1px solid #dacbb3; background: #fffdf8; color: #6b4f33;
+  }
+  .glAsk .btns button.main { background: #6b4f33; border-color: #6b4f33; color: #fff; font-weight: 600; }
+
+  @media (max-width: 400px) {
+    .glAcct { gap: 4px; }
+    .glAcct .n { font-size: 17px; }
+    .glAcct .k { font-size: 9.5px; }
+    .glCard { padding: 10px; gap: 8px; }
+    .glCard .ic { flex-basis: 34px; height: 34px; }
+    .glCard .t1 { font-size: 14px; }
+    .glCard .t2 { font-size: 11px; }
+    .glMs { gap: 4px; }
+    .glMs .m .mn { font-size: 9px; }
+  }
+  /* 往高中去：米棕平涂、1px 细边，不发光不渐亮 */
+  .hwBox { margin:4px 0 10px; padding:9px 11px; background:#faf3e7; border:1px solid #dfd0b9; border-radius:11px; }
+  .hwLead { font-size:12px; color:#7c6a56; line-height:1.55; margin-bottom:8px; }
+  .hwSec { margin-top:8px; }
+  .hwT { font-size:13px; font-weight:600; color:#5d4a37; }
+  .hwT i { font-style:normal; font-weight:400; font-size:11.5px; color:#a8842f; margin-left:6px; }
+  .hwTip { font-size:12px; color:#7c6a56; line-height:1.5; margin:2px 0 5px; }
+  .hwS { padding:6px 8px; margin-top:6px; background:#fdf8f0; border:1px solid #ddd0b4; border-radius:9px; }
+  .hwS .en { font-size:13px; color:#3f342a; line-height:1.5; }
+  .hwS .cn { font-size:12px; color:#7c6a56; line-height:1.5; margin-top:2px; }
+  .hwS .pt { font-size:11.5px; color:#a8842f; line-height:1.5; margin-top:2px; }
+  .layerCard.open { border-color:#d8c9b2; }
+  /* 20261224 批三：往高中去改成五个玩法（浅底深字、1px 细边、不发光） */
+  .zgBox { margin:4px 0 10px; padding:10px 12px; background:#faf4e9; border:1px solid #dfd0b9; border-radius:12px; }
+  .zgLead { font-size:12px; color:#6b4f33; line-height:1.6; margin-bottom:9px; }
+  .zgCard { display:block; width:100%; text-align:left; margin-top:8px; padding:9px 11px;
+    background:#faf3e7; border:1px solid #dfd0b9; border-radius:11px; font-family:inherit; cursor:pointer; }
+  .zgCard:active { background:#f5ebd9; }
+  .zgN { display:block; font-size:14.5px; font-weight:700; color:#3f352a; }
+  .zgN i { font-style:normal; font-weight:400; font-size:11px; color:#a8842f; margin-left:6px; }
+  .zgOne { display:block; font-size:12.5px; color:#6b4f33; line-height:1.5; margin-top:3px; }
+  .zgSt { display:block; font-size:11.5px; color:#8a7458; margin-top:4px; }
+  .zgSt.big { font-size:13px; color:#5e4629; margin:10px 0 4px; }
+  .zgBack { display:inline-block; margin-bottom:8px; padding:5px 11px; font-size:12.5px; font-family:inherit;
+    background:#f5ebd9; color:#6b4f33; border:1px solid #dfd0b9; border-radius:999px; cursor:pointer; }
+  .zgTitle { font-size:16px; font-weight:700; color:#3f352a; }
+  .zgTitle i { display:block; font-style:normal; font-weight:400; font-size:11.5px; color:#a8842f; margin-top:3px; }
+  .zgRule { font-size:12.5px; color:#6b4f33; line-height:1.6; margin-top:8px; padding:8px 10px;
+    background:#faf3e7; border:1px solid #dfd0b9; border-radius:10px; }
+  .zgGo { display:block; width:100%; margin-top:12px; padding:10px; font-size:14.5px; font-weight:700; font-family:inherit;
+    background:#a8842f; color:#fff; border:none; border-radius:11px; cursor:pointer; }
+  .zgGo:active { background:#96782f; }
+  .zgHead { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .zgLv { font-size:12px; color:#6b4f33; background:#f2e7d3; border:1px solid #dfd0b9; border-radius:999px; padding:3px 9px; }
+  .zgTimer { font-size:12.5px; font-weight:700; color:#a5372a; background:#fff1ef; border:1px solid #f0b4ab; border-radius:999px; padding:3px 9px; }
+  .zgScore { margin-left:auto; font-size:12px; color:#8a7458; }
+  .zgStem { font-size:14px; color:#3f352a; line-height:1.55; margin-bottom:8px; }
+  .zgSent { font-size:15px; color:#3f352a; line-height:2; padding:9px 10px; background:#faf3e7;
+    border:1px solid #dfd0b9; border-radius:10px; }
+  .zgSent.fixed { line-height:1.65; }
+  .zgW { display:inline-block; padding:1px 3px; margin:0 1px; border-radius:5px; cursor:pointer; }
+  .zgW:active { background:#f2e7d3; }
+  .zgW.wrong { background:#fff1ef; color:#a5372a; text-decoration:line-through; }
+  .zgOpts { margin-top:9px; }
+  .zgOpt { display:block; width:100%; text-align:left; margin-top:7px; padding:9px 11px; font-family:inherit;
+    font-size:14px; color:#3f352a; background:#faf3e7; border:1px solid #dfd0b9; border-radius:10px; cursor:pointer; line-height:1.5; }
+  .zgOpt:active { background:#f2e7d3; }
+  .zgFb { display:none; margin-top:9px; padding:9px 11px; border-radius:10px; font-size:13px; line-height:1.65; }
+  .zgFb.on { display:block; }
+  .zgFb.good { background:#f2f7ec; border:1px solid #b8cda0; color:#3f5a2a; }
+  .zgFb.bad { background:#fff1ef; border:1px solid #f0b4ab; color:#a5372a; }
+  .zgFb b { font-weight:700; }
+  .zgCn { margin-top:6px; color:#5e4629; }
+  .zgSrc { margin-top:5px; font-size:11.5px; color:#a8842f; }
+  .zgEmpty { padding:10px; font-size:13px; color:#6b4f33; }
 </style>
 <div id="vrMask" aria-hidden="true">
   <div class="vrCard" role="dialog" aria-label="变式关">
@@ -2470,6 +2728,7 @@
 <script src="app/xs_page.js" onload="window.__bootTick()"></script>
 <!-- ===== 20261223 真题闯关：河南原卷按题型拆 + 新编仿真题，补给站顶级标签 ===== -->
 <script src="data/zk_zk_pass.js"></script>
-<script src="app/zk_pass.js"></script>
+<script src="app/zkgames.js"></script>
+  <script src="app/zk_pass.js"></script>
 </body>
 </html>
