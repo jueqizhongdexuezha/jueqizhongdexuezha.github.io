@@ -22,3 +22,34 @@
   window.SQ_CLAUSE_EXT4 = { added: EXT4.length, total: window.SENTENCES.length };
   if (window.console) console.log("CLAUSE-EXT4-20261215 added=" + EXT4.length + " total=" + window.SENTENCES.length);
 })();
+
+/* ==== PATCH-G-20261224-BEGIN: 全库收尾体检（干扰词撞答案 / 单复数标记与词形对齐） ==== */
+(function () {
+  var IRREG_PL = { people: 1, children: 1, men: 1, women: 1, teeth: 1, feet: 1, mice: 1, geese: 1, oxen: 1 };
+  var SG_KEEP = { class: 1, bus: 1, glass: 1, grass: 1, pass: 1, dress: 1, address: 1, boss: 1, kiss: 1, loss: 1, plus: 1, series: 1, species: 1, news: 1, means: 1, this: 1, his: 1, its: 1, hers: 1, ours: 1, yours: 1, theirs: 1, always: 1, perhaps: 1, yes: 1, physics: 1, maths: 1, politics: 1, christmas: 1 };
+  var nDup = 0, nNu = 0;
+  (window.SENTENCES || []).forEach(function (s) {
+    var ans = s.ans || [];
+    var aset = {};
+    ans.forEach(function (w) { if (w && w.w) aset[String(w.w).toLowerCase()] = 1; });
+    /* 1) 干扰词和答案同一个词：撤掉干扰块，别让池子里同一个词出现两回 */
+    if (s.extra && s.extra.length) {
+      var keep = [];
+      s.extra.forEach(function (x) {
+        if (aset[String(x).toLowerCase()]) { nDup++; return; }
+        keep.push(x);
+      });
+      s.extra = keep;
+    }
+    /* 2) 单复数标记跟实际词形对不上，会让提示让人「变复数」而答案本身是单数 */
+    ans.forEach(function (w) {
+      if (!w || !w.w) return;
+      var lw = String(w.w).toLowerCase();
+      if (w.nu === "pl" && !/s$/.test(lw) && !IRREG_PL[lw]) { w.nu = "sg"; nNu++; }
+      else if (w.nu === "sg" && /s$/.test(lw) && !SG_KEEP[lw]) { w.nu = "pl"; nNu++; }
+    });
+  });
+  window.SQ_PATCH_G = { dupRemoved: nDup, nuFixed: nNu, total: (window.SENTENCES || []).length };
+  if (window.console) console.log("[PATCH-G-20261224] dup=" + nDup + " nu=" + nNu + " total=" + (window.SENTENCES || []).length);
+})();
+/* ==== PATCH-G-20261224-END ==== */

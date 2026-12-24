@@ -1255,6 +1255,68 @@
   .pickBar #btnTodo { flex: 0 0 auto; padding: 12px 13px; font-size: 13px; }
   .pickBar #btnDelSel { flex: 0 0 auto; padding: 12px 10px; font-size: 12.5px; }
   .pickBar #btnTodo b { color: #b5713a; }
+
+  /* ===== 20261223 P6：句子本（第 5 个标签） ===== */
+  #bookPage { padding-bottom: 34px; }
+  .bkHead { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .bkSeg { display: flex; gap: 6px; }
+  .bkSeg button {
+    padding: 5px 11px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    background: #efe6d9; color: #8a7663; border: none; font-family: inherit;
+  }
+  .bkSeg button b { font-weight: 700; }
+  .bkSeg button.on { background: #7a5c3e; color: #fff; font-weight: 600; }
+  .bkHint { font-size: 12px; color: #a08a74; line-height: 1.55; margin: 7px 0 0; }
+  .bkActs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .bkActs .btn { font-size: 12.5px; padding: 7px 10px; }
+  .bkList { margin-top: 10px; }
+  .bkItem {
+    display: flex; gap: 8px; padding: 9px 10px; background: #fff;
+    border: 1px solid #efe2cf; border-radius: 10px; margin-bottom: 7px; cursor: pointer;
+  }
+  .bkItem.on { border-color: #dfa98d; background: #fff9f4; }
+  .bkItem .bx {
+    flex: 0 0 17px; height: 17px; margin-top: 2px; border-radius: 5px; text-align: center;
+    font-size: 12px; line-height: 17px; color: #fff; background: #fff;
+    border: 1.5px solid #ddc9ae; box-sizing: border-box;
+  }
+  .bkItem.on .bx { background: #c98a4b; border-color: #c98a4b; }
+  .bkItem .bmain { flex: 1 1 auto; min-width: 0; }
+  .bkItem .en { font-size: 14.5px; font-weight: 600; color: #3f3024; line-height: 1.5; word-break: break-word; }
+  .bkItem .cn { font-size: 12px; color: #8a7663; margin-top: 3px; line-height: 1.5; }
+  .bkItem .mt { font-size: 11.5px; color: #b09a84; margin-top: 4px; }
+  .bkItem .why { font-size: 11.5px; color: #a8543a; margin-top: 4px; line-height: 1.55; }
+  .bkEmpty { font-size: 13px; color: #a08a74; padding: 16px 4px; line-height: 1.7; }
+  .bkSum {
+    background: #f7fbf2; border: 1px solid #dfeccf; border-radius: 10px;
+    padding: 10px 12px; font-size: 12.5px; color: #4d6f2a; line-height: 1.75;
+    margin-top: 9px; white-space: pre-wrap; word-break: break-word;
+  }
+  .bkQuiz {
+    background: #fff8ea; border: 1px solid #f0dfc0; border-radius: 12px;
+    padding: 11px 12px; margin-top: 9px;
+  }
+  .bkQuiz .qcn { font-size: 15.5px; font-weight: 600; color: #6b5643; line-height: 1.6; }
+  .bkQuiz .qslot {
+    min-height: 40px; border: 1.5px dashed #e0cdb2; border-radius: 9px;
+    padding: 6px 7px; display: flex; flex-wrap: wrap; gap: 5px; background: #fffdf9; margin-top: 9px;
+  }
+  .bkQuiz .qslot .ph { font-size: 12px; color: #c0ab93; line-height: 26px; }
+  .bkQuiz .qline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .bkQuiz .bt {
+    font-size: 13.5px; padding: 5px 9px; border-radius: 8px; background: #fff;
+    border: 1px solid #e6d3b7; cursor: pointer; font-family: inherit; color: #5b4632;
+  }
+  .bkQuiz .bt.used { opacity: .3; pointer-events: none; }
+  .bkQuiz .qbar { display: flex; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
+  .bkQuiz .qres { font-size: 12.5px; line-height: 1.6; margin-top: 8px; }
+  .bkQuiz .qstep { font-size: 11.5px; color: #b09a84; margin-top: 6px; }
+  .bkStat { font-size: 12px; color: #a08a74; margin-top: 10px; line-height: 1.6; }
+  @media (max-width: 400px) {
+    .tabs { gap: 4px; }
+    .tab { padding: 5px 8px; font-size: 12px; }
+    .bkActs .btn { font-size: 12px; padding: 6px 8px; }
+  }
 </style>
 </head>
 <body><!-- 20261219 首屏提速：加载进度条，加载完自动消失，不改版式 -->
@@ -1304,6 +1366,7 @@
       <button class="tab" data-tab="train">造句</button>
       <button class="tab" data-tab="station">补给站</button>
       <button class="tab" data-tab="review">复习</button>
+      <button class="tab" data-tab="book">句子本</button>
     </div>
     <div class="topRight">
       <button class="sndBtn" id="btnVoice" title="台词朗读开关" aria-label="台词朗读开关" aria-pressed="true" style="display:none">🗣</button>
@@ -1612,6 +1675,29 @@
       <button class="btn ghost" id="btnReset">全部撤回</button>
       <button class="btn main" id="btnCheck">对一下</button>
     </div>
+  </section>
+
+  <!-- ================= 20261223 P6：句子本（第 5 个标签） ================= -->
+  <section id="bookPage" style="flex:1;display:none;flex-direction:column;">
+    <div class="bkHead">
+      <div class="bkSeg" id="bkSeg">
+        <button class="on" data-k="ok">造对的 <b id="bkOkN">0</b></button>
+        <button data-k="bad">造错的 <b id="bkBadN">0</b></button>
+      </div>
+    </div>
+    <div class="bkHint" id="bkHint">造句页每交一次，对错都记一条；同一句只留最新一条，错的会写清坑在哪。</div>
+    <div class="bkActs">
+      <button class="btn ghost tiny" id="bkSelAll">全选</button>
+      <button class="btn ghost tiny" id="bkDelSel">删掉选中</button>
+      <button class="btn ghost tiny" id="bkSum">总结成功经验</button>
+      <button class="btn ghost tiny" id="bkBack">错句回炉</button>
+      <button class="btn ghost tiny" id="bkDraw5">随机抽考 5 句</button>
+      <button class="btn ghost tiny" id="bkDraw10">随机抽考 10 句</button>
+    </div>
+    <div id="bkSumBox"></div>
+    <div id="bkQuizBox"></div>
+    <div class="bkList" id="bkList"></div>
+    <div class="bkStat" id="bkStat"></div>
   </section>
 
 </div>

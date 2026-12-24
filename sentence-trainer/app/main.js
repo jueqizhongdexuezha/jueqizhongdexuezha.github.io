@@ -1914,6 +1914,7 @@
     $("trainPage").style.display = t === "train" ? "flex" : "none";
     $("stationPage").style.display = t === "station" ? "flex" : "none";
     $("reviewPage").style.display = t === "review" ? "flex" : "none";
+    $("bookPage").style.display = t === "book" ? "flex" : "none";
     if (t === "feed") { paintFeedStat(); paintVault(); say(coreTalk()); }
     else if (t === "station") { paintStation(); say(!sta.layer ? "先挑一个仓：<b>小松果袋</b>是起步词，进去还要点一类；中松果仓按词性，仁爱特供按册。" : (sta.layer === "core" ? "小松果袋在这儿，点一类进去看词。" : (sta.layer === "mid" ? "中松果仓按词性摆好了，一组五个。" : "仁爱特供按五册摆好了，词牌右上角就是它的册次。"))); coneTipFirstStation(); }
     else if (t === "train") {
@@ -1928,6 +1929,7 @@
       else if (qp.left.length) say("（翻了翻词仓）这组用上 <b>" + qp.left.join("、") + "</b> 就成。");
       else say("用你自己喂的词拼一句。");
     }
+    else if (t === "book") { bkEnter(); }
     else { rvEnter(); }
     window.scrollTo(0, 0);
   }
@@ -7090,6 +7092,16 @@ function loadQ() {
       setTimeout(function () { say("这题 is / was 都成立，你拼的不算错。标准写法是 <b>" + S.ans[dif[0]].w + "</b>，记一下就行。"); }, 620);
       return;
     }
+    /* 20261224：强调句指人时 that / who 都成立 —— It is he who helps me 和 It is he that helps me 一样对，判过 */
+    var whFlip = dif.length === 1 && String(S.kp || "").indexOf("L5-3") === 0 && (function () {
+      var a = String(pick[dif[0]].w).toLowerCase(), b = String(S.ans[dif[0]].w).toLowerCase();
+      return (a === "who" && b === "that") || (a === "that" && b === "who");
+    })();
+    if (whFlip) {
+      win(S);
+      setTimeout(function () { say("对。强调人 who / that 都对，标准写法是 <b>" + S.ans[dif[0]].w + "</b>，你写 " + pick[dif[0]].w + " 不算错。"); }, 620);
+      return;
+    }
     lose(S, pick);
   }
 
@@ -7153,6 +7165,8 @@ function loadQ() {
     Object.keys(popMap).forEach(function (k) { if (popMap[k] === GOLD_AT) goldNew++; });
     st.energy += 3; persist(); tv.done++;
     progDone(S.id);   /* 20261220 P4：练成一句就记一笔，换地址/关页面都不丢 */
+    /* 20261223 P6：造对的记进句子本 */
+    try { bkRecord(S, true); } catch (eBk) {}
     gstat.ok++; if (tv.tries === 0) gstat.okFirst++;
     litSlots(); refreshChips(popMap);
     $("slots").className = "slots ok";
@@ -7229,6 +7243,8 @@ function loadQ() {
       msg = sameOrder ? (H.order || "词都选对了，是摆放的顺序不对。主语先站，其余的跟着它排。") : "这一格该放另一个词块。先定主干，再放剩下的。";
     }
     if (!msg) msg = S.point;
+    /* 20261223 P6：造错的也记一条，并把「坑在什么」一起存下 */
+    try { bkRecord(S, false, msg); } catch (eBk) {}
 
     /* v12 P1：同一格连错几次 → 三档反应；换了格子就重新计 */
     if (!tv.slotFail) tv.slotFail = {};
@@ -7614,6 +7630,394 @@ paintVault();
     }
     try { if (window.__syncTypeBtn) window.__syncTypeBtn(); } catch (e) {}
     return { idx: diffIdx(), name: DIF[diffIdx()].name, v: v };
+  };
+
+  /* =======================================================
+     20261223 P6：句子本（第 5 个标签）
+     · 只记账：不动判定、不动题库、不动旧存档键
+     · 新键 sq_book_v1：{ ok:[], bad:[] }
+     · 造对最多留 400、造错最多留 200，满了按最旧淘汰
+  ======================================================= */
+  var BK_KEY = "sq_book_v1", BK_OK_MAX = 400, BK_BAD_MAX = 200;
+  var bkData = null, bkKind = "ok", bkPickSet = {}, bkQuiz = null, bkBound = false;
+
+  function bkLoad() {
+    if (bkData) return bkData;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(BK_KEY) || "null"); } catch (e) { d = null; }
+    if (!d || typeof d !== "object") d = {};
+    if (!Array.isArray(d.ok)) d.ok = [];
+    if (!Array.isArray(d.bad)) d.bad = [];
+    bkData = d;
+    return d;
+  }
+  function bkSave() {
+    try { localStorage.setItem(BK_KEY, JSON.stringify(bkLoad())); } catch (e) {}
+  }
+  function bkEsc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function bkKeyOf(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function bkTrim(n, max) {
+    var a = bkLoad()[n];
+    if (n === "ok" && a.length > BK_OK_MAX) bkLoad().ok = a.slice(0, BK_OK_MAX);
+    if (n === "bad" && a.length > BK_BAD_MAX) bkLoad().bad = a.slice(0, BK_BAD_MAX);
+  }
+
+  /* 造句页判完就调：good=true 造对，false 造错（why 是那一格错在哪） */
+  function bkRecord(S, good, why) {
+    if (!S || !S.ans || !S.ans.length) return;
+    var en = S.ans.map(function (t) { return t.w; }).join(" ");
+    if (!en) return;
+    var k = bkKeyOf(en), d = bkLoad(), now = Date.now();
+    var fi = function (arr) { for (var i = 0; i < arr.length; i++) { if (arr[i].k === k) return i; } return -1; };
+    var oi = fi(d.ok), bi = fi(d.bad);
+    var ent = (oi >= 0) ? d.ok[oi] : ((bi >= 0) ? d.bad[bi] : null);
+    if (!ent) ent = { k: k, en: en, cn: "", pat: "", okN: 0, badN: 0, why: "", t: now };
+    ent.en = en;
+    ent.cn = S.cn || ent.cn || "";
+    ent.pat = S.pat || ent.pat || "";
+    ent.t = now;
+    if (oi >= 0) d.ok.splice(oi, 1);
+    if (bi >= 0) d.bad.splice(bi, 1);
+    if (good) {
+      ent.okN = (ent.okN || 0) + 1; ent.why = "";
+      d.ok.unshift(ent);
+    } else {
+      ent.badN = (ent.badN || 0) + 1;
+      ent.why = String(why || "").replace(/<[^>]+>/g, "").slice(0, 96);
+      d.bad.unshift(ent);
+    }
+    bkTrim("ok"); bkTrim("bad");
+    bkSave();
+    if (tab === "book") { try { bkPaint(); } catch (e) {} }
+  }
+
+  /* 回炉做对 → 搬进造对的；抽考做错 → 下沉到造错的 */
+  function bkMove(k, to) {
+    var d = bkLoad(), ent = null, i;
+    for (i = 0; i < d.ok.length; i++) { if (d.ok[i].k === k) { ent = d.ok.splice(i, 1)[0]; break; } }
+    if (!ent) { for (i = 0; i < d.bad.length; i++) { if (d.bad[i].k === k) { ent = d.bad.splice(i, 1)[0]; break; } } }
+    if (!ent) return;
+    if (to === "ok") { ent.okN = (ent.okN || 0) + 1; ent.why = ""; d.ok.unshift(ent); }
+    else { ent.badN = (ent.badN || 0) + 1; d.bad.unshift(ent); }
+    bkTrim("ok"); bkTrim("bad");
+    bkSave();
+  }
+
+  function bkPaint() {
+    var d = bkLoad();
+    if ($("bkOkN")) $("bkOkN").textContent = d.ok.length;
+    if ($("bkBadN")) $("bkBadN").textContent = d.bad.length;
+    var arr = (bkKind === "ok") ? d.ok : d.bad;
+    var list = $("bkList");
+    if (!list) return;
+    if (!arr.length) {
+      list.innerHTML = '<div class="bkEmpty">' + (bkKind === "ok"
+        ? "还没有造对的句子。去「造句」页拼一句，对上了就记在这儿。"
+        : "还没有造错的句子。错的也会记下来，回炉做对就自动搬去「造对的」。") + "</div>";
+    } else {
+      var h = "";
+      arr.forEach(function (e, i) {
+        var on = !!bkPickSet[e.k];
+        var mt = [];
+        if (e.okN) mt.push("做对 " + e.okN + " 次");
+        if (e.badN) mt.push("做错 " + e.badN + " 次");
+        h += '<div class="bkItem' + (on ? " on" : "") + '" data-i="' + i + '">' +
+          '<span class="bx">' + (on ? "\u2713" : "") + "</span>" +
+          '<div class="bmain">' +
+            '<div class="en">' + bkEsc(e.en) + "</div>" +
+            (e.cn ? '<div class="cn">' + bkEsc(e.cn) + "</div>" : "") +
+            '<div class="mt">' + (mt.join(" · ") || "刚记下") + "</div>" +
+            (e.why ? '<div class="why">坑在\uff5c' + bkEsc(e.why) + "</div>" : "") +
+          "</div></div>";
+      });
+      list.innerHTML = h;
+    }
+    var stat = $("bkStat");
+    if (stat) {
+      var pickN = Object.keys(bkPickSet).length;
+      stat.innerHTML = "现在这一栏 " + arr.length + " 句" + (pickN ? " · 已勾 " + pickN + " 句" : "") +
+        " · 造对共 " + d.ok.length + " 句、造错共 " + d.bad.length + " 句";
+    }
+  }
+
+  function bkEnter() {
+    bkLoad(); bkBind(); bkPaint();
+    var d = bkLoad();
+    say("造过的句子都在这儿：对的一个抽屉、错的一个抽屉，一共 " + (d.ok.length + d.bad.length) + " 条。");
+  }
+
+  function bkBind() {
+    if (bkBound) return;
+    bkBound = true;
+
+    var seg = $("bkSeg");
+    if (seg) seg.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!b || !b.getAttribute("data-k")) return;
+      bkKind = b.getAttribute("data-k");
+      bkPickSet = {};
+      Array.prototype.forEach.call(seg.querySelectorAll("button"), function (x) {
+        x.classList.toggle("on", x.getAttribute("data-k") === bkKind);
+      });
+      $("bkSumBox").innerHTML = ""; $("bkQuizBox").innerHTML = "";
+      bkPaint();
+    });
+
+    var list = $("bkList");
+    if (list) list.addEventListener("click", function (ev) {
+      var it = ev.target && ev.target.closest ? ev.target.closest(".bkItem") : null;
+      if (!it) return;
+      var d = bkLoad(), arr = (bkKind === "ok") ? d.ok : d.bad;
+      var e = arr[+it.getAttribute("data-i")];
+      if (!e) return;
+      if (bkPickSet[e.k]) delete bkPickSet[e.k]; else bkPickSet[e.k] = 1;
+      bkPaint();
+    });
+
+    if ($("bkSelAll")) $("bkSelAll").onclick = function () {
+      var d = bkLoad(), arr = (bkKind === "ok") ? d.ok : d.bad;
+      if (!arr.length) { say("这一栏还是空的。"); return; }
+      var allOn = arr.every(function (e) { return !!bkPickSet[e.k]; });
+      if (allOn) bkPickSet = {};
+      else arr.forEach(function (e) { bkPickSet[e.k] = 1; });
+      bkPaint();
+    };
+
+    if ($("bkDelSel")) $("bkDelSel").onclick = function () { bkDel(this); };
+    if ($("bkSum")) $("bkSum").onclick = function () { bkSum(); };
+    if ($("bkBack")) $("bkBack").onclick = function () {
+      var d = bkLoad();
+      if (!d.bad.length) { say("错句栏是空的，没什么可回炉。"); return; }
+      $("bkSumBox").innerHTML = "";
+      bkQuizStart(d.bad.slice(0, 10), "bad");
+    };
+    if ($("bkDraw5")) $("bkDraw5").onclick = function () { bkDraw(5); };
+    if ($("bkDraw10")) $("bkDraw10").onclick = function () { bkDraw(10); };
+  }
+
+  function bkDel(btn) {
+    var keys = Object.keys(bkPickSet);
+    if (!keys.length) { say("先点句子左边的方框，把它勾上。"); return; }
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1";
+      btn.textContent = "再点一下删掉这 " + keys.length + " 条";
+      btn.classList.add("armed");
+      setTimeout(function () {
+        if (btn.dataset.armed === "1") {
+          btn.dataset.armed = "0"; btn.textContent = "删掉选中"; btn.classList.remove("armed");
+        }
+      }, 5000);
+      return;
+    }
+    var d = bkLoad();
+    d.ok = d.ok.filter(function (e) { return !bkPickSet[e.k]; });
+    d.bad = d.bad.filter(function (e) { return !bkPickSet[e.k]; });
+    bkSave();
+    bkPickSet = {};
+    btn.dataset.armed = "0"; btn.textContent = "删掉选中"; btn.classList.remove("armed");
+    bkPaint();
+    say("删掉了。");
+  }
+
+  function bkSum() {
+    var d = bkLoad(), box = $("bkSumBox");
+    if (!box) return;
+    var okN = d.ok.length, badN = d.bad.length;
+    if (!okN && !badN) {
+      box.innerHTML = '<div class="bkSum">还没有记录。去「造句」页拼几句，对错都会落到这儿。</div>';
+      return;
+    }
+    var cnt = {}, pats = {}, k;
+    d.bad.forEach(function (e) {
+      var w = String(e.why || "").split(/[。；;]/)[0].replace(/\s+/g, " ").slice(0, 26);
+      if (w) cnt[w] = (cnt[w] || 0) + 1;
+    });
+    d.ok.forEach(function (e) {
+      var p = String(e.pat || "").trim();
+      if (p) pats[p] = (pats[p] || 0) + 1;
+    });
+    var top = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 3);
+    var tp = Object.keys(pats).sort(function (a, b) { return pats[b] - pats[a]; }).slice(0, 3);
+    var rate = (okN + badN) ? Math.round(okN / (okN + badN) * 100) : 0;
+    var s = "句子本里现在是 " + okN + " 句造对、" + badN + " 句造错，对的比例 " + rate + "%。";
+    if (tp.length) {
+      s += "\n你造得最顺的句式：" + tp.map(function (x) { return x + "（" + pats[x] + " 句）"; }).join("；") + "。";
+    } else {
+      s += "\n句式还没攒出来，多造几句我就能看出你顺哪一类。";
+    }
+    if (top.length) {
+      s += "\n最常踩的同一个坑：" + top.map(function (x) { return x + "（" + cnt[x] + " 次）"; }).join("；") + "。";
+    } else {
+      s += "\n暂时没有反复踩同一个坑，错的都是新坑。";
+    }
+    s += "\n想再稳一点：点「错句回炉」把上面这些坑的句子重做一遍，做对就自动搬去「造对的」。";
+    box.innerHTML = '<div class="bkSum">' + bkEsc(s) + "</div>";
+  }
+
+  function bkShuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function bkDraw(n) {
+    var d = bkLoad();
+    if (!d.ok.length) { say("造对的那栏还是空的，凑不出题。"); return; }
+    var pool = d.ok.slice();
+    bkShuffle(pool);
+    $("bkSumBox").innerHTML = "";
+    bkQuizStart(pool.slice(0, Math.min(n, pool.length)), "ok");
+  }
+
+  function bkQuizStart(list, from) {
+    bkQuiz = { from: from, list: list, i: 0, right: 0, pool: [], seq: [], words: [], done: false };
+    bkQuizQ();
+  }
+
+  function bkQuizQ() {
+    var q = bkQuiz;
+    if (!q) return;
+    if (q.i >= q.list.length) { bkQuizEnd(); return; }
+    var e = q.list[q.i];
+    var ws = String(e.en).trim().split(/\s+/);
+    q.words = ws;
+    q.seq = [];
+    q.pool = ws.map(function (w) { return { w: w, used: false }; });
+    bkShuffle(q.pool);
+    q.done = false;
+    $("bkQuizBox").innerHTML =
+      '<div class="bkQuiz">' +
+        '<div class="qcn">' + bkEsc(e.cn || "把这些词摆回原来那句") + "</div>" +
+        '<div class="qslot" id="bkSlot"></div>' +
+        '<div class="qline" id="bkPool"></div>' +
+        '<div class="qbar">' +
+          '<button class="btn ghost tiny" id="bkUndo">全撤回</button>' +
+          '<button class="btn main tiny" id="bkCheckQ">对一下</button>' +
+          '<button class="btn ghost tiny" id="bkQuit">收起来</button>' +
+        "</div>" +
+        '<div class="qres" id="bkRes"></div>' +
+        '<div class="qstep">第 ' + (q.i + 1) + " / " + q.list.length + " 句 · " +
+          (q.from === "bad" ? "错句回炉" : "随机抽考") + "</div>" +
+      "</div>";
+    var slot = $("bkSlot"), pool = $("bkPool");
+    if (slot) slot.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!b || q.done) return;
+      var si = +b.getAttribute("data-si");
+      var pi = q.seq.splice(si, 1)[0];
+      if (pi != null) q.pool[pi].used = false;
+      bkQuizPaint();
+    });
+    if (pool) pool.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!b || q.done) return;
+      var pi = +b.getAttribute("data-pi");
+      var c = q.pool[pi];
+      if (!c || c.used) return;
+      c.used = true;
+      q.seq.push(pi);
+      bkQuizPaint();
+    });
+    if ($("bkUndo")) $("bkUndo").onclick = function () {
+      if (q.done) return;
+      q.seq.forEach(function (pi) { q.pool[pi].used = false; });
+      q.seq = [];
+      bkQuizPaint();
+    };
+    if ($("bkCheckQ")) $("bkCheckQ").onclick = function () { bkQuizCheck(); };
+    if ($("bkQuit")) $("bkQuit").onclick = function () {
+      bkQuiz = null;
+      $("bkQuizBox").innerHTML = "";
+    };
+    bkQuizPaint();
+  }
+
+  function bkQuizPaint() {
+    var q = bkQuiz;
+    if (!q) return;
+    var slot = $("bkSlot"), pool = $("bkPool");
+    if (slot) {
+      var h = "";
+      q.seq.forEach(function (pi, si) {
+        h += '<button class="bt" data-si="' + si + '">' + bkEsc(q.pool[pi].w) + "</button>";
+      });
+      slot.innerHTML = h || '<span class="ph">点下面的词，一个个摆进来</span>';
+    }
+    if (pool) {
+      var p = "";
+      q.pool.forEach(function (c, i) {
+        p += '<button class="bt' + (c.used ? " used" : "") + '" data-pi="' + i + '">' + bkEsc(c.w) + "</button>";
+      });
+      pool.innerHTML = p;
+    }
+  }
+
+  function bkQuizCheck() {
+    var q = bkQuiz;
+    if (!q || q.done) return;
+    var res = $("bkRes");
+    if (!res) return;
+    if (q.seq.length < q.pool.length) {
+      res.innerHTML = '<span style="color:#a08a74">还有词没摆进来，先把词都用上。</span>';
+      return;
+    }
+    var got = q.seq.map(function (pi) { return q.pool[pi].w; });
+    var want = q.words, ok = (got.length === want.length);
+    for (var i = 0; ok && i < want.length; i++) {
+      if (String(got[i]).toLowerCase() !== String(want[i]).toLowerCase()) ok = false;
+    }
+    q.done = true;
+    var e = q.list[q.i];
+    if (ok) {
+      q.right++;
+      if (q.from === "bad") { bkMove(e.k, "ok"); }
+      res.innerHTML = '<span style="color:#4d6f2a">对了。整句是 ' + bkEsc(want.join(" ")) + "。</span>";
+      sfx("ok");
+    } else {
+      if (q.from === "ok") { bkMove(e.k, "bad"); }
+      res.innerHTML = '<span style="color:#a8543a">这句该是 ' + bkEsc(want.join(" ")) + "。" +
+        (q.from === "ok" ? "这句已挪到「造错的」，回头回炉。" : "再做一遍就记住了。") + "</span>";
+      sfx("soft");
+    }
+    var bc = $("bkCheckQ");
+    if (bc) {
+      bc.textContent = (q.i + 1 < q.list.length) ? "下一句 →" : "收个尾";
+      bc.className = "btn next tiny";
+      bc.onclick = function () {
+        q.i++;
+        if (q.i >= q.list.length) bkQuizEnd(); else bkQuizQ();
+      };
+    }
+    bkPaint();
+  }
+
+  function bkQuizEnd() {
+    var q = bkQuiz;
+    var right = q ? q.right : 0, total = q ? q.list.length : 0;
+    var box = $("bkQuizBox");
+    if (box) {
+      box.innerHTML = '<div class="bkQuiz">' +
+        '<div class="qcn">这一轮 ' + total + " 句，对了 " + right + " 句" +
+        (total && right === total ? "，全对。" : "。") + "</div>" +
+        '<div class="qbar"><button class="btn ghost tiny" id="bkQuit2">收起来</button></div></div>';
+      if ($("bkQuit2")) $("bkQuit2").onclick = function () { bkQuiz = null; box.innerHTML = ""; };
+    }
+    bkQuiz = null;
+    bkPaint();
+  }
+
+  /* 外面（学舌、复习等）也能按句子补记一笔 */
+  window.__bkAdd = function (en, cn, good, why) {
+    try {
+      bkRecord({ ans: String(en || "").split(/\s+/).map(function (w) { return { w: w }; }), cn: cn || "", pat: "" }, good !== false, why || "");
+      if (tab === "book") bkPaint();
+      return true;
+    } catch (e) { return false; }
   };
 
 })();
