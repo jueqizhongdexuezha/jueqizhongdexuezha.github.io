@@ -1473,26 +1473,26 @@
   /* 20261225 错因文案全量改口径：一律写成「这题考的是｜……」，讲机制 + 讲道理 + 带点人味，
      每条各自成话，不套同一个句式，不再报「第几格」 */
   var XW_WHY = {
-    S3: "单三，动词加 s，是为了赞美：那个人（事、物）自己就把事儿办了，🐮！",
-    BEV: "看单复数，看时态",
-    SWAP: "谁在干活站最前头，干的活紧跟着，被干的那个排后头。介词短语看头尾，修饰（类）从句看修谁（就在谁前面或后面）。名词从句（主语从句，表语从句）当名词。",
-    SWAPS: "两块对调，念一遍，谁先谁后自己就露出来了。",
-    PICK: "类别没错，词拿岔了：同类里换一个。",
-    DET: "名词前要点名：哪一个、随便哪个、谁的。a / the / my 就是干这活的。",
-    ADV: "只会出现在动词前后，形容词前面。",
-    PRON: "代词，会换装：让它当主角，是一个样子；让它被安排，就得换一身行头。",
-    AUX: "是替动词出面，进退一体：动词变，它先跟着变；一到问句，还得抢到最前头去占位置。",
-    QW: "想问什么，那个词就得站最前头。",
-    ADJ: "是给名词上色的：它要么贴着名词站，要么被 be 牵着当表语。",
-    SIT: "只考虑句首，或者句末。",
-    NEG: "not 贴着助动词或 be 走，不单独乱跑。",
-    V: "动词看时间：眼下、过去、正干着，形态各不一样。",
-    NOUN: "这位置只站人和东西：办事的那个，或者被办的那个。",
-    PREP: "介词离不开伴：in / on / at 后面必须拽上东西。",
-    CONJ: "连词站后半句开头，把两半接起来。",
-    THERE: "某处有什么，先亮 There be，再说东西，最后说地点。",
-    POS: "词没选错，站错了地方。谁先站、谁跟着、谁收尾，各有各的位。",
-    STRUCT: "整句重排。这句是{want}，架子对了，再放词。"
+    S3: "单三｜动词加 s，是为了赞美：那个人（事、物）自己就把事儿办了，🐮！",
+    BEV: "be 同词｜看单复数，看时态。",
+    SWAP: "两块对调｜谁在干活站最前头，干的活紧跟着，被干的那个排后头。介词短语看头尾，修饰（类）从句看修谁（就在谁前面或后面）。名词从句（主语从句，表语从句）当名词。",
+    SWAPS: "两块对调｜念一遍，谁先谁后自己就露出来了。",
+    PICK: "同类换词｜类别没错，词拿岔了：同类里换一个。",
+    DET: "限定词｜名词前要点名：哪一个、随便哪个、谁的。a / the / my 就是干这活的。",
+    ADV: "副词位置｜只会出现在动词前后，形容词前面。",
+    PRON: "代词换装｜让它当主角，是一个样子；让它被安排，就得换一身行头。",
+    AUX: "助动词｜是替动词出面，进退一体：动词变，它先跟着变；一到问句，还得抢到最前头去占位置。",
+    QW: "疑问词位置｜想问什么，那个词就得站最前头。",
+    ADJ: "形容词位置｜是给名词上色的：它要么贴着名词站，要么被 be 牵着当表语。",
+    SIT: "句首句末｜这题的位置只在两头挑，不在句首，就在句末。",
+    NEG: "否定词｜not 贴着助动词或 be 走，不单独乱跑。",
+    V: "时态｜动词看时间：眼下、过去、正干着，形态各不一样。",
+    NOUN: "名词位置｜这位置只站人和东西：办事的那个，或者被办的那个。",
+    PREP: "介词短语｜介词离不开伴：in / on / at 后面必须拽上东西。",
+    CONJ: "连词｜站后半句开头，把两半接起来。",
+    THERE: "there be｜某处有什么，先亮 There be，再说东西，最后说地点。",
+    POS: "语序｜词都在，位子没摆对。谁先站、谁跟着、谁收尾，各有各的位。",
+    STRUCT: "整句重排｜这句是{want}，架子对了，再放词。"
   };
   var XW_SET = {
     q: "what who when where how why whose which whom".split(" "),
@@ -1548,7 +1548,10 @@
   var _xwLast = "", _xwN = 0;
   function xwOnce(key, txt) {
     if (key === _xwLast) { _xwN++; } else { _xwLast = key; _xwN = 1; }
-    return _xwN >= 2 ? "这儿又绊了一下。" + txt : txt;
+    if (_xwN < 2) return txt;
+    /* 20261225：改成三段式之后，重复提醒要插在考点名后面，别把中段顶掉 */
+    var _s = String(txt), _i = _s.indexOf("｜");
+    return _i < 0 ? "这儿又绊了一下。" + _s : _s.slice(0, _i + 1) + "这儿又绊了一下。" + _s.slice(_i + 1);
   }
   function lightHint(diff, A, sameOrder, wrongs) {
     /* 20261221：两档都走同一套口径，第 1 次说坑在哪，格子自己会动，不再喊「错在」 */
@@ -7862,13 +7865,13 @@ function loadQ() {
       /* 一档：先指格 + 给一句方向提示（怎么改），把答案留给用户自己 */
       sfx("tick");
       say("<b>" + pickOne(LOSE_T1) + "</b>" +
-        "<br><span style='color:#8a7663'>提示｜" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
+        "<br><span style='color:#8a7663'>这题考的是｜" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
         "<br><span style='color:#a89684'>还有 " + left + " 次，慢慢想。</span>", "sad", false);
       resetMood(2300);
     } else {
       /* 二档：还是这一格 —— 松鼠自己出声，把原因说短一点 */
       var t2 = pickOne(LOSE_T2);
-      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
+      say("<b>" + t2 + "</b><br><span style='color:#8a7663'>【" + (LV_TAG[tag] || "") + "】这题考的是｜" + lightHint(diff, A, sameOrder, wrongs) + "</span>" + good +
         "<br><span style='color:#a89684'>还有 " + left + " 次机会。</span>", "sad", false,
         "anim", t2);
       resetMood(2400);
@@ -8238,7 +8241,7 @@ paintVault();
       d.ok.unshift(ent);
     } else {
       ent.badN = (ent.badN || 0) + 1;
-      ent.why = String(why || "").replace(/<[^>]+>/g, "").slice(0, 96);
+      ent.why = String(why || "").replace(/<[^>]+>/g, "").slice(0, 120);
       d.bad.unshift(ent);
     }
     bkTrim("ok"); bkTrim("bad");
@@ -8384,7 +8387,11 @@ paintVault();
     }
     var cnt = {}, pats = {}, k;
     d.bad.forEach(function (e) {
-      var w = String(e.why || "").split(/[。；;]/)[0].replace(/\s+/g, " ").slice(0, 26);
+      /* 20261225：三段式之后，坑名直接取中段考点名；老存档没有竖线，还按首句走 */
+      var _w0 = String(e.why || "");
+      var w = _w0.indexOf("｜") >= 0
+        ? _w0.split("｜")[1].replace(/\s+/g, " ").slice(0, 12)
+        : _w0.split(/[。；;]/)[0].replace(/\s+/g, " ").slice(0, 26);
       if (w) cnt[w] = (cnt[w] || 0) + 1;
     });
     d.ok.forEach(function (e) {
