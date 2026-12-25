@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>音标训练器</title>
+<style>
+:root{
+  --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --blue:#0071e3;
+  --blue-l:#e8f2fd; --line:#e6e6eb; --ok:#1a9c53; --bad:#d92d20; --warn:#c77700;
+  --r:18px; --sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  padding-bottom:40px;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+.hide{display:none!important}
+
+/* 顶栏 */
+.top{position:sticky;top:0;z-index:30;background:rgba(245,245,247,.88);backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);padding:10px 0 0}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#0071e3,#5ac8fa);display:inline-block}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:transparent;color:var(--sub);font-size:14px;font-weight:600;
+  padding:9px 14px;border-radius:11px 11px 0 0;cursor:pointer;white-space:nowrap;position:relative}
+.tabs button.on{color:var(--ink);background:var(--card);box-shadow:0 -1px 0 var(--line) inset,1px 0 0 var(--line) inset,-1px 0 0 var(--line) inset}
+.tabs button.on:after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;background:var(--blue);border-radius:2px}
+
+main{padding-top:14px}
+.view{display:none;animation:fade .18s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 卡片 */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sec:first-child{margin-top:0;padding-top:0;border-top:0}
+.sec-t{font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.3px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sec-t .tagtip{font-weight:500;color:#9a9aa0}
+/* 折叠卡 */
+.fold .fold-h{cursor:pointer;user-select:none;justify-content:space-between}
+.fold .fold-i{font-size:11px;color:#a8b3c4;transition:transform .18s;font-weight:400}
+.fold .fold-body{display:none}
+.fold.on .fold-body{display:block}
+.fold.on .fold-i{transform:rotate(90deg)}
+
+/* 搜索 */
+.searchbar{display:flex;gap:8px;margin-bottom:10px}
+.searchbar input{flex:1;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+  padding:0 15px;font-size:16px;outline:0;transition:.15s}
+.searchbar input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-l)}
+.searchbar button{height:46px;padding:0 20px;border-radius:14px;border:0;background:var(--blue);color:#fff;
+  font-size:15px;font-weight:600;cursor:pointer}
+.searchbar button:active{transform:scale(.97)}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.quick span{font-size:12.5px;color:var(--sub);background:#ececf1;padding:5px 10px;border-radius:9px;cursor:pointer}
+.quick span:active{background:#e0e0e6}
+
+/* 单词头 */
+.wrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#wWord{margin:0;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.5px;word-break:break-word}
+.wacts{display:flex;gap:6px;flex-shrink:0;padding-top:4px}
+.ico{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:#fbfbfd;
+  font-size:15px;cursor:pointer;display:grid;place-items:center;transition:.12s;position:relative}
+.ico:hover{background:#f1f1f5}
+.ico:active{transform:scale(.94)}
+.ico.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ico.big{width:44px;height:44px;font-size:17px;border-radius:13px}
+.ipa-line{font-size:20px;color:var(--sub);margin-top:6px;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;
+  display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.ipa-line .ph{display:inline-block;padding:1px 4px;border-radius:6px;cursor:pointer;transition:.12s}
+.ipa-line .ph:hover{background:var(--blue-l);color:var(--blue)}
+.ipa-line .ph.st{color:#c9a227;font-weight:700;padding:1px 2px}
+.ipa-line .ph.slk{cursor:pointer;background:#f2f6fd}
+.ipa-line .sl{color:#c8c8cd;padding:0 1px}
+.cn{margin-top:8px;font-size:15px;color:var(--ink)}
+.cn .pos{color:var(--blue);font-weight:600;margin-right:4px}
+.src-note{margin-top:6px;font-size:12px;color:#a0a0a6}
+
+/* 仁爱标签 */
+.tagrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.tg{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:7px;letter-spacing:.2px}
+.tg.hei{background:#1d1d1f;color:#fff}
+.tg.bai{background:#f0f0f4;color:#48484a;border:1px solid #dcdce2}
+.tg.star{background:#fff6e0;color:#a4700a;border:1px solid #f0dcae}
+.tg.addbtn{background:var(--blue-l);color:var(--blue);border:1px solid #cfe0f5;cursor:pointer}
+.tg.addbtn.on{background:#e7f7ed;color:#127a41;border-color:#9cd9b3}
+
+/* 音节 */
+.syls{display:flex;gap:8px;flex-wrap:wrap}
+.syl{background:#f2f6fd;border:1px solid #dce8f8;border-radius:12px;padding:8px 13px;cursor:pointer;
+  text-align:center;transition:.15s;min-width:56px;position:relative}
+.syl .s-ipa{font-size:17px;font-weight:600;color:var(--blue);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.syl .s-i{display:block;font-size:11px;color:#96a4b8;margin-top:2px}
+.syl:active{transform:scale(.96)}
+.syl.hit{background:var(--blue);border-color:var(--blue)}
+.syl.hit .s-ipa,.syl.hit .s-i{color:#fff}
+.syl .s-play{font-size:10px;color:#9aa8bc;margin-left:4px}
+.sylbub{margin-top:10px;background:#fff;border:1px solid #dce8f8;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgba(20,50,90,.07)}
+.sb-h{display:flex;align-items:center;gap:8px;font-size:12px;color:#7a8899;margin:2px 0 7px}
+.sb-h b{font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:15px;color:var(--blue);font-weight:600}
+.sb-h2{margin-top:11px;padding-top:10px;border-top:1px dashed #e6eef9}
+.sb-h2 b{color:#c2410c}
+.sb-x{margin-left:auto;border:0;background:transparent;font-size:17px;line-height:1;color:#a8b2c0;cursor:pointer;padding:0 2px}
+.sb-x:hover{color:#5d6b7d}
+.sb-rows{display:flex;flex-direction:column;gap:7px}
+.sb-row{display:flex;align-items:center;gap:9px}
+.sb-w{border:0;background:transparent;padding:0;font-size:15px;font-weight:600;color:#1c2530;cursor:pointer;font-family:inherit}
+.sb-w:hover{color:var(--blue);text-decoration:underline}
+.sb-i{font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:12.5px;color:#8d99a8;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+
+/* 音节二级气泡 */
+#sylPop{position:relative;margin-top:14px;background:#fff;border:1px solid #dce8f8;border-radius:16px;
+  box-shadow:0 10px 28px rgba(20,45,90,.14);padding:13px 14px 12px;animation:popIn .16s ease-out;z-index:6}
+#sylPop::before{content:"";position:absolute;top:-7px;left:var(--arrow-x,24px);width:12px;height:12px;
+  background:#fff;border-left:1px solid #dce8f8;border-top:1px solid #dce8f8;transform:rotate(45deg)}
+.sp-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sp-head .sp-ipa{font-size:17px;font-weight:700;color:var(--blue);
+  font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.sp-head .sp-tip{font-size:12px;color:var(--sub)}
+.sp-head .sp-x{margin-left:auto;width:26px;height:26px;border-radius:9px;border:1px solid var(--line);
+  background:#fbfbfd;cursor:pointer;font-size:13px;color:#8a8a92;line-height:1}
+.sp-g{margin-top:10px}
+.sp-gt{font-size:12.5px;font-weight:600;color:#4a5568;margin-bottom:6px}
+.sp-gt em{font-style:normal;color:var(--blue);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.sp-gt i{font-style:normal;color:#9aa8bc;font-weight:400}
+.sp-list{display:flex;flex-direction:column;gap:6px}
+.sp-item{display:flex;align-items:center;gap:8px;background:#fafbfd;border:1px solid #eef2f8;
+  border-radius:11px;padding:6px 9px}
+.sp-item .sp-w{font-size:15px;font-weight:600;min-width:78px}
+.sp-item .sp-i{font-size:12.5px;color:#5b6b83;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;
+  min-width:76px}
+.sp-item .sp-c{font-size:12px;color:#9aa8bc;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-empty{font-size:12px;color:#9aa8bc;padding:3px 2px 1px}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* 加入词库图标按钮（全站统一） */
+.addic{width:27px;height:27px;border-radius:9px;border:1px solid var(--line);background:#fbfbfd;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;transition:.12s;
+  vertical-align:middle}
+.addic svg{width:15px;height:15px;display:block}
+.addic svg .s1{fill:none;stroke:#8a94a6;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.addic svg .s2{fill:none;stroke:#0071e3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.addic:hover{background:var(--blue-l);border-color:#cfe0f5}
+.addic:active{transform:scale(.94)}
+.addic.on{background:#e7f7ed;border-color:#9cd9b3}
+.addic.on svg .s1{stroke:#127a41}
+.addic.on svg .s2{stroke:#127a41}
+
+/* 音素 chips */
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fbfbfd;border-radius:11px;padding:7px 11px;cursor:pointer;
+  display:flex;align-items:center;gap:7px;transition:.12s}
+.chip:hover{border-color:#cfe0f5;background:var(--blue-l)}
+.chip .c-sym{font-size:16px;font-weight:700;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.chip .c-d{font-size:11.5px;color:var(--sub);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.v .c-sym{color:#0071e3}
+.chip.c .c-sym{color:#1a9c53}
+.chip.s .c-sym{color:#c9a227}
+
+/* 听写 */
+.dict-box{background:#fafbfc;border:1px solid var(--line);border-radius:14px;padding:12px}
+.dict-row{display:flex;gap:8px;align-items:center}
+.dict-row input{flex:1;height:42px;border-radius:11px;border:1px solid var(--line);padding:0 12px;font-size:16px;
+  outline:0;letter-spacing:.5px;background:#fff}
+.dict-row input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.btn{height:42px;padding:0 16px;border-radius:11px;border:0;background:var(--blue);color:#fff;font-weight:600;
+  font-size:14px;cursor:pointer}
+.btn.ghost{background:#ececf1;color:var(--ink)}
+.btn:active{transform:scale(.97)}
+.dict-out{margin-top:9px;font-size:14px;min-height:22px;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
+.dict-out .g{color:var(--ok)}
+.dict-out .b{color:var(--bad);text-decoration:line-through}
+.dict-msg{margin-top:6px;font-size:13px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);line-height:1.65}
+.note b{color:var(--ink)}
+.kv{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px;align-items:baseline}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--sub);min-width:74px;flex-shrink:0}
+.kv .v{flex:1}
+.homo-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.homo-row:last-child{border-bottom:0}
+.homo-row .hw{font-weight:600;min-width:92px;cursor:pointer}
+.homo-row .hi{color:var(--sub);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:13.5px}
+.homo-row .hc{color:#8e8e93;font-size:13px;flex:1}
+.empty{text-align:center;color:#9a9aa0;font-size:13.5px;padding:16px 8px}
+.empty .big{font-size:26px;display:block;margin-bottom:6px;opacity:.5}
+
+/* 音素网格 */
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.filters button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:8px;
+  font-size:13.5px;font-weight:600;color:var(--sub);cursor:pointer;white-space:nowrap}
+.filters button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.gcell{background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:11px 10px;text-align:center;
+  cursor:pointer;transition:.14s;border:1px solid transparent}
+.gcell:hover{border-color:var(--blue);transform:translateY(-1px)}
+.gcell:active{transform:scale(.97)}
+.gcell .sym{font-size:22px;font-weight:700;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;line-height:1.2}
+.gcell.v .sym{color:#0071e3} .gcell.c .sym{color:#1a9c53} .gcell.s .sym{color:#c9a227}
+.gcell .dw{font-size:12px;color:var(--sub);margin-top:3px}
+.gcell .dz{font-size:11px;color:#a8a8ae;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 弹窗 */
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,.32);backdrop-filter:blur(2px);padding:0}
+.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:760px;max-height:88vh;overflow:auto;
+  border-radius:22px 22px 0 0;padding:10px 18px 26px;animation:up .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-bar{display:flex;justify-content:center;padding:6px 0 10px}
+.sheet-bar i{width:38px;height:4px;border-radius:2px;background:#d8d8de;display:block}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sheet-head .s-sym{font-size:32px;font-weight:700;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.sheet-head .s-type{font-size:11px;color:#fff;background:var(--blue);padding:2px 7px;border-radius:7px;margin-left:8px;vertical-align:middle}
+.close-x{width:32px;height:32px;border-radius:50%;border:0;background:#f0f0f4;font-size:15px;cursor:pointer;color:var(--sub)}
+
+/* 训练 */
+.train-nav{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}
+.tcard{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px;cursor:pointer;transition:.14s}
+.tcard:hover{border-color:var(--blue)}
+.tcard .tt{font-weight:700;font-size:14.5px}
+.tcard .td{font-size:12.5px;color:var(--sub);margin-top:3px}
+.q-top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-bottom:10px}
+.q-stem{font-size:16px;line-height:1.6;margin-bottom:12px}
+.q-stem .big{font-size:26px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.opt{border:1px solid var(--line);background:#fbfbfd;border-radius:12px;padding:12px;font-size:17px;font-weight:600;
+  cursor:pointer;text-align:center;transition:.14s;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.opt:hover{border-color:#cfe0f5;background:var(--blue-l)}
+.opt.ok{background:#e7f7ed;border-color:#9cd9b3;color:#127a41}
+.opt.bad{background:#fdeceb;border-color:#f3b4ae;color:#b31c13}
+.opt[disabled]{cursor:default}
+.q-feed{margin-top:12px;font-size:13.5px;line-height:1.6;min-height:24px}
+.q-feed .yes{color:var(--ok);font-weight:700}
+.q-feed .no{color:var(--bad);font-weight:700}
+.q-foot{display:flex;gap:8px;margin-top:14px}
+.q-foot .btn{flex:1}
+.prog{height:5px;background:#eaeaef;border-radius:3px;overflow:hidden;margin-bottom:12px}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+
+/* 字母组合 */
+.gnp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.gnp .chip2{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 14px;cursor:pointer;transition:.14s}
+.gnp .chip2:hover{border-color:var(--blue);background:var(--blue-l)}
+.gnp .chip2.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.gnp .chip2 b{font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:16px}
+.gset{background:#fafbfc;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:9px}
+.gset .gh{font-size:12.5px;color:var(--sub);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gset .gh b{font-size:15px;color:var(--ink);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.gword{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:10px;
+  padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer;transition:.12s}
+.gword:hover{border-color:var(--blue);background:var(--blue-l)}
+.gword .gw{font-weight:600;font-size:14.5px}
+.gword .gi{font-size:12.5px;color:var(--sub);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.gword .gc{font-size:11.5px;color:#9a9aa0}
+.gsb{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+
+/* 批量 */
+.batch-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.batch-tools button{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fbfbfd;
+  font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+.batch-tools button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.brow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.brow:last-child{border-bottom:0}
+.brow .bp{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fbfbfd;font-size:12px;cursor:pointer;flex-shrink:0}
+.brow .bw{font-weight:700;font-size:15px;cursor:pointer;min-width:96px}
+.brow .bi{font-size:12.5px;color:var(--sub);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;flex-shrink:0}
+.brow .bc{font-size:12px;color:#8e8e93;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bx{margin-left:auto;display:flex;gap:5px;flex-shrink:0}
+.brow.nf{opacity:.45}
+
+/* 录音 */
+.rec-row{display:flex;gap:9px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.rec-btn{height:44px;padding:0 18px;border-radius:13px;border:1px solid var(--line);background:#fbfbfd;
+  font-weight:600;font-size:14px;cursor:pointer}
+.rec-btn.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+.rec-btn.rec:before{content:"";width:9px;height:9px;border-radius:50%;background:#fff;display:inline-block;margin-right:6px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* 词库 */
+.bk-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.bk-item:last-child{border-bottom:0}
+.bk-item .bw{font-weight:700;font-size:16px;cursor:pointer}
+.bk-item .bi{font-size:13px;color:var(--sub);font-family:"Segoe UI","Lucida Sans Unicode",sans-serif}
+.bk-item .bc{font-size:12.5px;color:#8e8e93}
+.bk-item .bx{margin-left:auto;display:flex;gap:6px}
+.mini{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:#fbfbfd;font-size:13px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:rgba(29,29,31,.92);
+  color:#fff;font-size:13.5px;padding:9px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.22s;z-index:80}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hint{font-size:12px;color:#a0a0a6;margin-top:8px;line-height:1.6}
+@media(max-width:380px){#wWord{font-size:29px}.grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}}
+
+/* ===== 音标本（音素表） ===== */
+.grid.spec{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.gcell.spec{padding:11px 9px 11px;text-align:left;position:relative;display:flex;flex-direction:column;gap:2px}
+.gcell.spec .sym{font-size:27px;line-height:1.15;text-align:center}
+.gcell.spec .ty{position:absolute;top:8px;right:8px;font-size:9.5px;padding:1px 5px;border-radius:6px;background:#f0f0f5;color:#8e8e93}
+.gcell.v.spec .ty{background:#e6f0ff;color:#0071e3}
+.gcell.c.spec .ty{background:#e4f6ec;color:#1a9c53}
+.gcell.s.spec .ty{background:#fbf3d9;color:#a8871a}
+.gcell.spec .dw{font-size:12.5px;color:#3a3a3c;font-weight:700;margin-top:2px;text-align:center}
+.gcell.spec .dz{font-size:11px;color:#8e8e93;line-height:1.45;white-space:normal;overflow:visible;text-align:left;margin-top:3px}
+.gcell.spec .mk{font-size:10px;color:#0071e3;margin-top:3px}
+  /* 音素旁的小入口图标（↗ 去音素表找这个音） */
+  .chip.ph-chip{display:inline-flex;align-items:center;gap:6px;padding-right:6px}
+  .chip .c-ico{width:17px;height:17px;padding:0;border-radius:50%;border:1px solid var(--line);
+    background:#fbfbfd;color:#9a9aa0;font-size:10.5px;line-height:15px;text-align:center;cursor:pointer;flex-shrink:0}
+  .chip .c-ico:hover{border-color:var(--blue);color:var(--blue);background:#eef5ff}
+  /* 音素表：照词库那样一行一条清单 */
+  .phlist{display:flex;flex-direction:column}
+  .phrow{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .phrow:last-child{border-bottom:0}
+  .phrow:hover .psym{color:var(--blue)}
+  .phrow:hover .pgo{color:var(--blue)}
+  .phrow .psym{font-size:21px;font-weight:700;font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;min-width:56px;flex-shrink:0}
+  .phrow.v .psym{color:#0071e3} .phrow.c .psym{color:#1a9c53} .phrow.s .psym{color:#c9a227}
+  .phrow .pty{font-size:10px;padding:1px 6px;border-radius:6px;background:#f0f0f5;color:#8e8e93;flex-shrink:0}
+  .phrow.v .pty{background:#e6f0ff;color:#0071e3}
+  .phrow.c .pty{background:#e4f6ec;color:#1a9c53}
+  .phrow.s .pty{background:#fbf3d9;color:#a8871a}
+  .phrow .pfrom{font-size:12.5px;color:#3a3a3c;flex-shrink:0}
+  .phrow .pfrom.zero{color:#b4b4ba}
+  .phrow .pws{font-size:12px;color:#8e8e93;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .phrow .pgo{margin-left:auto;color:#c8c8ce;font-size:15px;flex-shrink:0;padding-left:6px}
+  .phrow.hit{animation:phHit 2.6s ease;box-shadow:inset 4px 0 0 #0071e3}
+  @keyframes phHit{0%{background:#ffeeb8}62%{background:#ffeeb8}100%{background:transparent}}
+  @media(max-width:430px){.phrow .pws{display:none}.phrow .psym{min-width:46px}}
+
+/* ===== 夸张动画舞台 ===== */
+.fx-stage{position:relative;height:0;overflow:hidden;pointer-events:none;transition:height .18s}
+.fx-stage.on{height:104px;margin-bottom:2px}
+.fx-emoji{position:absolute;left:50%;top:30px;font-size:46px;transform:translate(-50%,0);
+  animation:fxhop .95s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes fxhop{0%{transform:translate(-50%,44px) scale(.25) rotate(-20deg);opacity:0}
+ 45%{transform:translate(-50%,-26px) scale(1.55) rotate(12deg);opacity:1}
+ 72%{transform:translate(-50%,-4px) scale(1.02) rotate(-5deg)}
+ 100%{transform:translate(-50%,0) scale(1) rotate(0);opacity:1}}
+.fx-arrow{position:absolute;left:-12%;top:48px;font-size:26px;color:#0071e3;animation:fxfly .62s linear forwards}
+@keyframes fxfly{0%{transform:translateX(0) scaleX(.5);opacity:0}12%{opacity:1}100%{transform:translateX(460px) scaleX(1.6);opacity:0}}
+.fx-boom{position:absolute;left:50%;top:42px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  border:3px solid #ff9500;animation:fxboom .62s ease-out forwards}
+@keyframes fxboom{0%{transform:scale(.2);opacity:.95;box-shadow:0 0 0 0 rgba(255,149,0,.6)}
+ 100%{transform:scale(5.6);opacity:0;box-shadow:0 0 0 24px rgba(255,149,0,0)}}
+.fx-wave{position:absolute;left:26%;top:40px;font-size:22px;color:#1a9c53;animation:fxw .72s ease-out forwards}
+@keyframes fxw{0%{transform:translate(0,8px);opacity:0}28%{opacity:1}100%{transform:translate(150px,-18px);opacity:0}}
+.fx-tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;color:#8e8e93;white-space:nowrap}
+
+/* ===== 点选式作答 ===== */
+.ipa-tap{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.ipa-tap .tp{font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:19px;padding:6px 10px;border-radius:10px;
+  border:1px solid var(--line);background:#fbfbfd;cursor:pointer;line-height:1.1}
+.ipa-tap .tp.hit{background:#e7f7ed;border-color:#9cd9b3;color:#127a41}
+.ipa-tap .tp.miss{background:#fdeceb;border-color:#f3b4ae;color:#b31c13}
+.syl-tap{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.syl-tap .sp{font-family:"Segoe UI","Lucida Sans Unicode",sans-serif;font-size:17px;padding:9px 12px;border-radius:11px;
+  border:1px solid var(--line);background:#fbfbfd;cursor:pointer}
+.syl-tap .sp.ok{background:#e7f7ed;border-color:#9cd9b3;color:#127a41}
+.syl-tap .sp.bad{background:#fdeceb;border-color:#f3b4ae;color:#b31c13}
+.qbody{margin:8px 0 2px}
+.qbody .rec-row{margin-top:6px}
+</style>
+<link rel="stylesheet" href="ycc.css">
+</head>
+<body>
+
+<div class="top">
+  <div class="wrap">
+    <div class="brand"><i></i>音标训练器</div>
+    <div class="tabs" id="tabs">
+      <button data-view="word" class="on">单词分析</button>
+      <button data-view="phon">音素表</button>
+      <button data-view="train">训练库</button>
+      <button data-view="ycc">一词之差</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- ================= 单词分析 ================= -->
+  <section class="view on" id="v-word">
+    <div class="searchbar">
+      <input id="inp" placeholder="输入单词，回车分析；可粘贴多个" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="btnGo">分析</button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <div class="hint" style="margin:-4px 0 12px">一次贴多个（换行 / 逗号 / 空格都行），最多 200 个，会先出批量清单。</div>
+
+    <!-- 批量结果 -->
+    <div id="batchCard" class="card hide">
+      <div class="sec-t">批量清单 <span class="tagtip" id="bCount"></span></div>
+      <div class="batch-tools">
+        <button id="bAddAll">全部加入词库</button>
+        <button id="bNoCn">只看没中文</button>
+        <button id="bNoAudio">只看没录音</button>
+        <button id="bAll">显示全部</button>
+        <button id="bClear">清空</button>
+      </div>
+      <div id="bList"></div>
+    </div>
+
+    <div id="wcard" class="hide">
+      <div class="card">
+        <div class="wrow">
+          <h1 id="wWord">—</h1>
+          <div class="wacts">
+            <button class="ico" id="btnSay" title="播放标准音">🔊</button>
+            <button class="ico" id="btnSlow" title="慢速">🐢</button>
+            <button class="ico" id="btnLoop" title="复读三遍">🔁</button>
+            <button class="ico" id="btnStar" title="加入词库">＋</button>
+          </div>
+        </div>
+        <div class="ipa-line" id="wIpa"></div>
+        <div class="cn" id="wCn"></div>
+        <div class="tagrow" id="wTag"></div>
+        <div class="src-note" id="wSrc"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-t">音节 · 点哪段读哪段<span class="tagtip">（点一下只读这一段）</span></div>
+        <div class="syls" id="wSyl"></div>
+          <div id="sylBubBox"></div>
+      </div>
+
+      <div class="card fold" id="foldChips">
+        <div class="sec-t fold-h">音素拆解 · 点开看怎么发<span class="fold-i">▸</span></div>
+        <div class="fold-body"><div class="chips" id="wChips"></div></div>
+      </div>
+    </div>
+
+    <div id="welcome" class="card">
+      <div class="empty"><span class="big">🔤</span>输入任意英文单词，看它的音标怎么拆、怎么念、怎么练</div>
+      <div class="note" style="padding:0 4px">
+        <div class="kv"><span class="k">能做什么</span><span class="v">批量输入、拆音素、音节点读、字母组合训练</span></div>
+        <div class="kv"><span class="k">声音</span><span class="v">晓晓音色（本机音频优先）+ 系统中文语音兜底</span></div>
+        <div class="kv"><span class="k">词库</span><span class="v">自己存的词存在本机浏览器，专项训练只练词库里的词</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 音素表 ================= -->
+  <section class="view" id="v-phon">
+    <div class="filters" id="phFilters">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="v">元音</button>
+      <button data-f="c">辅音</button>
+      <button data-f="s">重音</button>
+    </div>
+    <div class="hint" id="phonNote" style="margin-bottom:10px">共 44 个音素（元音 18 · 辅音 24 · 重音 2）</div>
+    <div class="phlist" id="phonGrid"></div>
+    <div class="hint" style="margin-top:12px">44 个音素全在这，没查过的也在。查过的音会列出是哪些词带来的。点任意一行：听讲解、看对比、只练这一个音。</div>
+  </section>
+
+  <!-- ================= 专项训练 ================= -->
+  <section class="view" id="v-train">
+    <div id="trainHome">
+      <div class="card" id="revCard">
+        <div class="sec-t">复习提醒</div>
+        <div class="hint" id="revHint">今天没有要复习的音素</div>
+        <div style="margin-top:8px"><button class="btn" id="btnRev">🔁 开始复习</button></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-t">我的词库 <span class="tagtip" id="bkCount"></span></div>
+        <div class="searchbar" style="margin-bottom:6px">
+          <input id="bkInp" placeholder="打一个词加进词库，回车" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button id="bkAdd">加入</button>
+        </div>
+        <div id="bkList"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="btnGoWord">🔍 去单词分析查词</button>
+          <button class="btn ghost" id="btnClearLog">🧹 清空查词记录</button>
+        </div>
+        <div class="hint" id="logHint">查词记录 0 个（音素表只按你查过的词生成）</div>
+      </div>
+
+      <div class="card">
+        <div class="sec-t">四种常规训练</div>
+        <div class="train-nav">
+          <div class="tcard" data-mode="listen"><div class="tt">听音辨音素</div><div class="td">共识音 / 点音标 / 数个数 · 9 题</div></div>
+          <div class="tcard" data-mode="grp"><div class="tt">常见字母组合</div><div class="td">拼法→读音 / 读音→拼法 / 找同类 · 9 题</div></div>
+          <div class="tcard" data-mode="stress"><div class="tt">重音定位</div><div class="td">选序号 / 点音节 / 听音比 · 9 题</div></div>
+          <div class="tcard" data-mode="shadow"><div class="tt">跟读对比</div><div class="td">整词 / 音节 / 拆音素 三种跟读 · 9 题</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-t">音素专项 <span class="tagtip">（只用你词库里的词，跟「一词之差」不是一套）</span></div>
+        <div class="train-nav">
+          <div class="tcard" data-mode="pHas"><div class="tt">音素易主</div><div class="td">听一个词，赌它有没有这个音 · 9 题</div></div>
+          <div class="tcard" data-mode="pPos"><div class="tt">音素找位</div><div class="td">听一个词，点这个音在第几段 · 9 题</div></div>
+          <div class="tcard" data-mode="pPick"><div class="tt">音素归队</div><div class="td">给一个音，把含它的词挑出来 · 9 题</div></div>
+          <div class="tcard" data-mode="pWeak"><div class="tt">弱点再考</div><div class="td">只考你错过的音素，连对 3 次退场 · 9 题</div></div>
+        </div>
+        <div class="hint" id="poolHint">当前可练 0 个词</div>
+        <div id="libEmptyHint" class="hide" style="margin-top:8px">
+          <div class="hint" style="color:#c0392b">你的词库还空着，所有训练都只用你自己存的词出题。</div>
+          <div style="margin-top:8px"><button class="btn ghost" id="btnGoBook">📚 加词去</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-t">字母组合规律速查</div>
+        <div class="hint" id="grpRefHint">16 组拼法的全部读法，点词直接进词卡</div>
+        <div style="margin-top:8px"><button class="btn ghost" id="btnGrpRef">📖 打开规律速查</button></div>
+      </div>
+    </div>
+
+    <div id="quizBox" class="hide">
+      <div class="card">
+        <div class="prog"><i id="qProg"></i></div>
+        <div class="q-top"><span id="qCount">第 1 / 9 题</span><span id="qScore">正确 0</span></div>
+        <div class="fx-stage" id="fxStage"></div>
+        <div class="q-stem" id="qStem"></div>
+        <div class="qbody" id="qBody"></div>
+        <div class="opts" id="qOpts"></div>
+        <div class="q-feed" id="qFeed"></div>
+        <div class="q-foot">
+          <button class="btn ghost" id="qQuit">退出</button>
+          <button class="btn" id="qNext" disabled>下一题</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 常见字母组合 -->
+    <div id="grpBox" class="hide">
+      <div class="card">
+        <div class="sec-t">常见字母组合 · 选一个玩法</div>
+        <div class="gnp" id="grpModes">
+          <div class="chip2 on" data-gm="same"><b>同组不同音</b> · 一个拼法几种读法</div>
+          <div class="chip2" data-gm="diff"><b>同音不同组</b> · 一个音几种拼法</div>
+        </div>
+        <div class="gsb" id="grpList"></div>
+        <div id="grpBody"></div>
+        <div class="q-foot"><button class="btn ghost" id="grpQuit">退出</button></div>
+      </div>
+    </div>
+
+    <div id="shadowBox" class="hide">
+      <div class="card">
+        <div class="sec-t">跟读对比</div>
+        <div class="q-stem" style="margin-bottom:6px"><span class="big" id="shWord">—</span></div>
+        <div class="ipa-line" id="shIpa" style="font-size:17px;margin-bottom:10px"></div>
+        <div class="rec-row">
+          <button class="rec-btn" id="shPlay">🔊 听标准音</button>
+          <button class="rec-btn" id="shRec">开始录音</button>
+          <button class="rec-btn" id="shBack">▶ 听我的</button>
+          <button class="rec-btn" id="shNew">换一个词</button>
+          <button class="rec-btn" id="shExit" style="background:#ececf1">✕ 退出</button>
+        </div>
+        <div class="hint" id="shHint">先听标准音，再录一遍自己的，回放对比。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 一词之差 ================= -->
+  <section class="view" id="v-ycc">
+    <div id="yccRoot"></div>
+  </section>
+
+</main>
+
+<!-- 音素详情弹窗 -->
+<div class="modal" id="modal">
+  <div class="sheet" id="sheet">
+    <div class="sheet-bar"><i></i></div>
+    <div class="sheet-head">
+      <div><span class="s-sym" id="mSym">—</span><span class="s-type" id="mType">元音</span></div>
+      <button class="close-x" id="mClose">✕</button>
+    </div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="player" preload="none"></audio>
+
+<script src="data/phon48.js"></script>
+<script src="data/dict.js"></script>
+<script src="data/roots.js"></script>
+<script src="data/homo.js"></script>
+<script src="data/audiolist.js"></script>
+<script src="data/basewords.js"></script>
+<script src="data/renai.js"></script>
+<script src="data/groups.js"></script>
+<script src="data/grpsnd.js"></script>
+<script src="data/station.js"></script>
+<script src="data/sylbank.js"></script>
+<script src="data/tips.js"></script>
+<script src="app.js"></script>
+<script src="ycc.js"></script>
+</body>
+</html>

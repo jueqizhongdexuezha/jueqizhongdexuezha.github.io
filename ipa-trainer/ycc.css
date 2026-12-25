@@ -1,0 +1,129 @@
+/* ============================================================
+   一词之差（主站第 5 标签）
+   全部类名加 y- 前缀，只用主站已有的 :root 变量，不覆盖任何既有样式
+   ============================================================ */
+
+#v-ycc .y-home, #v-ycc .y-play, #v-ycc .y-res { display: none }
+#v-ycc .y-home.on, #v-ycc .y-play.on, #v-ycc .y-res.on { display: block }
+
+/* ---------- 首页 ---------- */
+#v-ycc .y-hero { margin-bottom: 16px }
+#v-ycc .y-h1 { font-size: 22px; font-weight: 700; letter-spacing: .3px; margin-bottom: 6px }
+#v-ycc .y-sub { font-size: 13.5px; color: var(--sub); line-height: 1.65 }
+#v-ycc .y-boot {
+  display: inline-block; margin-top: 10px; font-size: 12px; color: var(--sub);
+  background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+#v-ycc .y-boot.done { color: var(--ok); border-color: #cbe8d6; background: #f1faf4 }
+
+#v-ycc .y-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 11px }
+@media (max-width: 520px) { #v-ycc .y-levels { grid-template-columns: 1fr } }
+
+#v-ycc .y-lv {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 13px 15px 14px; cursor: pointer; position: relative; overflow: hidden;
+  transition: border-color .15s, transform .15s, box-shadow .15s; box-shadow: var(--sh);
+}
+#v-ycc .y-lv:hover { border-color: var(--blue); transform: translateY(-1px) }
+#v-ycc .y-lv.lock { opacity: .42; cursor: default; transform: none }
+#v-ycc .y-lv.lock:hover { border-color: var(--line) }
+#v-ycc .y-no { font-size: 11px; color: var(--sub); letter-spacing: 1px; margin-bottom: 5px }
+#v-ycc .y-nm { font-size: 15px; font-weight: 700; margin-bottom: 3px; padding-right: 52px }
+#v-ycc .y-tp { font-size: 12.5px; color: var(--sub) }
+#v-ycc .y-st {
+  position: absolute; top: 13px; right: 14px; font-size: 12px; font-weight: 700;
+  color: #c7c7cf; font-variant-numeric: tabular-nums;
+}
+#v-ycc .y-st.pass { color: var(--ok) }
+#v-ycc .y-st.mid { color: var(--warn) }
+#v-ycc .y-nb { font-size: 11.5px; color: var(--blue); margin-top: 7px }
+#v-ycc .y-nb:before { content: "●"; font-size: 7px; vertical-align: 1px; margin-right: 4px }
+
+/* ---------- 答题 ---------- */
+#v-ycc .y-top { display: flex; align-items: center; gap: 10px; margin-bottom: 9px }
+#v-ycc .y-back {
+  background: none; border: 0; color: var(--sub); font-size: 14px; cursor: pointer;
+  padding: 4px 2px; font-family: inherit; font-weight: 600;
+}
+#v-ycc .y-back:hover { color: var(--blue) }
+#v-ycc .y-lvname { flex: 1; font-size: 14.5px; font-weight: 700 }
+#v-ycc .y-pg { font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums }
+#v-ycc .y-bar { height: 3px; background: #e9e9ee; border-radius: 2px; overflow: hidden; margin-bottom: 22px }
+#v-ycc .y-bar > i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s }
+
+#v-ycc .y-qarea { padding-bottom: 4px }
+#v-ycc .y-hint {
+  text-align: center; color: var(--sub); font-size: 13.5px; margin-bottom: 16px;
+  min-height: 20px; transition: color .2s;
+}
+#v-ycc .y-cards { display: flex; gap: 12px }
+#v-ycc .y-card {
+  flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+  padding: 32px 8px; text-align: center; cursor: pointer; transition: .13s;
+  font-size: 27px; font-weight: 700; letter-spacing: .3px; user-select: none;
+  box-shadow: var(--sh); word-break: break-word;
+}
+@media (max-width: 520px) { #v-ycc .y-card { padding: 24px 6px; font-size: 22px } }
+#v-ycc .y-card:hover:not(.done) { border-color: var(--blue) }
+#v-ycc .y-card:active:not(.done) { transform: scale(.985) }
+#v-ycc .y-card.ok { border-color: var(--ok); background: #eaf7ef; color: #12703b }
+#v-ycc .y-card.no { border-color: var(--bad); background: #fdecea; color: #a91e16 }
+#v-ycc .y-card.reveal { border-color: var(--warn); background: #fdf3e2; color: #8f5600 }
+#v-ycc .y-card.done { cursor: default }
+
+#v-ycc .y-ctrl { display: flex; gap: 10px; margin-top: 20px }
+#v-ycc .y-btn {
+  flex: 1; background: var(--card); color: #4a4a52; border: 1px solid var(--line);
+  border-radius: 12px; padding: 13px; font-size: 14.5px; cursor: pointer;
+  font-family: inherit; font-weight: 600; transition: .15s; box-shadow: var(--sh);
+}
+#v-ycc .y-btn:hover { border-color: var(--blue); color: var(--blue) }
+#v-ycc .y-btn.pri { background: var(--blue); border-color: var(--blue); color: #fff }
+#v-ycc .y-btn.pri:hover { background: #0060c4; color: #fff }
+
+/* ---------- 记一笔 ---------- */
+#v-ycc .y-notebar { display: flex; justify-content: center; margin-top: 14px }
+#v-ycc .y-notebtn {
+  background: transparent; border: 1px dashed #d3d3da; border-radius: 10px;
+  color: var(--sub); font-size: 13px; font-family: inherit; padding: 6px 14px;
+  cursor: pointer; transition: .15s;
+}
+#v-ycc .y-notebtn:hover { border-color: var(--blue); color: var(--blue) }
+#v-ycc .y-notebtn.has { border-style: solid; border-color: #bcd6f5; background: var(--blue-l); color: var(--blue) }
+#v-ycc .y-notebtn.has:before { content: "●"; font-size: 7px; vertical-align: 1.5px; margin-right: 5px }
+#v-ycc .y-notebtn:after { content: " ›"; opacity: .55 }
+#v-ycc .y-notebtn.open:after { content: " ⌄" }
+
+#v-ycc .y-notebox { display: none; margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; padding: 11px 12px 9px; box-shadow: var(--sh) }
+#v-ycc .y-notebox.open { display: block }
+#v-ycc .y-notebox textarea {
+  width: 100%; border: 0; outline: 0; resize: vertical; background: transparent;
+  font-family: inherit; font-size: 14px; line-height: 1.6; color: var(--ink);
+  min-height: 62px; padding: 0;
+}
+#v-ycc .y-notebox textarea::placeholder { color: #b9b9c2 }
+#v-ycc .y-notefoot {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line);
+}
+#v-ycc .y-notefoot span { font-size: 11.5px; color: #b0b0ba }
+#v-ycc .y-notefoot button {
+  background: none; border: 0; color: var(--sub); font-size: 12.5px; font-family: inherit;
+  cursor: pointer; padding: 2px 4px;
+}
+#v-ycc .y-notefoot button:hover { color: var(--blue) }
+
+/* ---------- 结算 ---------- */
+#v-ycc .y-res { text-align: center; padding-top: 26px }
+#v-ycc .y-score { font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -2px }
+#v-ycc .y-smax { font-size: 19px; color: #c7c7cf; font-weight: 600 }
+#v-ycc .y-verdict { font-size: 18px; margin: 18px 0 7px; font-weight: 700 }
+#v-ycc .y-vtips { color: var(--sub); font-size: 13.5px; line-height: 1.7; margin-bottom: 24px }
+#v-ycc .y-missed {
+  text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 13px 15px; margin-bottom: 22px; font-size: 13.5px; box-shadow: var(--sh);
+}
+#v-ycc .y-missed h3 { font-size: 12.5px; color: var(--sub); font-weight: 600; margin: 0 0 9px; letter-spacing: .5px }
+#v-ycc .y-missed div { padding: 4px 0; color: #4a4a52 }
+#v-ycc .y-missed b { color: var(--bad); font-weight: 700 }

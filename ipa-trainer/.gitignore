@@ -1,0 +1,7 @@
+# 本机临时与构建文件，不上传
+_bak/
+temp_*.js
+_build_*.js
+# data 下的 json 是 js 的副本，页面不引用（已确认 .json 引用 0 次）
+data/*.json
+data/ipa/*.json
