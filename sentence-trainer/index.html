@@ -110,6 +110,22 @@
   .sqSvg.tiltR { transform: rotate(4.5deg); }
   .sqSvg.tiltL { transform: rotate(-4.5deg); }
   #sqEyes { transition: transform .38s ease-out; }
+  /* 20261225 母版接入：只留真实图，手搓形状全部隐藏，id 与 JS 钩子保持原样 */
+  #sqBody > :not(.sqImg):not(#sqGaze) { display: none; }
+  /* 20261225 八表情：同位置叠放，淡入淡出切换，脚底已对齐不位移 */
+  .sqImg { opacity: 0; transition: opacity .22s ease-out; pointer-events: none; }
+  .sqImg.on { opacity: 1; }
+  /* 20261225 眨眼帧：单独收短淡入淡出，整体控制在 0.2s 出头 */
+  .sqImg[data-mood="blink"] { transition: opacity .06s linear; }
+  /* 20261225 待机呼吸：整只轻微起伏，不改 118px 占位、不影响内部动作 */
+  @keyframes sqBreathe {
+    0%,100% { transform: translateY(0) scale(1); }
+    50%     { transform: translateY(-.8px) scale(1.014,.986); }
+  }
+  .sqBox { animation: sqBreathe 3.1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .sqBox { animation: none; } }
+  /* 20261225 注视微移：整张图跟着鼠标小幅偏移，幅度压到不露背景 */
+  #sqGaze { transition: transform .42s ease-out; }
 
   /* ===== v6 体态：瞌睡 / 伸懒腰 / 转圈 / 噎住 / 翻肚皮 ===== */
   #sqBody.sleepy { animation: sqSleep 4.6s ease-in-out infinite; }
@@ -785,33 +801,55 @@
     100% { transform: none; }
   }
 
-  /* 迷你松鼠：从本体位置飞到错格跟前的"它自己" */
-  #sqFly {
-    position: fixed; left: 0; top: 0; width: 46px; height: 46px;
-    pointer-events: none; z-index: 60; opacity: 0;
+  /* 20261225 分身：用本体真实图，54px（375 宽手机上三只不打架），最多 3 个，从本体位置跳到错格上方 */
+  #sqCrew { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 60; }
+  .sqFlyer {
+    position: fixed; left: 0; top: 0; width: 54px; height: 54px;
+    pointer-events: none; opacity: 0;
     transform: translate(-999px, -999px);
-    transition: transform .36s cubic-bezier(.34,.86,.36,1), opacity .22s ease;
+    transition: opacity .16s ease;
     will-change: transform, opacity;
   }
-  /* v12 P1b：白底圆盘 + 描边，让迷你松鼠从卡片上"立"出来 */
-  #sqFly::before {
+  .sqFlyer.on { opacity: 1; }
+  .sqFlyer::before {
     content: ""; position: absolute; left: 50%; top: 50%;
-    width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
     background: #fffdf8; border: 2px solid #e0a868;
-    box-shadow: 0 3px 9px rgba(150,105,55,.32);
+    box-shadow: 0 4px 12px rgba(150,105,55,.34);
   }
-  #sqFly svg { position: relative; display: block; }
-  #sqFly.on { opacity: 1; }
-  #sqFly .flyArrow {
-    position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+  .sqFlyer .flBody { position: relative; display: block; width: 54px; height: 54px; transform-origin: 50% 92%; }
+  .sqFlyer .flImg { display: block; width: 54px; height: 54px; object-fit: contain; transform-origin: 50% 92%; }
+  .sqFlyer .flArrow {
+    position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%);
     width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
     border-top: 8px solid #a8641f;
   }
-  #sqFly.bob { animation: flyBob 1.05s ease-in-out infinite; }
-  @keyframes flyBob { 0%,100% { margin-top: 0; } 50% { margin-top: -3px; } }
-  /* 三级：可怜巴巴，眼睛下垂 */
-  #sqFly .flyEye { transform-box: fill-box; transform-origin: center; }
-  #sqFly.poor .flyEye { transform: scaleY(.5); }
+  /* 外层走起跳弧线：起—高—落，三点坐标用 CSS 变量传进来 */
+  .sqFlyer.hop { animation: sqHopLine .58s cubic-bezier(.35,.05,.35,1) 1 both; }
+  @keyframes sqHopLine {
+    0%   { transform: translate(var(--hx), var(--hy)) scale(.46); }
+    52%  { transform: translate(var(--mx), calc(var(--my) - 30px)) scale(1.05); }
+    100% { transform: translate(var(--tx), var(--ty)) scale(1); }
+  }
+  /* 中层落地压扁，接在弧线尾巴上 */
+  .sqFlyer.land .flBody { animation: sqLandY .44s cubic-bezier(.3,1.4,.5,1) 1 .5s both; }
+  @keyframes sqLandY {
+    0%   { transform: scale(1,1); }
+    34%  { transform: scale(1.16,.84) translateY(2px); }
+    68%  { transform: scale(.96,1.05) translateY(-1px); }
+    100% { transform: scale(1,1); }
+  }
+  /* 内层原地轻晃，蹲守时用 */
+  .sqFlyer.bob .flImg { animation: sqFlBob 1.15s ease-in-out infinite; }
+  @keyframes sqFlBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  /* 三级：可怜巴巴，压扁一点、垂着头 */
+  .sqFlyer.poor .flImg { filter: saturate(.82) brightness(.97); }
+  .sqFlyer.poor .flBody { transform: scale(1,.94); }
+  @media (prefers-reduced-motion: reduce) {
+    .sqFlyer.hop { animation: none; }
+    .sqFlyer.bob .flImg { animation: none; }
+    .sqFlyer.land .flBody { animation: none; }
+  }
 
   .pool { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
   .chunk {
@@ -972,6 +1010,35 @@
   .vcEn .wd:active { background: #fdf3e4; border-radius: 4px; }
   .vcEn .wd.tgt { color: #0b57d0; font-weight: 800; border-bottom: 3px solid #cfdcf7; padding-bottom: 1px; }
   .vcLineCn { font-size: 12.5px; color: #7f8c6a; margin-top: 6px; line-height: 1.6; }
+  /* ===== 20261225 识词卡加料：常考义项 / 形近词 / 近反义 / 常见搭配 ===== */
+  .vcBlk { margin-top: 10px; padding-top: 9px; border-top: 1px dashed #f0e4d3; text-align: left; }
+  .vcBh { font-size: 11.5px; font-weight: 700; color: #a8834f; letter-spacing: .3px; }
+  .vcBi { font-size: 13px; color: #6b5643; line-height: 1.7; margin-top: 4px; }
+  .vcBi b { color: #a8834f; font-size: 11.5px; margin-right: 6px; }
+  .vcBits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+  .vcBit {
+    font-size: 12.5px; color: #6b5643; background: #fbf5ec; border: 1px solid #f0e4d3;
+    padding: 3px 7px; border-radius: 8px; cursor: pointer; line-height: 1.4;
+  }
+  .vcBit:active { background: #fdf3e4; }
+  .vcBit i { font-style: normal; font-size: 11.5px; color: #8a7663; margin-left: 5px; }
+  .vcTag { font-size: 11.5px; color: #a8834f; background: #f6ecdd; padding: 3px 8px; border-radius: 999px; line-height: 1.4; }
+  .vcTag.ant { color: #8a7663; background: #f4eeea; }
+  .vcPh { font-size: 12.5px; color: #7a5c3e; background: #fbf5ec; border: 1px solid #f0e4d3; padding: 3px 7px; border-radius: 8px; line-height: 1.4; }
+  /* 特批通道条 */
+  .schBar.imp { background: #fdf3e4; border-color: #f0dcc0; }
+  .schBar span.sc.imp { cursor: default; color: #a8834f; font-weight: 700; }
+  /* 收尾造句框 */
+  .impSent { margin-top: 12px; padding: 10px 11px; background: #fbf7f1; border: 1px solid #f0e4d3; border-radius: 10px; text-align: left; }
+  .impSentT { font-size: 12.5px; font-weight: 700; color: #a8834f; }
+  .impSentN { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .impSentN span {
+    font-size: 12px; color: #6b5643; background: #fff; border: 1px solid #f0e4d3;
+    padding: 2px 6px; border-radius: 7px; line-height: 1.4;
+  }
+  .impSentN span.less { color: #b0742f; border-color: #f0dcc0; background: #fdf3e4; }
+  .impSentL { font-size: 11.5px; color: #8a7663; margin-top: 7px; line-height: 1.6; }
+  #impToTrain { margin-top: 9px; width: 100%; }
   .vcTip { font-size: 11.5px; color: #b09a84; margin-top: 13px; line-height: 1.6; }
   .vcNav { display: flex; gap: 10px; margin-top: 12px; }
   .vcNav .btn { flex: 1; }
@@ -1552,9 +1619,6 @@
         <button class="btn ghost tiny" id="btnVaultClear" disabled>清空</button>
         <span class="vX" id="vaultX" role="button" tabindex="0" aria-label="收起词库">✕</span>
       </div>
-      <div class="vHint" id="vHint">长按任意词，可以批量处理
-        <b class="vDemo" id="vHintDemo" role="button" tabindex="0">点我试一下</b>
-      </div>
       <div class="vBody" id="vaultBody"></div>
       <div class="vFoot" id="vaultFoot"></div>
     </div>
@@ -1568,6 +1632,29 @@
       <div class="sqBox">
         <svg class="sqSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
           <g id="sqBody">
+            <!-- 20261225 母版接入：真实图替换手搓 SVG 造型，原形状保留为不可见骨骼，JS 钩子全部不动 -->
+            <!-- 20261225 八表情：content/eat/happy/sad/sleep/stretch/choke/surprise 叠放，JS 切 .on -->
+            <g id="sqGaze">
+              <image class="sqImg on" data-mood="content" href="assets/sq/sq_master@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="eat" href="assets/sq/sq_eat@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="happy" href="assets/sq/sq_happy@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="sad" href="assets/sq/sq_sad@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="sleep" href="assets/sq/sq_sleepy@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="surprise" href="assets/sq/sq_surprise@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="choke" href="assets/sq/sq_choke@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sqImg" data-mood="stretch" href="assets/sq/sq_stretch@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+              <!-- 20261225 眨眼帧：叠在 content 之上瞬时闪现，不改表情切换逻辑 -->
+              <image class="sqImg" data-mood="blink" href="assets/sq/sq_master_blink@4x.png"
+                     x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/>
+            </g>
             <g id="sqTail">
               <path d="M88 96 C112 92 116 62 102 46 C92 34 78 38 76 50 C74 60 84 62 88 56 C93 48 86 44 82 48"
                     fill="none" stroke="#c98a4b" stroke-width="13" stroke-linecap="round"/>
@@ -1854,28 +1941,13 @@
 
 </div>
 
-<!-- v12 P1：会跑过去指格的迷你松鼠（本体复制体，fixed 层，不占布局） -->
-<div id="sqFly" aria-hidden="true">
-  <svg viewBox="0 0 30 30" width="46" height="46">
-    <ellipse cx="9" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/>
-    <ellipse cx="21" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/>
-    <ellipse cx="15" cy="16" rx="10.5" ry="9.8" fill="#d99b56" stroke="#8a5a35" stroke-width="1.1"/>
-    <ellipse cx="15" cy="18.5" rx="7" ry="6" fill="#f6d7b4"/>
-    <ellipse class="flyEye" cx="11.2" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/>
-    <ellipse class="flyEye" cx="18.8" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/>
-    <circle cx="11.9" cy="13.7" r=".7" fill="#fff"/>
-    <circle cx="19.5" cy="13.7" r=".7" fill="#fff"/>
-    <circle cx="9" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/>
-    <circle cx="21" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/>
-    <path d="M13.9 17.6 L16.1 17.6 L15 19 Z" fill="#6d4526"/>
-  </svg>
-  <span class="flyArrow"></span>
-</div>
+<!-- 20261225 答错分身池：用本体真实图，从本体位置跳到错格上方，最多 3 个 -->
+<div id="sqCrew" aria-hidden="true"></div>
 
 <script src="data/grammar.js" onload="window.__bootTick()"></script>
 <script src="data/func.js" onload="window.__bootTick()"></script>
 <script src="data/sentences2.js" onload="window.__bootTick()"></script>
-<script src="data/sent_pool.js" onload="window.__bootTick()"></script>
+<script src="data/sent_pool.js?v=20261225a" onload="window.__bootTick()"></script>
 <script src="data/feed.js" onload="window.__bootTick()"></script>
 <script src="data/middle.js" onload="window.__bootTick()"></script>
 <script src="data/core.js" onload="window.__bootTick()"></script>
@@ -1891,7 +1963,9 @@
 <script src="data/clause_ext2.js" onload="window.__bootTick()"></script>
 <script src="data/clause_ext3.js" onload="window.__bootTick()"></script>
 <script src="data/clause_ext4.js" onload="window.__bootTick()"></script>
-<script src="app/main.js?v=20261224c" onload="window.__bootTick()"></script>
+<!-- 20261225 识词卡加料：常考义项 / 近反义 / 常见搭配（没有的词走算法，不编） -->
+<script src="data/word_ext.js?v=20261225a" onload="window.__bootTick()"></script>
+<script src="app/main.js?v=20261225h" onload="window.__bootTick()"></script>
   <!-- 20261224 光辉岁月（独立模块，只记账不动判定） -->
   <script src="app/glory.js?v=20261224b" onload="window.__bootTick()"></script><script>
 /* 20261219 首屏提速：3.04MB 声音包从主文件搬出去，空闲时再拉，先把页面放出来 */
