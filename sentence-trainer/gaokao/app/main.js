@@ -5482,7 +5482,7 @@
     card.className = "layerCard" + (sta.layer === "gkopt" ? " on" : "");
     card.id = "cardGkOpt";
     card.innerHTML = '<span class="ln">🧾 真题选项词 <span class="num">' + optN + '</span></span>'
-      + '<span class="lc">2022—2026 五年六类题干与选项里出现过的词，全部收进来 · 按题型分六类，按坑挂标签</span>'
+      + '<span class="lc">2022—2026 五年六类题干与选项里出现过的词，全部收进来 · 主分类按出自哪类题，二级标签按坑的机制</span>'
       + '<span class="lbar"><i style="width:100%"></i></span>';
     card.onclick = function () {
       sta.layer = "gkopt";
@@ -5493,7 +5493,7 @@
       sta.gkShow = {};
       paintSel("station");
       openSheet("gkopt");
-      say("<b>真题选项词</b>：五年六类的题干和选项里出现过的词共 <b>" + optN + "</b> 个，先按题从哪来分六类。");
+      say("<b>真题选项词</b>：五年六类的题干和选项里出现过的词共 <b>" + optN + "</b> 个。主分类按出自哪类题的哪个位置，二级标签按坑的机制。");
       window.scrollTo(0, 0);
     };
     wrap.appendChild(card);
@@ -5591,7 +5591,11 @@
     }
 
     if (!cat) {
-      if (tp) tp.innerHTML = "五年六类的题干和选项里出现过的词，共 <b>" + gkoRows().length + "</b> 个，全部收进来没筛。先按题从哪来分六类，点进去再按坑看。";
+      if (tp) tp.innerHTML = "五年六类题干与选项里的词，共 <b>" + gkoRows().length + "</b> 个，全部收进来没筛。<br><b>主分类</b>按出自哪门题的哪个位置分六类；<b>二级标签</b>按坑的机制挂，每条词最多两个。";
+      var w1 = document.createElement("div");
+      w1.style.cssText = "font-size:12px;color:#8d7a67;margin:10px 0 4px;line-height:1.5";
+      w1.innerHTML = "<b>主分类 · 出自哪类题</b>（六类，点进去看这一类里的词）：";
+      box.appendChild(w1);
       var wrap = document.createElement("div");
       wrap.className = "layers";
       (cfg.order || []).forEach(function (g) {
@@ -5612,7 +5616,7 @@
       box.appendChild(wrap);
       var kt = document.createElement("div");
       kt.style.cssText = "font-size:12px;color:#8d7a67;margin:12px 0 4px;line-height:1.5";
-      kt.innerHTML = "按坑看（同一批词换个角度）：";
+      kt.innerHTML = "<b>二级标签 · 按坑的机制</b>（同一批词换个角度，一个词最多挂两个坑）：";
       box.appendChild(kt);
       var kw = document.createElement("div");
       kw.className = "layers";
@@ -5634,10 +5638,10 @@
     if (cat.charAt(0) === "@") {
       var kk = cat.slice(1);
       rows = gkoRows().filter(function (r) { return gkoPit(r) === kk; });
-      head = "坑：" + kk + " · " + rows.length + " 个词";
+      head = "二级标签 · 坑：" + kk + " · " + rows.length + " 个词";
     } else {
       rows = gkoOf(cat);
-      head = cat + " · 共 " + rows.length + " 个词，按坑分组";
+      head = cat + " · 共 " + rows.length + " 个词，下面按二级标签（坑）分组";
     }
     if (tp) tp.innerHTML = head + "；点一个词看它出在哪年哪题、原句长什么样。";
 
