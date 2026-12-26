@@ -5137,7 +5137,7 @@
     });
   }
 
-  function paintStation() { _paintStationCore(); try { paintZK6Cards(); } catch (e) {} paintHunger(); paintAging(); if (coreSheetOn) _paintCoreSheet(); }
+  function paintStation() { _paintStationCore(); try { paintZK6Cards(); } catch (e) {} try { paintGkOptCard(); } catch (e) {} paintHunger(); paintAging(); if (coreSheetOn) _paintCoreSheet(); }
   function _paintStationCore() {
     var box = $("stWrap");
     box.innerHTML = "";
@@ -5214,6 +5214,7 @@
   function _paintCoreSheet() {
     var L = sheetLayer || "core";
     if (L === "zk6") return _paintZK6Sheet();
+    if (L === "gkopt") return _paintGkOptSheet();
     if (L === "mid" || L === "all") return _paintExamSheet(L);
     if (L === "mid2") return _paintBookSheet();
     if (String(L).indexOf("tb:") === 0) return _paintTBSheet(String(L).slice(3));
@@ -5463,6 +5464,217 @@
       wrap.parentNode.insertBefore(tip, wrap);
     }
     tip.innerHTML = "八类按考试里实际怎么用分，合计 <b>" + rows.length + "</b> 个词，一词只归一类；点进去还能按组再挑。";
+  }
+
+  /* ===== 20261226 真题选项词：2022—2026 五年六类题干与选项里出现过的词 ===== */
+  function gkoCfg() { return window.GK_OPT || { order: [], note: {}, korder: [], knote: {}, rows: [] }; }
+  function gkoRows() { return gkoCfg().rows || []; }
+  function gkoPit(r) { return r[4] || "常规实词"; }
+
+  /* 20261226 真题选项词：补给站第一屏独立一张卡 */
+  function paintGkOptCard() {
+    var wrap = $("layersGkOpt");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    var optN = gkoRows().length;
+    if (!optN) return;
+    var card = document.createElement("button");
+    card.className = "layerCard" + (sta.layer === "gkopt" ? " on" : "");
+    card.id = "cardGkOpt";
+    card.innerHTML = '<span class="ln">🧾 真题选项词 <span class="num">' + optN + '</span></span>'
+      + '<span class="lc">2022—2026 五年六类题干与选项里出现过的词，全部收进来 · 按题型分六类，按坑挂标签</span>'
+      + '<span class="lbar"><i style="width:100%"></i></span>';
+    card.onclick = function () {
+      sta.layer = "gkopt";
+      sta.cg = null;
+      sta.sg = null;
+      sta.q = "";
+      sta.gkOpen = "";
+      sta.gkShow = {};
+      paintSel("station");
+      openSheet("gkopt");
+      say("<b>真题选项词</b>：五年六类的题干和选项里出现过的词共 <b>" + optN + "</b> 个，先按题从哪来分六类。");
+      window.scrollTo(0, 0);
+    };
+    wrap.appendChild(card);
+  }
+  function gkoOf(cat) { return gkoRows().filter(function (r) { return r[3] === cat; }); }
+
+  function gkoChip(r) {
+    var ipa = ipaOf(r[0]);
+    var d = document.createElement("button");
+    d.type = "button";
+    d.className = "gkoChip";
+    d.style.cssText = "display:block;width:100%;text-align:left;border:1px solid #e6d5bf;background:#fff;border-radius:9px;padding:6px 8px;margin:0 0 6px;cursor:pointer;font-family:inherit";
+    d.innerHTML = '<span style="font-size:13px;font-weight:600;color:#3d2f24">' + r[0] + '</span>'
+      + (r[1] ? ' <i style="font-style:normal;font-size:10px;color:#a1734a">' + r[1] + '</i>' : '')
+      + (ipa ? ' <span style="font-size:10px;color:#b9a291">/' + ipa + '/</span>' : '')
+      + '<span style="float:right;font-size:10px;color:#c9b6a3">' + (r[5] > 1 ? '×' + r[5] : '') + '</span>'
+      + '<br><span style="font-size:11px;color:#7a6653;line-height:1.45">' + (r[2] || '暂无中文') + '</span>';
+    d.onclick = function () { sta.gkOpen = r[0]; _paintGkOptSheet(); };
+    return d;
+  }
+
+  function gkoDetailBox(r) {
+    var d = document.getElementById("gkoDetail");
+    if (!d) return;
+    d.style.display = "block";
+    d.innerHTML = "";
+    var ipa = ipaOf(r[0]);
+    var ys = (r[6] || []).join(" / ");
+    var src = r[7] || [];
+    var kn = (gkoCfg().knote || {})[gkoPit(r)] || "";
+    var h = document.createElement("div");
+    h.innerHTML = '<b style="font-size:15px">' + r[0] + '</b>'
+      + (r[1] ? ' <i style="color:#8d7a67;font-style:normal;font-size:11px">' + r[1] + '</i>' : '')
+      + (ipa ? ' <span style="color:#8d7a67;font-size:11px">/' + ipa + '/</span>' : '')
+      + ' <span style="font-size:10px;border:1px solid #d9c7b0;border-radius:6px;padding:0 4px;color:#a1734a">' + r[3] + '</span>'
+      + ' <span style="font-size:10px;border:1px solid #e3cdb2;border-radius:6px;padding:0 4px;color:#8a6b4f">' + gkoPit(r) + '</span>';
+    d.appendChild(h);
+    var p = document.createElement("div");
+    p.style.cssText = "margin-top:4px;font-size:12px;color:#5d4a38;line-height:1.6";
+    p.innerHTML = (r[2] ? r[2] : '中文：暂无')
+      + '<br><span style="color:#8d7a67">真题里出现 ' + r[5] + ' 次 · 年份 ' + ys + '</span>'
+      + (kn ? '<br><span style="color:#8d7a67">坑：' + kn + '</span>' : '');
+    d.appendChild(p);
+    if (src && src[0]) {
+      var p2 = document.createElement("div");
+      p2.style.cssText = "margin-top:5px;font-size:12px;color:#3d2f24;background:#fff;border-left:3px solid #e0c9a6;padding:4px 7px;border-radius:0 6px 6px 0;line-height:1.5";
+      p2.innerHTML = '<span style="color:#a1734a">' + src[0] + ' 年' + (src[1] ? '第 ' + src[1] + ' 题' : '') + (src[2] ? ' 选项 ' + src[2] : '') + '</span><br>' + (src[3] || '');
+      d.appendChild(p2);
+    }
+    var spk = document.createElement("button");
+    spk.type = "button";
+    spk.textContent = "🔊 听读法";
+    spk.style.cssText = "margin-top:6px;border:1px solid #e0c9a6;background:#fff;border-radius:7px;padding:2px 8px;font-size:11px;color:#8a6b4f;cursor:pointer;font-family:inherit";
+    spk.onclick = function () { enSay(r[0]); };
+    d.appendChild(spk);
+    var cl = document.createElement("button");
+    cl.type = "button";
+    cl.textContent = "×";
+    cl.style.cssText = "position:absolute;right:6px;top:4px;border:0;background:none;font-size:16px;color:#c9b6a3;cursor:pointer";
+    cl.onclick = function () { sta.gkOpen = ""; d.style.display = "none"; };
+    d.appendChild(cl);
+  }
+
+  function _paintGkOptSheet() {
+    var box = $("coreBody");
+    if (!box) return;
+    box.innerHTML = "";
+    var ttl = $("coreTitle"), tp = $("coreTip");
+    var cfg = gkoCfg();
+    var cat = sta.cg;
+    var q = String(sta.q || "").trim().toLowerCase();
+    if (!sta.gkShow) sta.gkShow = {};
+    var catShown = cat ? (cat.charAt(0) === "@" ? "按坑：" + cat.slice(1) : cat) : "";
+    if (ttl) ttl.textContent = "🧾 真题选项词" + (catShown ? " · " + catShown : "");
+
+    var det = document.createElement("div");
+    det.id = "gkoDetail";
+    det.style.cssText = "display:none;position:relative;border:1px solid #e6d5bf;background:#fffaf2;border-radius:10px;padding:8px 10px;margin:0 0 10px";
+    box.appendChild(det);
+
+    if (q) {
+      var hits = gkoRows().filter(function (r) {
+        return String(r[0]).toLowerCase().indexOf(q) >= 0 || String(r[2] || '').indexOf(q) >= 0;
+      });
+      if (tp) tp.innerHTML = "在五年真题选项的全部 <b>" + gkoRows().length + "</b> 个词里搜「" + sta.q + "」。";
+      if (!hits.length) { box.innerHTML = "<div class='empty'>没找着。<br>换个拼法或中文试试。</div>"; return; }
+      hits.slice(0, 30).forEach(function (r) { box.appendChild(gkoChip(r)); });
+      if (hits.length > 30) {
+        var more = document.createElement("div");
+        more.style.cssText = "font-size:11px;color:#8d7a67;text-align:center;margin:6px 0";
+        more.textContent = "还有 " + (hits.length - 30) + " 个没列出来，再写细一点找。";
+        box.appendChild(more);
+      }
+      return;
+    }
+
+    if (!cat) {
+      if (tp) tp.innerHTML = "五年六类的题干和选项里出现过的词，共 <b>" + gkoRows().length + "</b> 个，全部收进来没筛。先按题从哪来分六类，点进去再按坑看。";
+      var wrap = document.createElement("div");
+      wrap.className = "layers";
+      (cfg.order || []).forEach(function (g) {
+        var all = gkoOf(g);
+        if (!all.length) return;
+        var card = document.createElement("button");
+        card.className = "layerCard";
+        card.innerHTML = '<span class="ln">' + g + ' <span class="num">' + all.length + '</span></span>'
+          + '<span class="lc">' + ((cfg.note || {})[g] || "") + '</span>';
+        card.onclick = function () {
+          sheetLayer = "gkopt"; coreSheetOn = true;
+          sta.cg = g; sta.sg = null; sta.gkOpen = ""; sta.gkShow = {};
+          _paintGkOptSheet();
+          window.scrollTo(0, 0);
+        };
+        wrap.appendChild(card);
+      });
+      box.appendChild(wrap);
+      var kt = document.createElement("div");
+      kt.style.cssText = "font-size:12px;color:#8d7a67;margin:12px 0 4px;line-height:1.5";
+      kt.innerHTML = "按坑看（同一批词换个角度）：";
+      box.appendChild(kt);
+      var kw = document.createElement("div");
+      kw.className = "layers";
+      (cfg.korder || []).forEach(function (k) {
+        var n = gkoRows().filter(function (r) { return gkoPit(r) === k; }).length;
+        if (!n) return;
+        var b = document.createElement("button");
+        b.className = "layerCard";
+        b.innerHTML = '<span class="ln">' + k + ' <span class="num">' + n + '</span></span>'
+          + '<span class="lc">' + ((cfg.knote || {})[k] || "") + '</span>';
+        b.onclick = function () { sta.cg = "@" + k; sta.gkOpen = ""; sta.gkShow = {}; _paintGkOptSheet(); window.scrollTo(0, 0); };
+        kw.appendChild(b);
+      });
+      box.appendChild(kw);
+      return;
+    }
+
+    var rows, head;
+    if (cat.charAt(0) === "@") {
+      var kk = cat.slice(1);
+      rows = gkoRows().filter(function (r) { return gkoPit(r) === kk; });
+      head = "坑：" + kk + " · " + rows.length + " 个词";
+    } else {
+      rows = gkoOf(cat);
+      head = cat + " · 共 " + rows.length + " 个词，按坑分组";
+    }
+    if (tp) tp.innerHTML = head + "；点一个词看它出在哪年哪题、原句长什么样。";
+
+    var back = document.createElement("button");
+    back.type = "button";
+    back.textContent = "← 回到六类";
+    back.style.cssText = "border:1px solid #e0c9a6;background:#fff;border-radius:7px;padding:2px 9px;font-size:11px;color:#8a6b4f;cursor:pointer;margin:0 0 8px;font-family:inherit";
+    back.onclick = function () { sta.cg = null; sta.gkOpen = ""; sta.gkShow = {}; _paintGkOptSheet(); };
+    box.appendChild(back);
+
+    (cfg.korder || []).forEach(function (k) {
+      var grp = rows.filter(function (r) { return gkoPit(r) === k; });
+      if (!grp.length) return;
+      var show = sta.gkShow[k] || 5;
+      var t = document.createElement("div");
+      t.style.cssText = "font-size:12px;color:#3d2f24;font-weight:600;margin:10px 0 3px";
+      t.innerHTML = k + ' <span style="font-weight:400;color:#8d7a67">' + grp.length + ' 个</span>';
+      box.appendChild(t);
+      var tip2 = document.createElement("div");
+      tip2.style.cssText = "font-size:11px;color:#a1917f;margin:0 0 5px;line-height:1.45";
+      tip2.textContent = (cfg.knote || {})[k] || "";
+      box.appendChild(tip2);
+      grp.slice(0, show).forEach(function (r) { box.appendChild(gkoChip(r)); });
+      if (grp.length > show) {
+        var mb = document.createElement("button");
+        mb.type = "button";
+        mb.textContent = "再来 5 个 ↻（还剩 " + (grp.length - show) + " 个）";
+        mb.style.cssText = "width:100%;border:1px dashed #dcc6a8;background:#fffdf8;border-radius:9px;padding:5px;font-size:11px;color:#8a6b4f;cursor:pointer;margin:0 0 6px;font-family:inherit";
+        mb.onclick = function () { sta.gkShow[k] = show + 5; _paintGkOptSheet(); };
+        box.appendChild(mb);
+      }
+    });
+
+    if (sta.gkOpen) {
+      var found = gkoRows().filter(function (r) { return String(r[0]) === String(sta.gkOpen); })[0];
+      if (found) { gkoDetailBox(found); det.scrollIntoView({ block: "nearest" }); }
+    }
   }
 
   function _paintZK6Sheet() {

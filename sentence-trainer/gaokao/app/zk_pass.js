@@ -117,18 +117,18 @@
       var p = PASS[pid];
       if (!p) return;
       (p.lines || []).forEach(function (ln) {
-        if (!ln || !ln[0] || !ln[1]) return;
+        if (!ln || !ln[0]) return;
         var k = norm(ln[0]);
         if (seen[k] || coldHit(ln[0])) return;
         seen[k] = 1;
-        out.push({ en: clean(ln[0]), zh: ln[1], src: p.src + ' · ' + p.typeName });
+        out.push({ en: clean(ln[0]), zh: ln[1] || '', src: p.src + ' · ' + (p.title || p.tag || '') });
       });
       (p.dia || []).forEach(function (d) {
-        if (!d || !d[1] || !d[2]) return;
+        if (!d || !d[1]) return;
         var k2 = norm(d[1]);
         if (seen[k2] || coldHit(d[1])) return;
         seen[k2] = 1;
-        out.push({ en: clean(d[1]), zh: d[2], src: p.src + ' · ' + p.typeName });
+        out.push({ en: clean(d[1]), zh: d[2] || '', src: p.src + ' · ' + (p.title || p.tag || '') });
       });
     });
     /* 再补上真题句库，换题选择更多；只收有中文译文、不含冷门词的 */
@@ -174,13 +174,21 @@
   function sentsOf(p) {
     var out = [];
     (p.lines || []).forEach(function (ln) {
-      if (ln && ln[0] && ln[1] && !coldHit(ln[0])) out.push({ en: clean(ln[0]), zh: ln[1], who: '' });
+      if (ln && ln[0] && !coldHit(ln[0])) out.push({ en: clean(ln[0]), zh: ln[1] || '', who: '' });
     });
     (p.dia || []).forEach(function (d) {
-      if (d && d[1] && d[2] && !coldHit(d[1])) out.push({ en: clean(d[1]), zh: d[2], who: d[0] || '' });
+      if (d && d[1] && !coldHit(d[1])) out.push({ en: clean(d[1]), zh: d[2] || '', who: d[0] || '' });
     });
     return out;
   }
+  function localPool(p) {
+    var out = [];
+    sentsOf(p).forEach(function (x) {
+      out.push({ en: x.en, zh: x.zh, who: x.who, src: p.src + ' · ' + (p.title || p.tag || ''), form: formOf(x.en), pred: predOf(x.en) });
+    });
+    return out.length >= 3 ? out : xpool();
+  }
+
   function pidsOfType(key) {
     return ORDER.filter(function (pid) { return PASS[pid] && PASS[pid].type === key; });
   }
@@ -308,8 +316,8 @@
         totPass++; totSent += sentsOf(PASS[pid]).length;
       });
     });
-    if (tp) tp.innerHTML = '2022—2026 近五年 26 套高考真题原卷，一卷一关，点进一关先看题面，再进三关排序。'
-      + '共 <b>' + totPass + '</b> 篇、<b>' + totSent + '</b> 句；另有新编仿真题，标「新编·仿真题」，不是年份真题。';
+    if (tp) tp.innerHTML = '2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分六类：听力原文 / 阅读 / 七选五 / 完形 / 语法填空 / 写作。'
+      + '点进一篇先看题面，再进三关排序。共 <b>' + totPass + '</b> 篇、<b>' + totSent + '</b> 句。';
 
     var wrap = document.createElement('div');
     var pg = prog();
@@ -344,7 +352,7 @@
     var name = typeNameOf(S.type);
     if (ttl) ttl.textContent = '📝 真题闯关 · ' + name;
     var pids = pidsOfType(S.type);
-    if (tp) tp.innerHTML = '按年份排，点一篇先看题面。';
+    if (tp) tp.innerHTML = '按年份排（2022 → 2026），点一篇先看题面。';
     var pg = prog();
     pids.forEach(function (pid) {
       var p = PASS[pid];
@@ -562,7 +570,7 @@
     } else {
       var no = document.createElement('div');
       no.className = 'zpwk';
-      no.innerHTML = '这一节卷面只有题面和选项，没有可排序的成句（听力原文在音频里），所以这一篇只按题面看。';
+      no.innerHTML = '这一篇现在只有题面和原文，还没配逐句对照，所以先按题面看；逐句三关随后补。';
       body.appendChild(no);
     }
     var back = document.createElement('button');
@@ -583,7 +591,7 @@
     /* 第 2 关：同句式 + 同谓语类型换一题；第 3 关：同句式 + 换谓语类型（真换句式，不和第2关撞同一句）。
        都从真题/新编原文里挑，标出处 */
     var base = ss[S.idx % ss.length];
-    var pool = xpool();
+    var pool = localPool(p);
     var bf = formOf(base.en), bp = predOf(base.en);
     var want = [];
     for (var i = 0; i < pool.length; i++) {
@@ -662,14 +670,14 @@
     /* 出处 */
     var srcLine = document.createElement('div');
     srcLine.className = 'zpwk';
-    srcLine.innerHTML = '出处：' + esc(G.sent.src || (p.src + ' · ' + p.typeName))
+    srcLine.innerHTML = '出处：' + esc(G.sent.src || (p.src + ' · ' + (p.title || p.tag || '')))
       + (G.sent.form ? ('　句式：' + (FORM_CN[G.sent.form] || '')) : '');
     body.appendChild(srcLine);
 
     /* 中文提示 */
     var zh = document.createElement('div');
     zh.className = 'zpZh';
-    zh.innerHTML = (G.sent.who ? '<span class="who">' + esc(G.sent.who) + '</span>' : '') + esc(G.sent.zh);
+    zh.innerHTML = (G.sent.who ? '<span class="who">' + esc(G.sent.who) + '</span>' : '') + esc(G.sent.zh || '这一句暂无中文，先照英文原句排。');
     body.appendChild(zh);
 
     /* 作答行 */

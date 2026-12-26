@@ -1417,25 +1417,18 @@
   <section id="stationPage" style="flex:1;display:none;flex-direction:column;">
     <!-- 20261215 入口说明：先把松果这几个仓弄完，再往下走 -->
     <div style="margin-top:10px;font-size:12px;color:#b09a84;line-height:1.5;">先把下面这几个松果仓弄完，再往下走，效果会更好。</div>
-    <!-- 20261225 高考版：真题闯关改成近五年 26 套高考真题原卷，按卷分关 -->
-    <!-- 20261224 批三：往高中去改成五个玩法（改一个词/拆长句/接下一句/三十秒认结构/中英互认），仍不新增分类、不动八类数字、不进题池 -->
-    <div class="layers" id="layersHighWay">
-      <button class="layerCard" id="btnHighWay">
-        <span class="ln">🎓 往高中去 <span class="num" id="numHighWay">5</span></span>
-        <span class="lc">五个玩法：改一个词 / 拆长句 / 接下一句 / 三十秒认结构 / 中英互认</span>
-        <span class="lbar"><i style="width:100%"></i></span>
-      </button>
-    </div>
-    <div id="highwayBox" style="display:none;"></div>
+    <!-- 20261225 高考版：真题闯关改成 2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关（听力原文/阅读/七选五/完形/语法填空/写作） -->
     <div class="layers" id="layersZKPass">
       <button class="layerCard" id="btnZKPass" style="flex:1 1 100%;">
-        <span class="ln">📝 真题闯关 <span class="num" id="numZKPass">26</span></span>
-        <span class="lc">2022—2026 近五年 26 套高考真题原句 · 按卷分关；2008—2021 更早真题作补充资料，未入关</span>
+        <span class="ln">📝 真题闯关</span>
+        <span class="lc">2022—2026 近五年新高考Ⅰ卷 5 套原卷 · 按题型分六类：听力原文 / 阅读 / 七选五 / 完形 / 语法填空 / 写作</span>
         <span class="lbar"><i style="width:100%"></i></span>
       </button>
     </div>
     <!-- 20261222 补给站第一屏：按考试需要分六类（数据取自 data/zk_exam_six.js，全量词表），旧仓收进下面的「其他仓」 -->
     <div class="layers" id="layersExam"></div>
+    <!-- 20261226 真题选项词：单独一张卡，第一屏可见 -->
+    <div class="layers" id="layersGkOpt"></div>
     <button class="btn ghost small" id="btnMoreStores" style="align-self:flex-start;margin:4px 0 8px;">其他仓：教材册次 / 松鼠学舌 / 旧松果仓 ▾</button>
     <div id="layersMore" style="display:none;">
     <div class="layers" id="layers">
@@ -1557,7 +1550,7 @@
         <span class="t1" id="zkPassTitle">📝 真题闯关</span>
         <button class="x" id="zkPassClose">&times;</button>
       </div>
-      <div class="todoTip" id="zkPassTip">2022—2026 近五年 26 套高考真题原卷句子，一卷一关。先看题面，再进三关：①顺序排原句 ②换语法点 ③换句式。</div>
+      <div class="todoTip" id="zkPassTip">2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关。先看题面，再进三关：①顺序排原句 ②换语法点 ③换句式。</div>
       <div class="todoBody" id="zkPassBody"></div>
     </div>
   </div>
@@ -2731,10 +2724,10 @@
 
 <!-- ===== 20261217 松鼠学舌改成页内打开：不再跳转外部 HTML，避免点一下整个窗口/页面消失 ===== -->
 <script src="app/xs_page.js" onload="window.__bootTick()"></script>
-<!-- ===== 20261225 真题闯关：2022—2026 近五年 26 套高考真题原卷，按卷分关 ===== -->
-<script src="data/gk_source.js" onload="window.__bootTick()">
-<script src="data/zk_zk_pass.js"></script>
-<script src="app/zkgames.js"></script>
-  <script src="app/zk_pass.js"></script>
+<!-- ===== 20261225 真题闯关：2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关 ===== -->
+<script src="data/gk_source.js" onload="window.__bootTick()"></script>
+<script src="data/gk_six.js"></script>
+<script src="data/gk_opt.js"></script>
+<script src="app/zk_pass.js"></script>
 </body>
 </html>
