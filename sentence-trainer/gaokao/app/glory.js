@@ -289,13 +289,9 @@
     if (changed) statSave();
   }
   function msSvg(m, on) {
-    var c = on ? "#96782f" : "#c7b8a1";
-    var c2 = on ? "#9d7f3c" : "#d6c8b2";
-    return '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'
-      + '<circle cx="17" cy="17" r="14.2" fill="' + (on ? "#ece2cd" : "#f2ebdd") + '" stroke="' + c + '" stroke-width="1.2"/>'
-      + '<circle cx="17" cy="17" r="11" fill="none" stroke="' + c2 + '" stroke-width=".7"/>'
-      + '<text x="17" y="21.6" text-anchor="middle" font-size="12" font-family="inherit" fill="' + c + '">' + m.ch + "</text>"
-      + "</svg>";
+    return '<img class="msI" width="34" height="34" alt="' + esc(m.n) + '"'
+      + ' src="app/img/ms_' + m.k + '.jpg"'
+      + ' srcset="app/img/ms_' + m.k + '.jpg 1x, app/img/ms_' + m.k + '@2x.jpg 2x">';
   }
 
   /* ================= 一级页 ================= */

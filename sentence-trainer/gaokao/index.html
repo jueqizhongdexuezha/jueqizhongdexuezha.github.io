@@ -1681,7 +1681,7 @@
   <script src="data/zk_sub.js" onload="window.__bootTick()"></script>
   <!-- 20261221 高考版：文化词清单，noexam 的只列出不出题 -->
   <script src="data/zk_culture.js" onload="window.__bootTick()"></script>
-  <!-- 20261222 高考版真题化：2031 句高考真题原文，供自然出句与搭架子出题；教材句只留给点读 -->
+  <!-- 20261222 高考版真题化：1999 句高考真题原文，供自然出句与搭架子出题；教材句只留给点读 -->
   <script src="data/zk_sent_all.js" onload="window.__bootTick()"></script>
   <!-- 20261222 高考版真题句中文译文：句子 id -> 中文，页面先查它；没译文的句子不进题池 -->
   <script src="data/zk_cn.js" onload="window.__bootTick()"></script>
@@ -2160,6 +2160,15 @@
   .glMs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .glMs .m { text-align: center; }
   .glMs .m svg { display: block; margin: 0 auto; }
+  .glMs .m img.msI {
+    display: block; margin: 0 auto; width: 36px; height: 36px; border-radius: 50%;
+    object-fit: cover; background: #2f3a26; box-shadow: 0 1px 2px rgba(60,44,24,.28);
+    filter: grayscale(1) brightness(1.22) contrast(.82) opacity(.42);
+    transition: filter .25s ease, opacity .25s ease;
+  }
+  .glMs .m.on img.msI { filter: none; opacity: 1; }
+  @media (hover: hover) { .glMs .m img.msI:hover { filter: grayscale(.2) brightness(1.04) opacity(1); } }
+  .glMs .m.just img.msI { animation: glScan .6s ease-out 1; }
   .glMs .m .mn { font-size: 9.5px; color: #8f7a5e; margin-top: 3px; white-space: nowrap; }
   .glMs .m.on .mn { color: #7a5c33; }
   @keyframes glScan { 0% { opacity: .25; } 50% { opacity: 1; } 100% { opacity: 1; } }

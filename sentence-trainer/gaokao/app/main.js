@@ -6220,6 +6220,25 @@
      简单句（L1/L2/L3 层）照旧按目标词数收窄；从句层（kp 以 L4 开头）本身句子就长，
      硬卡 3–7 词会把 who / whom / whose / where-when 这些细档整档砍空，
      老板选了却出不来题。所以从句层在入门档放宽到 4–12 词，其余规则不变。 */
+  /* 20261226 低分段（第一档 30–60 字符）句式偏好：教材那种一眼看懂的主谓宾最优先，
+     带从句 / 转折 / 分词结构的往后排。词汇本来就是高考真题原词，不动数据，只调取句顺序。 */
+  var EASY_CLAUSE = /\b(which|whom|whose|although|though|whereas|unless|whether|whoever|whatever)\b/i;
+  function easyRank(txt) {
+    var t = String(txt || "");
+    if (!t) return 2;
+    var w = t.split(/\s+/);
+    if (EASY_CLAUSE.test(t)) return 1;
+    if (/,\s*(and|but|so|yet|or)\b/i.test(t)) return 1;
+    if (/\b(is|was|were|are|been|being)\s+\w+(ed|en)\b/i.test(t)) return 1;
+    return w.length <= 12 ? 0 : 1;
+  }
+  function easyText(s) {
+    if (!s) return "";
+    if (typeof s.en === "string" && s.en) return s.en;
+    if (typeof s.e === "string" && s.e) return s.e;
+    if (s.t && s.t.length) return String(s.t.join(" "));
+    return "";
+  }
   function lenBand(list, tgt, tol) {
     var rg = LEN_RANGE[diffIdx()] || LEN_RANGE[0];
     return list.filter(function (s) {
@@ -6253,6 +6272,12 @@
       MAIN_DIMS.forEach(function (d) {
         /* 20261221：按词数区间硬分档，本档就只出本档的句子，绝不拿相邻档顶上 */
         var near = lenBand(base[d], _lt, 2);
+        /* 20261226 第一档：句式简单的排前面，从句/转折/被动结构排后面 */
+        if (diffIdx() === 0 && near.length > 1) {
+          near = near.slice().sort(function (a, b) {
+            return easyRank(easyText(a)) - easyRank(easyText(b)) || easyText(a).length - easyText(b).length;
+          });
+        }
         base[d] = near;
         if (near.length >= 6) gearPool.band.cut[d] = 1;
       });
@@ -6790,7 +6815,14 @@
     for (i = 0; i < good.length; i++) {
       if (distOf(good[i]) === 0) inBand.push(good[i]); else rest.push(good[i]);
     }
-    inBand.sort(function (a, b) { return _charLen(a) - _charLen(b); });
+    inBand.sort(function (a, b) {
+      /* 20261226 第一档：句式简单的先出，长度作次要条件 */
+      if (diffIdx() === 0) {
+        var r = easyRank(easyText(a)) - easyRank(easyText(b));
+        if (r) return r;
+      }
+      return _charLen(a) - _charLen(b);
+    });
     rest.sort(function (a, b) { return distOf(a) - distOf(b) || _charLen(a) - _charLen(b); });
     /* 20261222：本档内的句子若全都过不了闸（比如那句本身缺主谓），
        以前整个词就空着；现在退到最近的档再兜一遍，池里有能用的句子就一定用上。 */
