@@ -1148,7 +1148,7 @@ window.EXAM_SIX = {
     "but that": "语法功能词",
     "so as to": "语法功能词",
     "except that": "语法功能词",
-    "now that（= seeing that / considering that）": "语法功能词",
+    "now that(= seeing that / considering that)": "语法功能词",
     "yours": "语法功能词",
     "mine": "语法功能词",
     "hers": "语法功能词",
