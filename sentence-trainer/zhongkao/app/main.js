@@ -1529,85 +1529,7 @@
      v12 P1：松鼠跑过去，指住错的那一格
      档位按「同一格连错几次」走，不按错误类型频繁可怜巴巴
   ======================================================= */
-  /* 20261225 分身方案 B（中考版适配）：旧单只 #sqFly 退役，改成本体同款手绘松鼠分身，最多 3 只 */
-  var elCrew = $("sqCrew");
-  var SQ_SVG = '<svg viewBox="0 0 30 30" width="54" height="54"><ellipse cx="9" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/><ellipse cx="21" cy="7" rx="3.4" ry="4.2" fill="#c98a4b" stroke="#8a5a35" stroke-width="1"/><ellipse cx="15" cy="16" rx="10.5" ry="9.8" fill="#d99b56" stroke="#8a5a35" stroke-width="1.1"/><ellipse cx="15" cy="18.5" rx="7" ry="6" fill="#f6d7b4"/><ellipse class="flyEye" cx="11.2" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/><ellipse class="flyEye" cx="18.8" cy="14.6" rx="2.1" ry="2.4" fill="#33261b"/><circle cx="11.9" cy="13.7" r=".7" fill="#fff"/><circle cx="19.5" cy="13.7" r=".7" fill="#fff"/><circle cx="9" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/><circle cx="21" cy="19.8" r="2.2" fill="#f2a9a0" opacity=".6"/><path d="M13.9 17.6 L16.1 17.6 L15 19 Z" fill="#6d4526"/></svg>';
-  var sqCrewPool = [];
-  var sqCrewTimers = [];
-  var sqCrewT = 0;
 
-  /* 20261225 分身：按错格从左到右取前 3 个，各跳一只本体同款出去，落在错格正上方 */
-  function sqCrewClear() {
-    for (var i = 0; i < sqCrewTimers.length; i++) clearTimeout(sqCrewTimers[i]);
-    sqCrewTimers = [];
-    for (var j = 0; j < sqCrewPool.length; j++) {
-      sqCrewPool[j].className = "sqFlyer";
-      sqCrewPool[j].style.cssText = "";
-    }
-  }
-
-  function sqCrewGet(i) {
-    if (!elCrew) return null;
-    if (!sqCrewPool[i]) {
-      var el = document.createElement("div");
-      el.className = "sqFlyer";
-      el.innerHTML = '<span class="flBody">' + SQ_SVG + '</span><span class="flArrow"></span>';
-      elCrew.appendChild(el);
-      sqCrewPool[i] = el;
-    }
-    return sqCrewPool[i];
-  }
-
-  function sqCrewFly(idxs, tier) {
-    if (!elCrew || RM) return;
-    clearTimeout(sqCrewT);
-    sqCrewClear();
-    var box = $("slots");
-    if (!box) return;
-    var anchor = document.querySelector(".sqBox");
-    var ar = anchor ? anchor.getBoundingClientRect() : null;
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var W = 54;
-    var clampX = function (x) { return Math.max(4, Math.min(vw - W - 4, x)); };
-    var clampY = function (y) { return Math.max(4, Math.min(vh - W - 4, y)); };
-    var hx = ar ? clampX(ar.left + ar.width / 2 - W / 2) : vw / 2 - W / 2;
-    var hy = ar ? clampY(ar.top + ar.height / 2 - W / 2) : 10;
-
-    for (var k = 0; k < idxs.length && k < 3; k++) {
-      var slot = box.children[idxs[k]];
-      if (!slot) continue;
-      var sr = slot.getBoundingClientRect();
-      var tx = clampX(sr.left + sr.width / 2 - W / 2);
-      /* 手机上一格才六十来像素宽，三只并排必挤；按序往上错开半个身位，谁都不会被挡 */
-      var stepV = 30;
-      var ty = sr.top - W - 6 - k * stepV;
-      if (ty < 4) ty = sr.bottom + 8 + k * stepV;
-      ty = clampY(ty);
-
-      var el = sqCrewGet(k);
-      if (!el) continue;
-      el.className = "sqFlyer";
-      el.style.cssText = "";
-      el.style.setProperty("--hx", hx + "px");
-      el.style.setProperty("--hy", hy + "px");
-      el.style.setProperty("--mx", ((hx + tx) / 2) + "px");
-      el.style.setProperty("--my", ((hy + ty) / 2) + "px");
-      el.style.setProperty("--tx", tx + "px");
-      el.style.setProperty("--ty", ty + "px");
-      el.style.transform = "translate(" + tx + "px," + ty + "px)";
-
-      (function (node, order, life) {
-        sqCrewTimers.push(setTimeout(function () {
-          node.classList.add("on", "hop", "land");
-          if (tier >= 3 && order === 0) node.classList.add("poor");
-          sqCrewTimers.push(setTimeout(function () { node.classList.add("bob"); }, 1080));
-        }, 40 + order * 90));
-        sqCrewTimers.push(setTimeout(function () {
-          node.classList.remove("on");
-        }, life));
-      })(el, k, (tier >= 3 ? 2800 : 2400) + k * 90);
-    }
-  }
   /* v12 P1b：错词块回池的两种最简做法 —— 0=视觉推回（默认，块还在槽里） 1=真退回词池（槽变空） */
   var PB_MODE = 1; /* B版定版：真推回；地址后加 ?pb=0 可临时回到 A 版 */
   try { if (new URLSearchParams(location.search).get("pb") === "1") PB_MODE = 1; } catch (e) {}
@@ -8297,7 +8219,7 @@ function loadQ() {
       c2.classList.add(main ? (tier >= 2 ? "pushback" : "shake") : "shake");
       if (main && PB_MODE === 0 && tier < 3) c2.classList.add("dropback");
     });
-    sqCrewFly((wrongs && wrongs.length ? wrongs : [diff]).slice(0, 3), tier);
+    window.SQCREW && window.SQCREW.fly((wrongs && wrongs.length ? wrongs : [diff]).slice(0, 3), tier);
     /* B 版：动画播完后把错词块真的收回词池 */
     if (PB_MODE === 1 && tier < 3 && !oo) setTimeout(function () { pushBackSlot(diff); }, 480);
 
