@@ -1415,8 +1415,8 @@
 
   <!-- ================= 补给站 ================= -->
   <section id="stationPage" style="flex:1;display:none;flex-direction:column;">
-    <!-- 20261215 入口说明：先把松果这几个仓弄完，再往下走 -->
-    <div style="margin-top:10px;font-size:12px;color:#b09a84;line-height:1.5;">先把下面这几个松果仓弄完，再往下走，效果会更好。</div>
+    <!-- 20261215 入口说明：第一屏只剩真题闯关和六类真题选项词 -->
+    <div style="margin-top:10px;font-size:12px;color:#b09a84;line-height:1.5;">第一屏是真题闯关和六类真题选项词，点哪一类进去，就只看那一类里的词。</div>
     <!-- 20261225 高考版：真题闯关改成 2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关（听力原文/阅读/七选五/完形/语法填空/写作） -->
     <div class="layers" id="layersZKPass">
       <button class="layerCard" id="btnZKPass" style="flex:1 1 100%;">
@@ -1425,11 +1425,11 @@
         <span class="lbar"><i style="width:100%"></i></span>
       </button>
     </div>
-    <!-- 20261222 补给站第一屏：按考试需要分六类（数据取自 data/zk_exam_six.js，全量词表），旧仓收进下面的「其他仓」 -->
-    <div class="layers" id="layersExam"></div>
-    <!-- 20261226 真题选项词：单独一张卡，第一屏可见 -->
+    <!-- 20261227 第一屏只留六类真题选项词：八类、其他仓、旧仓入口全部收走 -->
+    <div class="layers" id="layersExam" style="display:none;"></div>
+    <!-- 20261227 六类真题选项词：第一屏全部一级界面 -->
     <div class="layers" id="layersGkOpt"></div>
-    <button class="btn ghost small" id="btnMoreStores" style="align-self:flex-start;margin:4px 0 8px;">其他仓：教材册次 / 松鼠学舌 / 旧松果仓 ▾</button>
+    <button class="btn ghost small" id="btnMoreStores" style="display:none;align-self:flex-start;margin:4px 0 8px;">其他仓：教材册次 / 松鼠学舌 / 旧松果仓 ▾</button>
     <div id="layersMore" style="display:none;">
     <div class="layers" id="layers">
       <button class="layerCard" data-layer="core">

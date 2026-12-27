@@ -5137,7 +5137,7 @@
     });
   }
 
-  function paintStation() { _paintStationCore(); try { paintZK6Cards(); } catch (e) {} try { paintGkOptCard(); } catch (e) {} paintHunger(); paintAging(); if (coreSheetOn) _paintCoreSheet(); }
+  function paintStation() { _paintStationCore(); try { paintGkOptSix(); } catch (e) {} paintHunger(); paintAging(); if (coreSheetOn) _paintCoreSheet(); }
   function _paintStationCore() {
     var box = $("stWrap");
     box.innerHTML = "";
@@ -5180,6 +5180,12 @@
     }
 
     /* 20261217 中松果仓 / 大松果仓：内容搬进气泡，按考试作用六类看 */
+    /* 20261227 六类真题选项词：内容同样从气泡里看 */
+    if (sta.layer === "gkopt") {
+      box.innerHTML = "<div class='empty'>真题选项词的词从上面弹出来看。<br>没弹出来就再点一次上面那张分类卡。</div>";
+      paintLayerBars();
+      return;
+    }
     var layerName = sta.layer === "mid" ? "中松果仓" : "大松果仓";
     box.innerHTML = "<div class='empty'>" + layerName + "从上面弹出来看。<br>没弹出来就再点一次这张卡。</div>";
     paintLayerBars();
@@ -5471,32 +5477,38 @@
   function gkoRows() { return gkoCfg().rows || []; }
   function gkoPit(r) { return r[4] || "常规实词"; }
 
-  /* 20261226 真题选项词：补给站第一屏独立一张卡 */
-  function paintGkOptCard() {
+  /* 20261227 第一屏只留六类：六类真题选项词直接当一级界面，点哪类进哪类 */
+  function paintGkOptSix() {
     var wrap = $("layersGkOpt");
     if (!wrap) return;
     wrap.innerHTML = "";
-    var optN = gkoRows().length;
-    if (!optN) return;
-    var card = document.createElement("button");
-    card.className = "layerCard" + (sta.layer === "gkopt" ? " on" : "");
-    card.id = "cardGkOpt";
-    card.innerHTML = '<span class="ln">🧾 真题选项词 <span class="num">' + optN + '</span></span>'
-      + '<span class="lc">2022—2026 五年六类题干与选项里出现过的词，全部收进来 · 主分类按出自哪类题，二级标签按坑的机制</span>'
-      + '<span class="lbar"><i style="width:100%"></i></span>';
-    card.onclick = function () {
-      sta.layer = "gkopt";
-      sta.cg = null;
-      sta.sg = null;
-      sta.q = "";
-      sta.gkOpen = "";
-      sta.gkShow = {};
-      paintSel("station");
-      openSheet("gkopt");
-      say("<b>真题选项词</b>：五年六类的题干和选项里出现过的词共 <b>" + optN + "</b> 个。主分类按出自哪类题的哪个位置，二级标签按坑的机制。");
-      window.scrollTo(0, 0);
-    };
-    wrap.appendChild(card);
+    var cfg = gkoCfg();
+    if (!gkoRows().length) return;
+    (cfg.order || []).forEach(function (g) {
+      var all = gkoOf(g);
+      if (!all.length) return;
+      var card = document.createElement("button");
+      card.className = "layerCard" + (sta.layer === "gkopt" && sta.cg === g ? " on" : "");
+      card.innerHTML = '<span class="ln">' + g + ' <span class="num">' + all.length + '</span></span>'
+        + '<span class="lc">' + ((cfg.note || {})[g] || "") + '</span>'
+        + '<span class="lbar"><i style="width:100%"></i></span>';
+      card.onclick = function () {
+        sta.layer = "gkopt";
+        sta.q = "";
+        sta.gkOpen = "";
+        sta.gkShow = {};
+        paintSel("station");
+        openSheet("gkopt");          /* openSheet 会清 cg，所以设 cg 必须在它后面 */
+        sheetLayer = "gkopt"; coreSheetOn = true;
+        sta.cg = g;
+        sta.sg = null;
+        _paintGkOptSheet();
+        paintStation();
+        say("<b>" + g + "</b>：这一类共 <b>" + all.length + "</b> 个词，下面按坑的机制分好组了。");
+        window.scrollTo(0, 0);
+      };
+      wrap.appendChild(card);
+    });
   }
   function gkoOf(cat) { return gkoRows().filter(function (r) { return r[3] === cat; }); }
 
@@ -5591,7 +5603,7 @@
     }
 
     if (!cat) {
-      if (tp) tp.innerHTML = "五年六类题干与选项里的词，共 <b>" + gkoRows().length + "</b> 个，全部收进来没筛。<br><b>主分类</b>按出自哪门题的哪个位置分六类；<b>二级标签</b>按坑的机制挂，每条词最多两个。";
+      if (tp) tp.innerHTML = "五年六类题干与选项里的词，共 <b>" + gkoRows().length + "</b> 个，全部收进来没筛。<b>主分类</b>按出自哪门题的哪个位置分六类，点一类进去，那一类的词再按坑的机制分组。";
       var w1 = document.createElement("div");
       w1.style.cssText = "font-size:12px;color:#8d7a67;margin:10px 0 4px;line-height:1.5";
       w1.innerHTML = "<b>主分类 · 出自哪类题</b>（六类，点进去看这一类里的词）：";
@@ -5614,23 +5626,6 @@
         wrap.appendChild(card);
       });
       box.appendChild(wrap);
-      var kt = document.createElement("div");
-      kt.style.cssText = "font-size:12px;color:#8d7a67;margin:12px 0 4px;line-height:1.5";
-      kt.innerHTML = "<b>二级标签 · 按坑的机制</b>（同一批词换个角度，一个词最多挂两个坑）：";
-      box.appendChild(kt);
-      var kw = document.createElement("div");
-      kw.className = "layers";
-      (cfg.korder || []).forEach(function (k) {
-        var n = gkoRows().filter(function (r) { return gkoPit(r) === k; }).length;
-        if (!n) return;
-        var b = document.createElement("button");
-        b.className = "layerCard";
-        b.innerHTML = '<span class="ln">' + k + ' <span class="num">' + n + '</span></span>'
-          + '<span class="lc">' + ((cfg.knote || {})[k] || "") + '</span>';
-        b.onclick = function () { sta.cg = "@" + k; sta.gkOpen = ""; sta.gkShow = {}; _paintGkOptSheet(); window.scrollTo(0, 0); };
-        kw.appendChild(b);
-      });
-      box.appendChild(kw);
       return;
     }
 
