@@ -152,11 +152,13 @@
 
   /* ============ 状态 ============ */
   var S = {
-    view: 'types',      /* types / list / paper / gate */
+    view: 'types',      /* types / list / paper / gate / letter / part / quiz */
     type: null,         /* 题型 key */
     pid: null,          /* 篇目 id */
     gate: 1,            /* 1 / 2 / 3 */
-    idx: 0              /* 第几句 */
+    idx: 0,             /* 第几句 */
+    letter: null,       /* 阅读篇内当前 A/B/C/D */
+    partIdx: 0          /* 阅读篇内第几段 */
   };
   var G = null;         /* 当前这一句的排序状态 */
 
@@ -241,7 +243,28 @@
       '.zpWLine{min-height:46px;padding:7px;background:#f6ece0;border:1.5px dashed #e3cfae;border-radius:11px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}',
       '.zpWPool{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;}',
       '.zpWPh{font-size:12px;color:#b09a84;line-height:1.6;}',
-      '.zpWBar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}'
+      '.zpWBar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}',
+      '.zpLWrap{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;}',
+      '.zpLTag{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;padding:12px 14px;border-radius:14px;border:2px solid #e2503f;background:#fff;color:#5f4b39;cursor:pointer;}',
+      '.zpLTag:active{transform:scale(.99);}',
+      '.zpLTag .lk{font-size:20px;font-weight:800;color:#c0392b;min-width:22px;line-height:1;}',
+      '.zpLTag .lt{flex:1;font-size:14.5px;font-weight:600;color:#6b5643;line-height:1.45;}',
+      '.zpLTag .ls{font-size:11.5px;color:#b09a84;white-space:nowrap;}',
+      '.zpRead{background:#fffdf9;border:1px solid #f0e3cf;border-radius:12px;padding:8px 12px;}',
+      '.zpSent{padding:6px 0;border-bottom:1px dashed #f2e6d6;}',
+      '.zpSent:last-child{border-bottom:0;}',
+      '.zpSent .en{font-size:14.5px;color:#3f342a;line-height:1.7;}',
+      '.zpSent .zh{font-size:13px;color:#8a7663;line-height:1.6;margin-top:2px;}',
+      '.zpQ{background:#fffdf9;border:1px solid #f0e3cf;border-radius:12px;padding:10px 12px;margin-bottom:8px;}',
+      '.zpQ .qh{font-size:14px;color:#3f342a;line-height:1.6;}',
+      '.zpQ .qh .no{display:inline-block;min-width:22px;font-weight:800;color:#b5713a;margin-right:4px;}',
+      '.zpQ .ops{margin-top:6px;}',
+      '.zpQ .op{font-size:13.5px;color:#5f4b39;line-height:1.65;}',
+      '.zpQ .op b{color:#b09a84;margin-right:3px;}',
+      '.zpQ .op.right{color:#4c7a2c;font-weight:700;}',
+      '.zpQ .ans{margin-top:7px;font-size:12.5px;color:#4c7a2c;background:#f2f9ea;border:1px solid #d6e5c6;border-radius:8px;padding:4px 8px;display:inline-block;}',
+      '.zpTk.pin{background:#f3ece1;border-color:#d8c6ab;color:#8a7663;cursor:default;}',
+      '.zpSlot{display:inline-block;min-width:34px;text-align:center;font-size:14px;color:#cfbda6;line-height:1.2;padding:7px 6px;}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -305,6 +328,9 @@
     if (S.view === 'types') return paintTypes(body, ttl, tp);
     if (S.view === 'list') return paintList(body, ttl, tp);
     if (S.view === 'paper') return paintPaper(body, ttl, tp);
+    if (S.view === 'letter') return paintLetter(body, ttl, tp);
+    if (S.view === 'part') return paintPart(body, ttl, tp);
+    if (S.view === 'quiz') return paintQuiz(body, ttl, tp);
     if (S.view === 'gate') return paintGate(body, ttl, tp);
   }
 
@@ -317,7 +343,7 @@
       });
     });
     if (tp) tp.innerHTML = '2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分六类：听力原文 / 阅读 / 七选五 / 完形 / 语法填空 / 写作。'
-      + '点进一篇先看题面，再进三关排序。共 <b>' + totPass + '</b> 篇、<b>' + totSent + '</b> 句。';
+      + '点进一篇直接开始闯关。共 <b>' + totPass + '</b> 篇、<b>' + totSent + '</b> 句。';
 
     var wrap = document.createElement('div');
     var pg = prog();
@@ -352,7 +378,7 @@
     var name = typeNameOf(S.type);
     if (ttl) ttl.textContent = '📝 真题闯关 · ' + name;
     var pids = pidsOfType(S.type);
-    if (tp) tp.innerHTML = '按年份排（2022 → 2026），点一篇先看题面。';
+    if (tp) tp.innerHTML = '按年份排（2022 → 2026），点一篇直接开始闯关。';
     var pg = prog();
     pids.forEach(function (pid) {
       var p = PASS[pid];
@@ -502,8 +528,11 @@
     if (!p) { S.view = 'types'; return paint(); }
     var ss = sentsOf(p);
     var isNew = String(p.tag || '').indexOf('新编') === 0;
+    var rd = readOf(p);
     if (ttl) ttl.textContent = '📝 ' + (p.src && String(p.title || '').indexOf(p.src) !== 0 ? p.src + ' · ' + p.title : p.title);
-    if (tp) tp.innerHTML = '先看题面，再点下面「开始闯关」。';
+    if (tp) tp.innerHTML = rd
+      ? '上面 A / B / C / D 四篇点进去：先进段，再看题。想练排序就点下面「开始闯关」。'
+      : '点下面「开始闯关」，直接进三关。';
 
     var meta = document.createElement('div');
     meta.className = 'zpMeta';
@@ -511,49 +540,26 @@
       + '<span class="zpTag">' + esc(p.src) + '</span>'
       + '<span class="zpTag">' + ss.length + ' 句可排序</span>';
     body.appendChild(meta);
-
-    if ((p.stems || []).length) {
-      var stem = document.createElement('div');
-      stem.className = 'zpStems';
-      stem.innerHTML = p.stems.map(function (x) { return esc(clean(x)); }).join('\n');
-      body.appendChild(stem);
+    /* 20261228 老板点单：阅读层给 A / B / C / D 四个长标签 */
+    if (rd) {
+      var lw = document.createElement('div');
+      lw.className = 'zpLWrap';
+      rd.letters.forEach(function (L) {
+        var b = document.createElement('button');
+        b.className = 'zpLTag';
+        var nos = (L.quiz || []).map(function (q) { return q.no; });
+        var rng = nos.length ? (nos[0] + '—' + nos[nos.length - 1] + ' 题') : '无题';
+        b.innerHTML = '<span class="lk">' + esc(L.k) + '</span>'
+          + '<span class="lt">' + esc(letterName(L)) + '</span>'
+          + '<span class="ls">' + (L.parts || []).length + ' 段 · ' + rng + '</span>';
+        b.onclick = function () { S.view = 'letter'; S.letter = L.k; S.partIdx = 0; paint(); };
+        lw.appendChild(b);
+      });
+      body.appendChild(lw);
     }
-    if (p.box) {
-      var bx = document.createElement('div');
-      bx.className = 'zpStems';
-      bx.style.marginTop = '8px';
-      bx.textContent = '词框：' + clean(p.box);
-      body.appendChild(bx);
-    }
-    /* 对话篇：题面自己没带对话正文（原卷扫描件只有情境说明）时，把补全后的对话摆出来对照 */
-    var diaRows = (p.dia || []);
-    var stemHasDia = (p.stems || []).some(function (x) { return /^[AB]\s*[:：]/.test(String(x || '')); });
-    if (diaRows.length && (p.diaShow || !stemHasDia)) {
-      var dbox = document.createElement('div');
-      dbox.className = 'zpStems';
-      dbox.style.marginTop = '8px';
-      dbox.style.whiteSpace = 'pre-wrap';
-      dbox.textContent = '对话正文（补全后）：\n' + diaRows.map(function (d) {
-        return (d[0] ? d[0] + ': ' : '') + clean(d[1]);
-      }).join('\n');
-      body.appendChild(dbox);
-    }
-    if (p.ans) {
-      var an = document.createElement('div');
-      an.className = 'zpStems';
-      an.style.marginTop = '8px';
-      an.style.background = '#f7f2ea';
-      an.textContent = '参考答案：' + clean(p.ans);
-      body.appendChild(an);
-    }
-    if (p.note) {
-      var nt = document.createElement('div');
-      nt.className = 'zpwk';
-      nt.style.marginTop = '8px';
-      nt.textContent = clean(p.note);
-      body.appendChild(nt);
-    }
-    /* 批二③：作文篇（有范文逐句的）在范文下面加一步「照着写一句」 */
+    /* 20261228 老板点单「只要开始闯关就可以了，不需要出全文」：
+       这一层不再摆题面全文 / 词框 / 对话正文 / 参考答案 / 说明，只留入口。 */
+    /* 批二③：作文篇（有范文逐句的）保留「照着写一句」入口 */
     if (String(p.type || '') === 'writing' && (p.lines || []).length) {
       var wd = wdBar(p, body);
       body.appendChild(wd.bar);
@@ -570,7 +576,7 @@
     } else {
       var no = document.createElement('div');
       no.className = 'zpwk';
-      no.innerHTML = '这一篇现在只有题面和原文，还没配逐句对照，所以先按题面看；逐句三关随后补。';
+      no.innerHTML = '这一篇还没配逐句对照，暂时进不了三关。';
       body.appendChild(no);
     }
     var back = document.createElement('button');
@@ -579,6 +585,148 @@
     back.onclick = function () { S.view = 'list'; paint(); };
     bar.appendChild(back);
     body.appendChild(bar);
+  }
+
+  /* ---------- 阅读：A/B/C/D → 四部分 → 段原文 / 题目 ---------- */
+  function readOf(p) {
+    var r = p && p.read;
+    if (!r || !r.letters || !r.letters.length) return null;
+    for (var i = 0; i < r.letters.length; i++) {
+      if (!r.letters[i] || !(r.letters[i].parts || []).length) return null;
+    }
+    return r;
+  }
+  function letterName(L) {
+    var t = String(L.title || '').replace(/^\s*[A-D][.、:：\s]+/, '').replace(/\s+/g, ' ').trim();
+    if (!t || t.length <= 2) return '阅读 ' + L.k + ' 篇';
+    return t.length > 34 ? t.slice(0, 34) + '…' : t;
+  }
+  function curLetter() {
+    var p = PASS[S.pid], rd = readOf(p);
+    if (!rd) return null;
+    for (var i = 0; i < rd.letters.length; i++) if (rd.letters[i].k === S.letter) return rd.letters[i];
+    return null;
+  }
+
+  function paintLetter(body, ttl, tp) {
+    var p = PASS[S.pid];
+    var L = curLetter();
+    if (!p || !L) { S.view = 'paper'; return paint(); }
+    if (ttl) ttl.textContent = '📝 ' + (p.src ? p.src + ' · ' : '') + '阅读 ' + L.k + ' 篇';
+    var qt = (L.quiz || []).length;
+    if (tp) tp.innerHTML = '这一篇分 ' + (L.parts || []).length + ' 段，再加问题部分，共 ' + ((L.parts || []).length + 1) + ' 个部分。点开看原文或题目。';
+
+    (L.parts || []).forEach(function (pt, i) {
+      var it = document.createElement('div');
+      it.className = 'zpItem';
+      it.innerHTML = '<div class="tt">' + esc(pt.name || ('第' + (i + 1) + '段'))
+        + '<span class="ss">' + (pt.sents || []).length + ' 句</span></div>'
+        + '<div class="go">看原文 ›</div>';
+      it.onclick = function () { S.view = 'part'; S.partIdx = i; paint(); };
+      body.appendChild(it);
+    });
+
+    var qi = document.createElement('div');
+    qi.className = 'zpItem';
+    qi.innerHTML = '<div class="tt">问题部分<span class="ss">' + qt + ' 题</span></div>'
+      + '<div class="go">看题目 ›</div>';
+    qi.onclick = function () { S.view = 'quiz'; paint(); };
+    body.appendChild(qi);
+
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    var back = document.createElement('button');
+    back.className = 'zpBtn';
+    back.textContent = '‹ 回 A / B / C / D';
+    back.onclick = function () { S.view = 'paper'; paint(); };
+    bar.appendChild(back);
+    body.appendChild(bar);
+  }
+
+  function paintPart(body, ttl, tp) {
+    var p = PASS[S.pid];
+    var L = curLetter();
+    if (!p || !L) { S.view = 'paper'; return paint(); }
+    var pt = (L.parts || [])[S.partIdx];
+    if (!pt) { S.view = 'letter'; return paint(); }
+    if (ttl) ttl.textContent = '📝 阅读 ' + L.k + ' 篇 · ' + (pt.name || ('第' + (S.partIdx + 1) + '段'));
+    if (tp) tp.innerHTML = '一句一行，英文下面配中文。';
+
+    var box = document.createElement('div');
+    box.className = 'zpRead';
+    (pt.sents || []).forEach(function (x) {
+      var d = document.createElement('div');
+      d.className = 'zpSent';
+      d.innerHTML = '<div class="en">' + esc(x.en) + '</div>'
+        + (x.zh ? '<div class="zh">' + esc(x.zh) + '</div>' : '');
+      box.appendChild(d);
+    });
+    body.appendChild(box);
+
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    var back = document.createElement('button');
+    back.className = 'zpBtn';
+    back.textContent = '‹ 回四部分';
+    back.onclick = function () { S.view = 'letter'; paint(); };
+    bar.appendChild(back);
+    body.appendChild(bar);
+  }
+
+  function paintQuiz(body, ttl, tp) {
+    var p = PASS[S.pid];
+    var L = curLetter();
+    if (!p || !L) { S.view = 'paper'; return paint(); }
+    if (ttl) ttl.textContent = '📝 阅读 ' + L.k + ' 篇 · 问题部分';
+    if (tp) tp.innerHTML = '题号、题干、四个选项和答案都在这里。';
+
+    (L.quiz || []).forEach(function (q) {
+      var c = document.createElement('div');
+      c.className = 'zpQ';
+      var ops = (q.opts || []).map(function (o) {
+        return '<div class="op' + (o.k === q.ans ? ' right' : '') + '"><b>' + esc(o.k) + '</b>' + esc(o.t) + '</div>';
+      }).join('');
+      c.innerHTML = '<div class="qh"><span class="no">' + esc(String(q.no)) + '</span>' + esc(q.stem) + '</div>'
+        + '<div class="ops">' + ops + '</div>'
+        + '<div class="ans">答案：' + esc(q.ans || '') + '</div>';
+      body.appendChild(c);
+    });
+
+    var bar = document.createElement('div');
+    bar.className = 'zpBar';
+    var back = document.createElement('button');
+    back.className = 'zpBtn';
+    back.textContent = '‹ 回四部分';
+    back.onclick = function () { S.view = 'letter'; paint(); };
+    bar.appendChild(back);
+    body.appendChild(bar);
+  }
+
+  /* ---------- 长句搭架子：超 10 个词先钉 3~7 个骨架位 ---------- */
+  var PINKEY = /\b(that|which|who|whom|whose|when|where|because|if|while|although|though|before|after|since|so|but|and|or|than|as|to|of|in|on|at|for|with|from|by)\b/i;
+  function pinPlan(en, parts) {
+    var wc = clean(en).split(/\s+/).filter(function (x) { return !!x; }).length;
+    if (wc <= 10 || parts.length < 4) return [];
+    var n = wc <= 14 ? 3 : (wc <= 19 ? 5 : 7);
+    n = Math.min(n, parts.length - 2);
+    if (n < 2) return [];
+    var last = parts.length - 1;
+    var pins = [0, last];
+    var mid = [], i;
+    for (i = 1; i < last; i++) mid.push(i);
+    /* 结构位优先：含从句引导 / 介词的块排前面 */
+    mid.sort(function (a, b) {
+      var ka = PINKEY.test(parts[a]) ? 0 : 1, kb = PINKEY.test(parts[b]) ? 0 : 1;
+      return ka - kb || a - b;
+    });
+    var need = n - pins.length;
+    var step = Math.max(1, Math.floor(mid.length / Math.max(1, need)));
+    var j;
+    for (j = 0; j < mid.length && pins.length < n; j += step) pins.push(mid[j]);
+    for (j = 0; j < mid.length && pins.length < n; j++) if (pins.indexOf(mid[j]) < 0) pins.push(mid[j]);
+    pins = pins.filter(function (v, k, arr) { return arr.indexOf(v) === k; });
+    pins.sort(function (a, b) { return a - b; });
+    return pins;
   }
 
   /* ---------- 出题 ---------- */
@@ -641,7 +789,7 @@
     var same = true;
     for (var k = 0; k < order.length; k++) if (order[k] !== k) { same = false; break; }
     if (same && order.length > 1) { order.push(order.shift()); }
-    G = { sent: s, parts: parts, order: order, picked: [], judge: null };
+    G = { sent: s, parts: parts, order: order, picked: [], judge: null, pins: pinPlan(s.en, parts) };
     paint();
   }
 
@@ -653,7 +801,8 @@
     if (tp) tp.innerHTML = (S.gate === 1
       ? '看中文，把词块按原句顺序摆好。'
       : (S.gate === 2 ? '同语法点换一题：句式相同、谓语类型也相同，从真题 / 新编原文里挑，标出处。' : '换句式换一题：句式相同，但谓语类型换成另一种（否定、助动词、情态等），标出处。'))
-      + ' <b>' + (S.idx % Math.max(1, ss.length) + 1) + ' / ' + ss.length + '</b>';
+      + ' <b>' + (S.idx % Math.max(1, ss.length) + 1) + ' / ' + ss.length + '</b>'
+      + (G && G.pins && G.pins.length ? '<br>这一句超过 10 个词，架子上先钉了 <b>' + G.pins.length + '</b> 个位置，剩下的自己摆。' : '');
 
     /* 关卡切换 */
     var gs = document.createElement('div');
@@ -731,19 +880,39 @@
     var ansRow = $('zpAnsRow'), poolRow = $('zpPoolRow');
     if (!ansRow || !poolRow || !G) return;
     ansRow.innerHTML = ''; poolRow.innerHTML = '';
-    if (!G.picked.length) {
+    var pins = G.pins || [], i;
+    if (!G.picked.length && !pins.length) {
       var ph = document.createElement('span');
       ph.style.cssText = 'font-size:13px;color:#c9b6a0;padding:6px 4px;';
       ph.textContent = '点下面词块，按原句顺序摆进来';
       ansRow.appendChild(ph);
     }
-    G.picked.forEach(function (pi, n) {
-      var b = mkTk(G.parts[pi], 'got');
-      b.onclick = function () { if (G.judge || b.dataset.held) { delete b.dataset.held; return; } G.picked.splice(n, 1); drawQ(); };
-      ansRow.appendChild(b);
-    });
+    /* 钉住的位置固定在架子上，其余位置按填的顺序落格 */
+    var slot = 0;
+    for (i = 0; i < G.parts.length; i++) {
+      if (pins.indexOf(i) >= 0) {
+        var pb = document.createElement('button');
+        pb.className = 'zpTk pin';
+        pb.textContent = G.parts[i];
+        pb.disabled = true;
+        ansRow.appendChild(pb);
+      } else if (slot < G.picked.length) {
+        (function (at, pi) {
+          var b = mkTk(G.parts[pi], 'got');
+          b.onclick = function () { if (G.judge || b.dataset.held) { delete b.dataset.held; return; } G.picked.splice(at, 1); drawQ(); };
+          ansRow.appendChild(b);
+        })(slot, G.picked[slot]);
+        slot++;
+      } else {
+        var sp = document.createElement('span');
+        sp.className = 'zpSlot';
+        sp.textContent = '＿';
+        ansRow.appendChild(sp);
+        slot++;
+      }
+    }
     G.order.forEach(function (pi) {
-      if (G.picked.indexOf(pi) >= 0) return;
+      if (G.picked.indexOf(pi) >= 0 || pins.indexOf(pi) >= 0) return;
       var b = mkTk(G.parts[pi], '');
       bindHold(b, G.parts[pi]);
       b.onclick = function () {
@@ -764,16 +933,36 @@
 
   function judgeQ() {
     if (!G || G.judge) return;
-    var mine = G.picked.map(function (i) { return G.parts[i]; }).join(' ');
-    var std = G.parts.join(' ');
-    var ok = norm(mine) === norm(std);
-    G.judge = ok ? 1 : 0;
+    var pins = G.pins || [], i;
+    var free = 0;
+    for (i = 0; i < G.parts.length; i++) if (pins.indexOf(i) < 0) free++;
     var fb = $('zpFb');
+    /* 没摆满先不判对错，只提醒还差几个位置 */
+    if (G.picked.length < free) {
+      if (fb) fb.innerHTML = '<span class="no">× 还差 ' + (free - G.picked.length) + ' 个位置，先摆满再检查。</span>';
+      return;
+    }
+    var mine = [], slot = 0;
+    for (i = 0; i < G.parts.length; i++) {
+      if (pins.indexOf(i) >= 0) mine.push(G.parts[i]);
+      else { mine.push(G.parts[G.picked[slot]]); slot++; }
+    }
+    var ok = norm(mine.join(' ')) === norm(G.parts.join(' '));
+    G.judge = ok ? 1 : 0;
     if (fb) {
-      if (ok) fb.innerHTML = '<span class="ok">✓ 摆对了。</span>'
-        + '<span class="std">' + esc(G.sent.en) + '</span>';
-      else fb.innerHTML = '<span class="no">× 这次没对上。</span>'
-        + '<span class="std">原句：' + esc(G.sent.en) + '</span>';
+      if (ok) {
+        fb.innerHTML = '<span class="ok">' + (pins.length ? '✓ 架子搭好了，空也填对了。' : '✓ 摆对了。') + '</span>'
+          + '<span class="std">对，这一句成立了。</span>'
+          + '<span class="std">' + esc(G.sent.en) + '</span>';
+      } else {
+        var k = -1;
+        for (i = 0; i < G.parts.length; i++) {
+          if (norm(mine[i]) !== norm(G.parts[i])) { k = i; break; }
+        }
+        if (k < 0) k = 0;
+        fb.innerHTML = '<span class="no">× 第 ' + (k + 1) + ' 个位置不对：这里要放「' + esc(G.parts[k]) + '」，你放的是「' + esc(mine[k] || '空') + '」。</span>'
+          + '<span class="std">原句：' + esc(G.sent.en) + '</span>';
+      }
     }
     var ansRow = $('zpAnsRow');
     if (ansRow) ansRow.querySelectorAll('.zpTk').forEach(function (b) { b.classList.remove('got'); b.classList.add(ok ? 'ok' : 'no'); });
@@ -805,6 +994,14 @@
     types: TYPES,
     pids: ORDER.slice(),
     sentCount: function (pid) { return PASS[pid] ? sentsOf(PASS[pid]).length : 0; },
+    readLetters: function (pid) {
+      var r = readOf(PASS[pid]);
+      return r ? r.letters.map(function (L) {
+        return { k: L.k, title: L.title, parts: (L.parts || []).length, sents: (L.parts || []).map(function (x) { return (x.sents || []).length; }), quiz: (L.quiz || []).length };
+      }) : [];
+    },
+    pins: function () { return G && G.pins ? G.pins.slice() : []; },
+    pinPlan: pinPlan,
     poolSize: function () { return xpool().length; },
     paint: paint,
     draw: drawQ,

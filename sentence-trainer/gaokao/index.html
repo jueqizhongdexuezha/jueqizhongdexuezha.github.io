@@ -132,6 +132,71 @@
   #sqBody.flipBelly { animation: sqFlip .7s ease-in-out 1; }
   @keyframes sqFlip { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(-1) translateY(6px); } }
 
+  /* ===== v47 拆零件动作：嘴 / 腮帮 / 耳朵 / 尾巴 / 前爪 各自能动 ===== */
+  #sqEarL, #sqEarR, #sqPaw, #sqMouth, #sqMouthHole, #sqNose { transform-box: fill-box; }
+  #sqEarL, #sqEarR { transform-origin: 50% 100%; transition: transform .2s ease-out; }
+  #sqPaw { transform-origin: 50% 50%; transition: transform .22s ease-out; }
+  #sqMouth { transform-origin: 50% 0; }
+  #sqMouthHole { transform-origin: 50% 0; transform: scaleY(0); }
+  #sqCheeks .ck { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .16s ease-out; }
+  #sqNose { transform-origin: 50% 50%; }
+
+  #sqBody.chewing #sqLids, #sqBody.hopping #sqLids, #sqBody.panting #sqLids { opacity: 0; }
+  /* 喂：咬三口、腮帮鼓起、耳朵往后 */
+  #sqBody.chewing #sqMouth { animation: sqChew .24s linear 6; }
+  @keyframes sqChew { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(2.1); } }
+  #sqBody.chewing #sqMouthHole { animation: sqHole .24s linear 6; }
+  @keyframes sqHole { 0%,100% { transform: scaleY(0); } 50% { transform: scaleY(1); } }
+  #sqBody.chewing #sqCheeks .ck { transform: scale(1.42); }
+  #sqBody.chewing #sqEarL { transform: rotate(-7deg); }
+  #sqBody.chewing #sqEarR { transform: rotate(7deg); }
+
+  /* 玩：连跳两下、尾巴甩飞 */
+  #sqBody.hopping { animation: sqHop .4s cubic-bezier(.32,.72,.36,1) 2; }
+  @keyframes sqHop {
+    0% { transform: translateY(0) scale(1,1); }
+    18% { transform: translateY(1.5px) scale(1.05,.94); }
+    55% { transform: translateY(-13px) scale(.95,1.06); }
+    100% { transform: translateY(0) scale(1,1); }
+  }
+  #sqBody.hopping #sqTail { animation: tailFlail .26s linear 4; }
+  @keyframes tailFlail { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(16deg); } }
+  #sqBody.hopping #sqEarL { transform: rotate(-10deg); }
+  #sqBody.hopping #sqEarR { transform: rotate(10deg); }
+  #sqBody.hopping #sqPaw { transform: translateY(-2px); }
+
+  /* 玩完：趴下喘气 */
+  #sqBody.panting { animation: sqPant .62s ease-in-out 3; }
+  @keyframes sqPant {
+    0%,100% { transform: translateY(3px) scale(1.03,.95); }
+    50% { transform: translateY(1.4px) scale(1,.99); }
+  }
+  #sqBody.panting #sqPaw { transform: translateY(2px) scaleY(.9); }
+  #sqBody.panting #sqTail { animation: tailFlail 1.1s ease-in-out 2; }
+
+  /* 睡：整只趴下去变扁 */
+  #sqBody.curled { animation: sqCurl 3.6s ease-in-out infinite; }
+  @keyframes sqCurl {
+    0%,100% { transform: translateY(5px) scale(1.05,.92); }
+    50% { transform: translateY(6.6px) scale(1.07,.905); }
+  }
+  /* 睡：蜷成一团、爪子并起来垫下巴、闭眼、鼻子起伏 */
+  #sqBody.curled #sqTail { animation: tailWrap 3.4s ease-in-out infinite; }
+  @keyframes tailWrap {
+    0%,100% { transform: rotate(-27deg) scale(1.12); }
+    50% { transform: rotate(-23deg) scale(1.14); }
+  }
+  #sqBody.curled .pawL { transform: translate(5px,-13px) scale(1.1); }
+  #sqBody.curled .pawR { transform: translate(-5px,-13px) scale(1.1); }
+  #sqBody.curled #sqAcornArt { opacity: 0; transition: opacity .25s; }
+  #sqBody.curled #sqEyes { opacity: 0; }
+  #sqLids { opacity: 0; transition: opacity .3s; }
+  #sqBody.curled #sqLids { opacity: 1; }
+  #sqBody.curled #sqEarL { transform: rotate(-11deg); }
+  #sqBody.curled #sqEarR { transform: rotate(11deg); }
+  #sqBody.curled #sqNose { animation: noseBreath 3s ease-in-out infinite; }
+  @keyframes noseBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+
   .zzz {
     position: fixed; z-index: 97; pointer-events: none;
     font-size: 13px; font-weight: 700; color: #b49b82; opacity: 0;
@@ -182,6 +247,28 @@
   .wcard .wc { font-size: 12.5px; color: #8c7a66; margin-top: 5px; line-height: 1.45; }
   .wcard .wn { font-size: 10px; color: #c2a98d; margin-top: 7px; }
 
+  /* ===== v47 电子宠物：脚下常驻三钮 + 常显心情/精力（不压松鼠框） ===== */
+  .petBar { display: flex; gap: 8px; margin: 9px 0 0; }
+  .petAct {
+    flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 7px 4px; border-radius: 11px; cursor: pointer;
+    border: 1px solid #f0e0c8; background: #fffaf2; color: #8a6a44;
+    font-size: 12px; font-family: inherit; line-height: 1;
+    transition: background .18s, transform .12s, border-color .18s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .petAct > i { font-style: normal; font-size: 13px; }
+  .petAct:active { background: #f7ecdc; transform: translateY(1px); }
+  .petAct.hot { border-color: #e9c48c; background: #fff3df; }
+  .petMeters { display: flex; gap: 14px; margin-top: 7px; padding: 0 2px; }
+  .petMeter { flex: 1 1 0; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #a89684; }
+  .petMeter > span { flex: 0 0 26px; }
+  .petMeter > b { flex: 0 0 22px; text-align: right; color: #a8834f; font-size: 11px; font-weight: 700; }
+  .pmTrack { flex: 1; height: 5px; border-radius: 4px; background: #f0e6d6; overflow: hidden; }
+  .pmTrack > i { display: block; height: 100%; width: 0; background: #e0a05a; transition: width .35s; }
+  .pmTrack.en > i { background: #8fb3d9; }
+  .petMeters.warn .petMeter > b { color: #7f93ab; }
+
   .fruitBox { cursor: pointer; }
   .fruitBox.ready { color: #b5713a; font-weight: 700; }
   .fruitBox.ready b { display: inline-block; animation: fruitBeat 1.6s ease-in-out infinite; }
@@ -200,7 +287,7 @@
   @keyframes sqIdle { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2.5px) scale(1.015); } }
   #sqBody { animation: sqIdle 2.6s ease-in-out infinite; transform-origin: 50% 92%; }
   @keyframes tailWag { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
-  #sqTail { animation: tailWag 1.9s ease-in-out infinite; transform-origin: 88% 78%; }
+  #sqTail { animation: tailWag 1.9s ease-in-out infinite; transform-origin: 14% 92%; }
   @keyframes cheekPuff { 0%,100% { transform: scale(1); } 45% { transform: scale(1.55); } }
   #sqCheeks { transform-origin: 50% 62%; }
   @keyframes sqChew { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(2.6); } }
@@ -1321,45 +1408,62 @@
 
   <!-- ================= 松鼠舞台 ================= -->
   <div class="sqStage" id="sqStage">
-    <div class="sqRow">
-      <div class="sqBox">
-        <svg class="sqSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-          <g id="sqBody">
-            <g id="sqTail">
-              <path d="M88 96 C112 92 116 62 102 46 C92 34 78 38 76 50 C74 60 84 62 88 56 C93 48 86 44 82 48"
-                    fill="none" stroke="#c98a4b" stroke-width="13" stroke-linecap="round"/>
-              <path d="M88 96 C112 92 116 62 102 46 C92 34 78 38 76 50 C74 60 84 62 88 56 C93 48 86 44 82 48"
-                    fill="none" stroke="#e0a865" stroke-width="8" stroke-linecap="round"/>
-            </g>
-            <ellipse cx="38" cy="30" rx="9" ry="11" fill="#c98a4b"/>
-            <ellipse cx="38" cy="31" rx="4.5" ry="6" fill="#f0c39a"/>
-            <ellipse cx="66" cy="30" rx="9" ry="11" fill="#c98a4b"/>
-            <ellipse cx="66" cy="31" rx="4.5" ry="6" fill="#f0c39a"/>
-            <ellipse cx="52" cy="60" rx="31" ry="29" fill="#d99b56"/>
-            <ellipse cx="52" cy="66" rx="21" ry="18" fill="#f6d7b4"/>
-            <g id="sqEyes">
-              <ellipse class="sqEye" cx="42" cy="54" rx="4.6" ry="5.4" fill="#3f3024"/>
-              <circle cx="43.6" cy="52" r="1.5" fill="#fff"/>
-              <ellipse class="sqEye" cx="62" cy="54" rx="4.6" ry="5.4" fill="#3f3024"/>
-              <circle cx="63.6" cy="52" r="1.5" fill="#fff"/>
-            </g>
-            <g id="sqCheeks">
-              <circle cx="33" cy="68" r="6.5" fill="#f2a9a0" opacity=".62"/>
-              <circle cx="71" cy="68" r="6.5" fill="#f2a9a0" opacity=".62"/>
-            </g>
-            <path d="M49 63 L55 63 L52 66.5 Z" fill="#8a5a35"/>
-            <path id="sqMouth" d="M52 66.5 L52 70" stroke="#8a5a35" stroke-width="2.2" stroke-linecap="round"/>
-            <ellipse cx="36" cy="94" rx="7.5" ry="5.5" fill="#c98a4b"/>
-            <ellipse cx="68" cy="94" rx="7.5" ry="5.5" fill="#c98a4b"/>
-          </g>
-        </svg>
-        <div class="hoard" id="hoard"></div>
+    <!-- 20261228 v48：整条舞台随便走；台词只用语音说；造型换仁爱版那只 Q 版写实松鼠 -->
+    <div class="sqWalk" id="sqWalk">
+      <!-- 20261228 v49：A 一步一顿走路 + 四个互动（手拂/抛松果/教说话/打盹）+ 经验等级 + 松果商店 -->
+      <div class="sqRug" id="sqRug"></div>
+      <span class="sqHint" id="sqHint">点地面，我走过去</span>
+      <div class="bubble" id="bubble"></div>
+      <div class="sqNest" id="sqNest"><div class="hoard" id="hoard"></div></div>
+      <div class="sqPrints" id="sqPrints"></div>
+      <div class="sqPet" id="sqPet" title="点我一下">
+        <span class="sqLamp" id="sqLamp" title="点我：教你刚背过的词">💡</span>
+        <div class="sqPetIn" id="sqBody">
+          <div class="sqDeco" id="sqDeco">
+            <i class="dcCollar" id="dcCollar"></i>
+            <i class="dcScarf" id="dcScarf"></i>
+            <i class="dcHat" id="dcHat"></i>
+          </div>
+          <img class="sqImg" data-mood="content" src="assets/sq/sq_master.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="blink" src="assets/sq/sq_master_blink.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="eat" src="assets/sq/sq_eat.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="happy" src="assets/sq/sq_happy.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="sad" src="assets/sq/sq_sad.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="sleep" src="assets/sq/sq_sleepy.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="surprise" src="assets/sq/sq_surprise.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="choke" src="assets/sq/sq_choke.png" alt="" draggable="false">
+          <img class="sqImg" data-mood="stretch" src="assets/sq/sq_stretch.png" alt="" draggable="false">
+        </div>
       </div>
-      <div class="bubble" id="bubble">饿着呢，喂我几个词？</div>
     </div>
     <div class="sqBelly">
       <div class="lb"><span id="bellyLabel">还空着肚子</span><span id="bellyTxt">0 个词</span></div>
       <div class="track"><i id="bellyFill"></i></div>
+    </div>
+    <!-- 20261228 v47：电子宠物 —— 三枚钮常驻在松鼠脚下，心情/精力常显，不再有浮层 -->
+    <div class="petBar" id="petBar">
+      <button class="petAct" id="petActFeed" title="喂颗松果：心情 +8 · 精力 +3"><i>🌰</i>喂颗松果</button>
+      <button class="petAct" id="petActPlay" title="陪它玩：心情 +12 · 精力 −10"><i>🤸</i>陪它玩</button>
+      <button class="petAct" id="petActSleep" title="让它睡：精力回满"><i>💤</i>让它睡</button>
+    </div>
+    <div class="petMeters" id="petMeters">
+      <div class="petMeter"><span>心情</span><div class="pmTrack"><i id="petMoodFill"></i></div><b id="petMoodNum">0</b></div>
+      <div class="petMeter"><span>精力</span><div class="pmTrack en"><i id="petEnerFill"></i></div><b id="petEnerNum">0</b></div>
+    </div>
+    <!-- 20261228 v49：等级条 + 松果币 + 商店入口（币只从背单词/抛松果两头走） -->
+    <div class="petLv" id="petLv">
+      <span>Lv <b id="petLvNum">1</b></span>
+      <div class="lvTrack"><i id="petExpFill"></i></div>
+      <span class="lvCoin" id="petCoinBox" title="松果币：每背会 5 个词掉 1 枚，抛松果和商店用">🌰 <b id="petCoinNum">0</b></span>
+      <button class="petAct petShopBtn" id="petActShop" title="松果商店：全是看得见的样子"><i>🎁</i>商店</button>
+    </div>
+    <div class="sqShop" id="sqShop">
+      <div class="shTtl">松果商店 · 买了立刻穿在身上或铺在脚下</div>
+      <div class="shRow" data-id="scarf"><span class="shIc">🧣</span><span class="shNm">红围巾</span><span class="shPz">10 币</span><button class="shBtn" data-buy="scarf">买</button></div>
+      <div class="shRow" data-id="hat"><span class="shIc">👒</span><span class="shNm">小草帽</span><span class="shPz">15 币</span><button class="shBtn" data-buy="hat">买</button></div>
+      <div class="shRow" data-id="collar"><span class="shIc">⭐</span><span class="shNm">星星项圈</span><span class="shPz">25 币</span><button class="shBtn" data-buy="collar">买</button></div>
+      <div class="shRow" data-id="nest"><span class="shIc">🪹</span><span class="shNm">软草窝</span><span class="shPz">30 币</span><button class="shBtn" data-buy="nest">买</button></div>
+      <div class="shRow" data-id="rug"><span class="shIc">🌸</span><span class="shNm">花地毯</span><span class="shPz">40 币</span><button class="shBtn" data-buy="rug">买</button></div>
     </div>
   </div>
 
@@ -1524,7 +1628,7 @@
         <span class="t1" id="zkPassTitle">📝 真题闯关</span>
         <button class="x" id="zkPassClose">&times;</button>
       </div>
-      <div class="todoTip" id="zkPassTip">2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关。先看题面，再进三关：①顺序排原句 ②换语法点 ③换句式。</div>
+      <div class="todoTip" id="zkPassTip">2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关。点一篇直接开始闯关：①顺序排原句 ②换语法点 ③换句式。</div>
       <div class="todoBody" id="zkPassBody"></div>
     </div>
   </div>
@@ -2288,6 +2392,148 @@
   .zgCn { margin-top:6px; color:#5e4629; }
   .zgSrc { margin-top:5px; font-size:11.5px; color:#a8842f; }
   .zgEmpty { padding:10px; font-size:13px; color:#6b4f33; }
+
+  /* ===== 20261228 v48：整条舞台随便走 + 位图表情 + 台词只出声 ===== */
+  .sqWalk {
+    position: relative; height: 152px; border-radius: 14px; overflow: visible;
+    background: linear-gradient(180deg, #fffdf7 0%, #fdf4e4 76%, #f3e6cf 100%);
+    border: 1px dashed #ead6b6; cursor: pointer; touch-action: manipulation;
+  }
+  .sqNest {
+    position: relative; position: absolute; left: 8px; bottom: 4px;
+    width: 118px; height: 118px; display: flex; align-items: flex-end; justify-content: center;
+    z-index: 2; pointer-events: none;
+  }
+  .sqNest::after {
+    content: ""; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+    width: 84px; height: 13px; border-radius: 50%;
+    background: rgba(170,130,80,.18); filter: blur(2px);
+  }
+  .sqNest.lv3::after, .sqNest.lv4::after { background: rgba(160,120,70,.26); width: 92px; }
+  .sqNest.lv5::after, .sqNest.lv6::after { background: rgba(150,110,60,.30); width: 100px; height: 15px; }
+  .sqPet {
+    --lean: 0deg;
+    position: absolute; left: 8px; bottom: 2px; width: 128px; height: 128px; z-index: 3;
+    scale: 1 1; rotate: var(--lean); transform-origin: 50% 92%;
+    transition: left .9s linear, rotate .26s ease-out, scale .26s ease-out;
+  }
+  .sqPet.faceR { scale: -1 1; }
+  .sqPet.lookR { --lean: 2.2deg; }
+  .sqPet.lookL { --lean: -2.2deg; }
+  .sqPetIn, #sqBody {
+    position: relative; width: 100%; height: 100%; transform-origin: 50% 92%;
+    filter: drop-shadow(0 3px 4px rgba(150,110,60,.22));
+  }
+  .sqImg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; object-position: bottom center;
+    opacity: 0; transition: opacity .16s linear; pointer-events: none; user-select: none;
+  }
+  #sqBody .sqImg[data-mood=content] { opacity: 1; }
+  #sqBody .sqImg[data-mood=blink] { animation: sqBlinkLayer 5.2s steps(1, end) infinite; }
+  @keyframes sqBlinkLayer { 0%, 91% { opacity: 0; } 93%, 96% { opacity: 1; } 99%, 100% { opacity: 0; } }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.chewing .sqImg[data-mood=eat], #sqBody.eat .sqImg[data-mood=eat] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.hopping .sqImg[data-mood=happy] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.panting .sqImg[data-mood=content] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.curled .sqImg[data-mood=sleep] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.stretch .sqImg[data-mood=stretch] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.sad .sqImg[data-mood=sad] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.choke .sqImg[data-mood=choke] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  #sqBody.eat .sqImg, #sqBody.chewing .sqImg, #sqBody.hopping .sqImg, #sqBody.happy .sqImg, #sqBody.panting .sqImg, #sqBody.curled .sqImg, #sqBody.sleepy .sqImg, #sqBody.stretch .sqImg, #sqBody.flipBelly .sqImg, #sqBody.sad .sqImg, #sqBody.choke .sqImg, #sqBody.surprise .sqImg { opacity: 0; }
+  #sqBody.surprise .sqImg[data-mood=surprise] { opacity: 1; }
+  #sqBody.eat .sqImg[data-mood=blink], #sqBody.chewing .sqImg[data-mood=blink], #sqBody.hopping .sqImg[data-mood=blink], #sqBody.happy .sqImg[data-mood=blink], #sqBody.panting .sqImg[data-mood=blink], #sqBody.curled .sqImg[data-mood=blink], #sqBody.sleepy .sqImg[data-mood=blink], #sqBody.stretch .sqImg[data-mood=blink], #sqBody.flipBelly .sqImg[data-mood=blink], #sqBody.sad .sqImg[data-mood=blink], #sqBody.choke .sqImg[data-mood=blink], #sqBody.surprise .sqImg[data-mood=blink] { opacity: 0 !important; animation: none; }
+  .sqHint {
+    position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%);
+    font-size: 11.5px; color: #ab9070; background: rgba(255,255,255,.74);
+    padding: 2px 9px; border-radius: 9px; pointer-events: none; z-index: 1;
+    transition: opacity .6s;
+  }
+  .sqWalk.touched .sqHint { opacity: 0; }
+
+  /* ===== 20261228 v49 ===== */
+  /* 走路改「一步一顿」：left 每步推 0.3s 再停，姿态靠 #sqBody 的 transform 抬脚压扁 */
+  .sqPet { transition: left .3s ease-out, rotate .26s ease-out, scale .26s ease-out; }
+  #sqBody { transition: transform .17s ease-out; }
+  .sqPrints { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .sqPrints i { position: absolute; width: 9px; height: 6px; border-radius: 50%; background: rgba(152, 113, 66, .34); animation: sqPrintFade 2.6s linear forwards; }
+  @keyframes sqPrintFade { 0% { opacity: .8 } 70% { opacity: .34 } 100% { opacity: 0 } }
+  .sqPet .sqLamp { position: absolute; right: -3px; top: -1px; width: 22px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; border-radius: 50%; background: rgba(255, 247, 216, .97); border: 1px solid #ecd9a6; box-shadow: 0 1px 3px rgba(180, 150, 90, .3); cursor: pointer; z-index: 6; animation: sqLampBlink 3.4s ease-in-out infinite; }
+  @keyframes sqLampBlink { 0%, 70%, 100% { opacity: .5; transform: scale(.93) } 80%, 88% { opacity: 1; transform: scale(1.07) } }
+  .sqPet .sqLamp.off { display: none; }
+  .sqDeco { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .sqDeco > i { position: absolute; display: none; }
+  /* 草帽 */
+  .sqDeco .dcHat { left: 33%; top: 2%; width: 34%; height: 15%; border-radius: 52% 52% 10% 10% / 74% 74% 26% 26%; background: linear-gradient(180deg, #eccd83, #c9a04e); box-shadow: inset 0 -2px 0 rgba(150, 110, 50, .3); }
+  .sqDeco .dcHat::after { content: ""; position: absolute; left: -17%; right: -17%; bottom: -20%; height: 36%; border-radius: 50%; background: #dcb765; box-shadow: 0 1px 2px rgba(150, 110, 50, .25); }
+  /* 红围巾 */
+  .sqDeco .dcScarf { left: 30%; top: 36%; width: 40%; height: 11%; border-radius: 8px 8px 10px 10px; background: linear-gradient(180deg, #d9524f, #b83a39); }
+  .sqDeco .dcScarf::after { content: ""; position: absolute; left: 8%; top: 86%; width: 26%; height: 150%; border-radius: 4px 4px 6px 6px; background: #c84642; transform: rotate(6deg); }
+  /* 5 级自带的毛线帽（没买商店草帽时用这款）、6 级自带的围巾 */
+  .sqDeco .dcHat.plain { background: linear-gradient(180deg, #a9bba0, #7f9474); box-shadow: inset 0 -2px 0 rgba(90, 110, 80, .3); }
+  .sqDeco .dcHat.plain::after { display: none; }
+  .sqDeco .dcScarf.plain { background: linear-gradient(180deg, #f2dfae, #dcc182); }
+  .sqDeco .dcScarf.plain::after { background: #e8d3a0; }
+  /* 星星项圈 */
+  .sqDeco .dcCollar { left: 31%; top: 39%; width: 38%; height: 9%; border-radius: 7px; background: linear-gradient(180deg, #f6c34d, #dda12c); box-shadow: 0 0 0 1px rgba(180, 130, 40, .3) inset; }
+  .sqDeco .dcCollar::after { content: "★"; position: absolute; left: 50%; top: 60%; transform: translateX(-50%); font-size: 9px; line-height: 1; color: #fff6cf; text-shadow: 0 0 2px rgba(160, 110, 20, .6); }
+  .sqDeco .dcHat.on, .sqDeco .dcScarf.on, .sqDeco .dcCollar.on { display: block; }
+  /* 花地毯 */
+  .sqRug { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 30px; border-radius: 14px; display: none; z-index: 1; opacity: .92;
+    background: radial-gradient(circle at 18% 46%, #f5c9d2 0 5px, transparent 6px), radial-gradient(circle at 44% 66%, #f7dcb0 0 4px, transparent 5px), radial-gradient(circle at 68% 40%, #cfe0c2 0 5px, transparent 6px), radial-gradient(circle at 88% 62%, #f5c9d2 0 4px, transparent 5px), linear-gradient(180deg, #fbf0e2, #f1e0cb); box-shadow: inset 0 0 0 1px #ecd6ba; }
+  .sqRug.on { display: block; }
+  /* 软草窝：把窝换成更软的一坨（挂在 sqWalk 上，paintHoard 重设 sqNest.className 不会抹掉） */
+  .sqWalk.nestSoft .sqNest { filter: drop-shadow(0 0 4px rgba(226, 186, 108, .7)); }
+  .sqWalk.nestSoft .sqNest::after { box-shadow: 0 2px 8px rgba(190, 152, 92, .5), 0 0 0 4px rgba(247, 231, 200, .75); }
+  /* 抛出去的松果 */
+  .sqAcornFly { position: absolute; font-size: 14px; line-height: 1; pointer-events: none; z-index: 3; }
+  /* 手拂冒心 */
+  .sqHeart { position: fixed; font-size: 15px; line-height: 1; color: #e2748c; pointer-events: none; z-index: 9999; transition: transform 1s ease-out, opacity 1s ease-out; }
+  /* 升级金光 */
+  .sqPet.levelup { filter: drop-shadow(0 0 9px rgba(245, 203, 92, .95)); }
+  /* 等级条 + 松果币 + 商店入口 */
+  .petLv { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 2px; font-size: 11.5px; color: #a89684; }
+  .petLv > span > b, .petLv .lvCoin > b { color: #a8834f; font-weight: 700; }
+  .petLv .lvTrack { flex: 1 1 auto; height: 6px; border-radius: 6px; background: #f0e3d0; overflow: hidden; }
+  .petLv .lvTrack > i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #e8c877, #d7a145); transition: width .5s ease-out; }
+  .petLv .lvCoin { white-space: nowrap; }
+  .petLv .petShopBtn { margin-left: auto; padding: 4px 9px; font-size: 11.5px; }
+  /* 商店面板 */
+  .sqShop { display: none; margin-top: 8px; padding: 9px 11px 7px; border: 1px solid #ead6b6; border-radius: 12px; background: #fffdf7; }
+  .sqShop.on { display: block; }
+  .sqShop .shTtl { font-size: 11.5px; color: #8b7256; margin-bottom: 4px; }
+  .sqShop .shRow { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed #f0e3d0; font-size: 12px; color: #5a4735; }
+  .sqShop .shIc { font-size: 13px; }
+  .sqShop .shNm { flex: 0 0 auto; }
+  .sqShop .shPz { margin-left: auto; color: #b09a84; font-size: 11.5px; }
+  .sqShop .shBtn { padding: 3px 11px; font-size: 11.5px; border-radius: 9px; border: 1px solid #dfd0b9; background: #faf3e7; color: #6b4f33; cursor: pointer; }
+  .sqShop .shBtn.own { border-color: #b8cda0; background: #f2f7ec; color: #3f5a2a; }
+  .sqShop .shBtn.onbody { border-color: #e0b877; background: #fff2d8; color: #8a5c1e; }
+  .sqShop .shBtn[disabled] { opacity: .5; cursor: default; }
+  #bubble {
+    position: absolute; top: 6px; right: 8px; left: auto; max-width: 58%; min-height: 0; min-width: 0;
+    margin: 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.5; border-radius: 11px;
+    background: rgba(255,255,255,.94); box-shadow: 0 1px 4px rgba(160,130,90,.16);
+    color: #5a4735; opacity: 0; transform: translateY(-3px); pointer-events: none;
+    transition: opacity .22s, transform .22s; z-index: 6; text-align: left;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  #bubble.show { opacity: 1; transform: none; }
+  #bubble:empty { display: none; }
+
 </style>
 <div id="vrMask" aria-hidden="true">
   <div class="vrCard" role="dialog" aria-label="变式关">
@@ -2696,6 +2942,7 @@
 <!-- ===== 20261225 真题闯关：2022—2026 近五年新高考Ⅰ卷 5 套原卷，按题型分关 ===== -->
 <script src="data/gk_source.js" onload="window.__bootTick()"></script>
 <script src="data/gk_six.js"></script>
+<script src="data/gk_read_parts.js"></script>
 <script src="data/gk_opt.js"></script>
 <script src="app/zk_pass.js"></script>
 </body>

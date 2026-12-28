@@ -1166,8 +1166,16 @@
   }
 
   /* ---------- 松鼠 ---------- */
+  var bubT = 0;
+  function bubbleShow(ms) {
+    if (!elBubble) return;
+    elBubble.classList.add("show");
+    clearTimeout(bubT);
+    bubT = setTimeout(function () { elBubble.classList.remove("show"); }, ms || 2800);
+  }
   function say(txt, mood, withPop, kind, speakText) {
     elBubble.innerHTML = txt;
+    bubbleShow(2200 + Math.min(2600, String(txt).length * 60));
     elBody.setAttribute("class", mood || "");
     headNudge();
     if (withPop) {
@@ -1184,9 +1192,9 @@
      时间感知 / 稀有动作 / 连续天数 / 视线 / 抚摸 /
      瞌睡 / 判错温和化 / 合成音效 / 窝的成长
   ======================================================= */
-  var elSvg = document.querySelector(".sqSvg");
+  var elSvg = document.querySelector("#sqPet");
   var elEyes = $("sqEyes");
-  var elBox = document.querySelector(".sqBox");
+  var elBox = document.querySelector("#sqNest");
   var RM = false;
   try { RM = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
   function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -1504,6 +1512,7 @@
   /* ---------- 气泡/体态微动 ---------- */
   function saySoft(txt, pop, kind, speakText) {
     elBubble.innerHTML = txt;
+    bubbleShow(2200 + Math.min(2600, String(txt).length * 60));
     if (kind) ttsSay(speakText || txt, kind);
     if (pop) {
       elBubble.classList.remove("pop");
@@ -1749,14 +1758,17 @@
   }
 
   /* ---------- B5. 视线跟随 ---------- */
+  var lookSide = "";
   function eyesFollow(x, y) {
-    if (RM || !elSvg || !elEyes) return;
+    if (RM || !elSvg) return;
     var r = elSvg.getBoundingClientRect();
     if (!r.width) return;
-    var cx = r.left + r.width * 0.435, cy = r.top + r.height * 0.45;
-    var dx = Math.max(-1.9, Math.min(1.9, (x - cx) / 26));
-    var dy = Math.max(-1.4, Math.min(1.4, (y - cy) / 30));
-    elEyes.setAttribute("transform", "translate(" + dx.toFixed(2) + "," + dy.toFixed(2) + ")");
+    var dx = x - (r.left + r.width / 2);
+    var side = Math.abs(dx) < r.width * 0.22 ? "" : (dx > 0 ? "lookR" : "lookL");
+    if (side === lookSide) return;
+    elSvg.classList.remove("lookL", "lookR");
+    if (side) elSvg.classList.add(side);
+    lookSide = side;
   }
   document.addEventListener("mousemove", function (e) { eyesFollow(e.clientX, e.clientY); }, { passive: true });
   document.addEventListener("touchmove", function (e) {
@@ -1925,7 +1937,7 @@
   }
   function maybeRare(force) {
     if (RM) return false;
-    if (!force && Math.random() > 0.05) return false;
+    if (!force && Math.random() > petRareP()) return false;  /* v46：概率挂心情，没精力就不闹 */
     var r = pickOne(RARE);
     if (r.k === "spin") { actPlay("spin", 860); tilt(pickOne(["L", "R"]), 1200); }
     else if (r.k === "big") bigAcorn();
@@ -1943,6 +1955,7 @@
     var px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
     if (px <= 0 || px >= 1 || py <= 0 || py >= 1) return;
     wake();
+    if (typeof petRuffle === "function") petRuffle(e.clientX, e.clientY);   /* v49：手拂，心情 +2、冒一颗心 */
     petCount++;
     clearTimeout(petT);
     petT = setTimeout(function () { petCount = 0; }, 2600);
@@ -1953,7 +1966,7 @@
       sfx("pop");
       return;
     }
-    var cheek = (py > 0.5 && py < 0.68) && ((px > 0.18 && px < 0.38) || (px > 0.5 && px < 0.72));
+    var cheek = (py > 0.16 && py < 0.38) && ((px > 0.14 && px < 0.4) || (px > 0.6 && px < 0.86));
     if (cheek) {
       if (!actPlay("eat", 720)) elBody.setAttribute("class", "");
       saySoft(pickOne(["腮帮子鼓的，别按。", "那儿是存粮的地方。", "呼——你在检查我吃饱没？"]), true, "anim");
@@ -1974,11 +1987,14 @@
   }
   function sleepNow() {
     if (sleeping || document.hidden || ACT.busy) return;
+    if (typeof sqwNapEdge === "function" && sqwNapEdge()) return;   /* v49：先一步一顿挪到舞台边上，再趴下打盹 */
+    if (SQW.el) { SQW.el.classList.remove("walking"); SQW.walking = false; }
     sleeping = true;
     elBody.setAttribute("class", "sleepy");
+    elBody.classList.add("curled");  /* v47：蜷成一团 */
     clearZzz();
     var i = 0;
-    zzzTimer = setInterval(function () {
+    var puffZ = function () {
       var m = mouthPos();
       var z = document.createElement("div");
       z.className = "zzz";
@@ -1988,7 +2004,9 @@
       document.body.appendChild(z);
       setTimeout(function () { z.remove(); }, 2700);
       i++;
-    }, 900);
+    };
+    puffZ();  /* v47：刚躺下就先冒一个，别等一秒 */
+    zzzTimer = setInterval(puffZ, 900);
   }
   function wake() {
     if (!sleeping) { paintSleepTimer(); return; }
@@ -2001,7 +2019,7 @@
   function paintSleepTimer() {
     clearTimeout(sleepT);
     if (RM) return;
-    sleepT = setTimeout(sleepNow, 60000);
+    sleepT = setTimeout(sleepNow, petSleepDelay());  /* v46：精力低时更早犯困 */
   }
   document.addEventListener("pointerdown", function () { wake(); paintSleepTimer(); }, { passive: true });
   document.addEventListener("keydown", function () { wake(); paintSleepTimer(); }, { passive: true });
@@ -2032,6 +2050,274 @@
     }
   }
 
+  /* ---------- v46 电子宠物：心情 / 精力 / 三个主动动作 ---------- */
+  var PET = { mood: 62, energy: 76, last: "", playDays: 0, playLast: "" };
+  var PET_LINE = {
+    feed: ["这颗我收下了。我嚼慢一点。", "喂得正好，腮帮子有底了。", "你手一伸我就知道有吃的。", "松果比词好嚼。"],
+    feedFull: ["腮帮子实在装不下了，先陪我坐会儿？", "撑了。歇一下再吃。"],
+    play: ["追着自己尾巴跑了两圈。", "你抛我追，这事儿我认。", "跑得尾巴都直了。", "再来一圈？我还能跑。"],
+    playTired: ["我跑不动了，先趴会儿。", "腿有点软了，让我歇一歇。"],
+    sleep: ["那我眯一会儿，别走远。", "枕着松果睡最踏实。", "睡了。有事儿戳我。"],
+    awake: ["我还不困，正想玩呢。", "刚醒过，精神着。"]
+  };
+  function petLoad() {
+    try {
+      var o = JSON.parse(localStorage.getItem("sq_pet") || "null");
+      if (o && typeof o === "object") {
+        PET.mood = Math.max(0, Math.min(100, parseInt(o.mood, 10) || 0));
+        PET.energy = Math.max(0, Math.min(100, parseInt(o.energy, 10) || 0));
+        PET.last = String(o.last || "");
+        PET.playDays = Math.max(0, parseInt(o.playDays, 10) || 0);
+        PET.playLast = String(o.playLast || "");
+      }
+    } catch (e) {}
+  }
+  function petSave() { try { localStorage.setItem("sq_pet", JSON.stringify(PET)); } catch (e) {} }
+  function petPaint() {
+    var mf = $("petMoodFill"), ef = $("petEnerFill"), mn = $("petMoodNum"), en = $("petEnerNum");
+    if (mn) mn.textContent = Math.round(PET.mood);
+    if (en) en.textContent = Math.round(PET.energy);
+    if (mf) mf.style.width = Math.max(0, Math.min(100, PET.mood)) + "%";
+    if (ef) ef.style.width = Math.max(0, Math.min(100, PET.energy)) + "%";
+    /* v47：没有浮层了，状态直接挂在常显条与三枚钮上 */
+    var pm = $("petMeters");
+    if (pm) pm.classList.toggle("warn", PET.energy < 20);
+    var fd = $("petActFeed"), pl = $("petActPlay"), sp = $("petActSleep");
+    if (fd) fd.classList.toggle("hot", PET.mood < 35);
+    if (pl) pl.classList.toggle("hot", PET.energy < 20);
+    if (sp) sp.classList.toggle("hot", sleeping || PET.energy < 45);
+  }
+  /* 隔天打开：心情按天数掉，精力睡回来了；陪玩连天断档就重来 */
+  function petDecay() {
+    var t = todayStr();
+    if (!PET.last) { PET.last = t; petSave(); petPaint(); return 0; }
+    var gap = dayGap(PET.last, t);
+    if (!(gap > 0)) { petPaint(); return 0; }
+    PET.mood = Math.max(8, PET.mood - 6 * gap);
+    PET.energy = Math.min(100, PET.energy + 22 * gap);
+    if (gap > 1) PET.playDays = 0;
+    PET.last = t;
+    petSave(); petPaint();
+    return gap;
+  }
+  /* 陪玩连着 3 天，窝里多一颗果子；最多多两颗 */
+  function petBonusFruit() { return Math.min(2, Math.floor((PET.playDays || 0) / 3)); }
+  /* 稀有动作概率挂心情；没精力就不闹 */
+  function petRareP() {
+    if (PET.energy < 20) return 0;
+    var p = 0.05 + (PET.mood - 50) * 0.0016;
+    return Math.max(0.01, Math.min(0.18, p));
+  }
+  function petSleepDelay() { return PET.energy < 20 ? 22000 : 60000; }
+
+  /* v47 喂：松果从手边飞进嘴 → 连咬三口、腮帮鼓起来 → 冒星点 */
+  function petFeed() {
+    var wasFull = PET.mood >= 96;
+    PET.mood = Math.min(100, PET.mood + 8);
+    PET.energy = Math.min(100, PET.energy + 3);
+    wake();
+    if (wasFull) { saySoft(pickOne(PET_LINE.feedFull), true, "anim"); sfx("pop"); }
+    else {
+      actPlay("chewing", 1720);
+      bigAcorn();
+      saySoft(pickOne(PET_LINE.feed), true, "anim");
+      sfx("chew");
+      setTimeout(function () { sfx("chew"); }, 460);
+      setTimeout(function () { starRain(4); }, 1560);
+    }
+    petSave(); petPaint();
+  }
+  /* v47 音符：玩的时候从头顶往上飘 */
+  function petNotes(n) {
+    if (RM || !elSvg) return;
+    var r = elSvg.getBoundingClientRect();
+    for (var i = 0; i < Math.min(n, 6); i++) {
+      (function (i) {
+        setTimeout(function () {
+          var s = document.createElement("div");
+          s.className = "sqSay";
+          s.style.fontSize = "15px";
+          s.style.color = "#7fa6c9";
+          s.textContent = (i % 2) ? "♫" : "♪";
+          s.style.left = (r.left + r.width * 0.64 + (Math.random() * 16 - 8)) + "px";
+          s.style.top = (r.top + r.height * 0.3) + "px";
+          document.body.appendChild(s);
+          requestAnimationFrame(function () {
+            s.style.transform = "translate(" + (16 + Math.random() * 18) + "px,-" + (30 + Math.random() * 20) + "px) scale(1.15)";
+            s.style.opacity = "0";
+          });
+          setTimeout(function () { s.remove(); }, 1100);
+        }, i * 110);
+      })(i);
+    }
+  }
+  function petPlay() {
+    wake();
+    if (PET.energy < 12) { saySoft(pickOne(PET_LINE.playTired), true, "anim"); sfx("soft"); return; }
+    PET.mood = Math.min(100, PET.mood + 12);
+    PET.energy = Math.max(0, PET.energy - 10);
+    var t = todayStr(), beforeDays = PET.playDays || 0;
+    if (PET.playLast === t) { if (!PET.playDays) PET.playDays = 1; }
+    else if (dayGap(PET.playLast, t) === 1) PET.playDays = beforeDays + 1;
+    else PET.playDays = 1;
+    PET.playLast = t;
+    var had = petBonusFruit();
+    /* v47 玩：连跳两下、尾巴甩飞、飘音符，落地趴下喘气 */
+    if (actPlay("hopping", 900)) {
+      tilt(pickOne(["L", "R"]), 1400);
+      sfx("whoosh");
+      setTimeout(function () { petNotes(4); }, 500);
+      setTimeout(function () {
+        if (actPlay("panting", 1900)) setTimeout(function () { sfx("soft"); }, 240);
+      }, 980);
+    }
+    var line = pickOne(PET_LINE.play);
+    if (petBonusFruit() > had) line += " <b>连着第 " + PET.playDays + " 天陪我玩——窝里多那颗果子，是我留的。</b>";
+    saySoft(line, true, "anim");
+    petSave(); petPaint();
+    paintHoard();
+  }
+  /* v47 睡：先把正在跑的动作收掉，再蜷成一团、爪子垫下巴、鼻子起伏 */
+  function petSleep() {
+    if (PET.energy >= 96 && !sleeping) { saySoft(pickOne(PET_LINE.awake), true, "anim"); sfx("soft"); return; }
+    PET.energy = 100;
+    PET.mood = Math.min(100, PET.mood + 4);
+    clearTimeout(ACT.t); ACT.busy = false;
+    if (sleeping) clearZzz();
+    sleeping = false;
+    elBody.setAttribute("class", "");
+    sleepNow();
+    saySoft(pickOne(PET_LINE.sleep), true, "anim");
+    sfx("soft");
+    petSave(); petPaint();
+  }
+  (function () {
+    petLoad(); petPaint();
+    var b1 = $("petActFeed"), b2 = $("petActPlay"), b3 = $("petActSleep");
+    if (b1) b1.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); petFeed(); };
+    if (b2) b2.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); petPlay(); };
+    if (b3) b3.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); petSleep(); };
+  })();
+
+  /* ---------- v48：整条舞台随便走 ---------- */
+  var SQW = { x: 8, w: 0, left: 8, dir: -1, walking: false, timer: 0, idleT: 0, el: null, walk: null, look: "" };
+  function sqwPetW() { return (SQW.el && SQW.el.offsetWidth) || 128; }
+  function sqwMax() { return Math.max(0, (SQW.w || 0) - sqwPetW() - 8); }
+  function sqwMeasure() { SQW.w = SQW.walk ? SQW.walk.clientWidth : 0; }
+  /* v49：把 v48 的匀速滑行换成「A 一步一顿」—— 分步推进，每步抬脚前压、落地压扁，停一下再下一步 */
+  var SQW_STEP = { t: 0, prints: 0 };
+  function sqwPrint(x, faceR) {
+    var box = $("sqPrints"); if (!box) return;
+    var d = document.createElement("i");
+    d.style.left = Math.round(x + (faceR ? 74 : 46)) + "px";
+    d.style.bottom = (2 + (SQW_STEP.prints % 2) * 5) + "px";
+    box.appendChild(d);
+    SQW_STEP.prints++;
+    setTimeout(function () { try { d.remove(); } catch (e) {} }, 2700);
+  }
+  function sqwStop() {
+    clearTimeout(SQW_STEP.t); SQW_STEP.t = 0;
+    clearTimeout(SQW.timer);
+    SQW.walking = false;
+    SQW.onArrive = null;
+    if (SQW.el) SQW.el.classList.remove("walking");
+    if (elBody) elBody.style.transform = "";
+  }
+  function sqwWalkTo(tx, fast) {
+    if (!SQW.el || !SQW.walk || sleeping) return;
+    var max = sqwMax();
+    tx = Math.max(8, Math.min(max, tx));
+    if (RM) { SQW.x = tx; SQW.el.style.left = tx + "px"; return; }
+    var dx = tx - SQW.x;
+    if (Math.abs(dx) < 4) return;
+    SQW.dir = dx > 0 ? 1 : -1;
+    SQW.el.classList.toggle("faceR", SQW.dir > 0);   /* 原图朝左，往右走才翻 */
+    var dist = Math.abs(dx);
+    /* v49：按 A 样片的 16px 一步拆，步幅细碎才对；追松果时改大步快跑，别让它挪 8 秒 */
+    var steps = Math.max(2, Math.min(fast ? 20 : 14, Math.ceil(dist / (fast ? 26 : 16))));
+    var stepLen = dist / steps;
+    var tUp = fast ? 190 : 300, tLand = fast ? 90 : 200, tGap = fast ? 20 : 60;
+    var lift = 9.5;                                  /* A 样片原值 */
+    var lean = SQW.dir > 0 ? -2.6 : 2.6;             /* 父级 faceR 会镜像，符号反过来 */
+    var i = 0;
+    SQW.walking = true;
+    SQW.el.classList.add("walking");
+    clearTimeout(SQW.timer);
+    clearTimeout(SQW_STEP.t);
+    var pose = function (y, rot, sy) {
+      if (!elBody) return;
+      elBody.style.transform = "translateY(" + y + "px) rotate(" + rot + "deg) scaleY(" + sy + ")";
+    };
+    var one = function () {
+      if (!SQW.walking) return;
+      i++;
+      SQW.x = Math.max(8, Math.min(max, SQW.x + SQW.dir * stepLen));
+      SQW.el.style.left = SQW.x.toFixed(1) + "px";
+      pose(-lift, lean, 1.05);                       /* 抬脚 + 身体前压 */
+      sqwPrint(SQW.x, SQW.dir > 0);
+      SQW_STEP.t = setTimeout(function () {
+        if (!SQW.walking) return;
+        pose(0, 0, .87);                             /* 落地压扁 13% */
+        SQW_STEP.t = setTimeout(function () {
+          if (!SQW.walking) return;
+          pose(0, 0, 1);
+          if (i >= steps) {
+            SQW.walking = false;
+            SQW.el.classList.remove("walking");
+            if (elBody) elBody.style.transform = "";
+            sqwIdle(1400);
+            var cb = SQW.onArrive; SQW.onArrive = null;
+            if (cb) cb();
+            return;
+          }
+          SQW_STEP.t = setTimeout(one, tGap);
+        }, tLand);
+      }, tUp);
+    };
+    one();
+  }
+  function sqwIdle(delay) {
+    clearTimeout(SQW.idleT);
+    SQW.idleT = setTimeout(function () {
+      if (RM) return;
+      if (sleeping || (typeof ACT !== "undefined" && ACT.busy) || SQW.walking) { sqwIdle(2600); return; }
+      var max = sqwMax();
+      if (max < 24) { sqwIdle(6000); return; }
+      /* v49：没人理它时只在身边踱几步，不再整条舞台来回跑 */
+      var span = Math.min(110, Math.max(40, max * 0.35));
+      var t = SQW.x + (Math.random() * 2 - 1) * span;
+      t = Math.max(8, Math.min(max, t));
+      if (Math.abs(t - SQW.x) < 18) t = SQW.x > max / 2 ? Math.max(8, SQW.x - 60) : Math.min(max, SQW.x + 60);
+      sqwWalkTo(t);
+      sqwIdle(5200 + Math.random() * 5200);
+    }, delay || 6000);
+  }
+  function sqwInit() {
+    SQW.el = $("sqPet"); SQW.walk = $("sqWalk");
+    if (!SQW.el || !SQW.walk) return;
+    sqwMeasure();
+    SQW.el.style.left = SQW.x + "px";
+    window.addEventListener("resize", function () {
+      sqwMeasure();
+      SQW.x = Math.max(8, Math.min(sqwMax(), SQW.x));
+      SQW.el.style.left = SQW.x + "px";
+    }, { passive: true });
+    SQW.walk.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("#sqPet")) return;  /* 点松鼠＝抚摸，不挪窝 */
+      var r = SQW.walk.getBoundingClientRect();
+      if (!r.width) return;
+      SQW.walk.classList.add("touched");
+      var px = ev.clientX - r.left;
+      /* v49：点空地＝朝那儿抛一颗松果（有币才抛），它一步一顿追上去吃掉；没币照旧走过去 */
+      if (typeof sqhThrow === "function" && sqhThrow(px)) return;
+      if (elBubble) { elBubble.innerHTML = "这就来。"; bubbleShow(1400); }
+      sfx("soft");
+      sqwWalkTo(px - sqwPetW() / 2);
+    });
+    sqwIdle(6000);
+  }
+  sqwInit();
+
   /* ---------- C. 窝的成长 / 能量滚动 / 词果 ---------- */
   var HOARD_STAGE = [
     { need: 0, n: 1, cls: "lv1" },
@@ -2049,11 +2335,13 @@
   function paintHoard() {
     var box = $("hoard"); if (!box) return;
     var s = hoardStage();
-    if (elBox) elBox.className = "sqBox " + s.cls;
-    if (box.dataset.lv === s.cls) return;
-    box.dataset.lv = s.cls;
+    var bonus = petBonusFruit();  /* v46：陪玩连着 3 天，窝里多一颗果子 */
+    if (elBox) elBox.className = "sqNest " + s.cls;
+    var key = s.cls + (bonus ? "+p" + bonus : "");
+    if (box.dataset.lv === key) return;
+    box.dataset.lv = key;
     box.innerHTML = "";
-    for (var i = 0; i < s.n; i++) {
+    for (var i = 0; i < s.n + bonus; i++) {
       var it = document.createElement("i");
       it.textContent = "🌰";
       it.style.animationDelay = (i * 0.13).toFixed(2) + "s";
@@ -2115,10 +2403,13 @@
   /* ---------- 启动问候 ---------- */
   function bootTalk() {
     var n = st.fedList.length;
+    var petGap = petDecay();  /* v46：隔天打开按天数掉心情，精力睡回来 */
     /* v28 阶段6-3：隔了一天才打开，第一句先轻声提上次是哪天，再照常说天气/时段 */
     var pre = "";
     if (awayLast && daysAgo(awayLast) >= 1) pre = homeLongLine(awayLast) + "<br>";
     var line = pre + (n ? (coreTalk() + dayPartTail()) : greetLine());
+    if (petGap >= 3) line += "<br><b>" + petGap + " 天没来了。</b>我一直守在这儿。";
+    else if (PET.energy < 20) line += "<br><span style='color:#a89684'>（眼皮往下掉）今天没什么力气，陪我坐会儿？</span>";
     say(line, null, true);
     paintSleepTimer();
     if (dayPart() === "late" && !RM) {
@@ -4125,9 +4416,19 @@
   /* ---------- 投喂动画 ---------- */
   var MOUTH = { x: 0, y: 0 };
   function mouthPos() {
-    var r = document.querySelector("#sqMouth").getBoundingClientRect();
-    MOUTH.x = r.left + r.width / 2;
-    MOUTH.y = r.top + r.height / 2;
+    var m = document.querySelector("#sqMouth");
+    if (m && m.getBoundingClientRect) {
+      var r = m.getBoundingClientRect();
+      MOUTH.x = r.left + r.width / 2;
+      MOUTH.y = r.top + r.height / 2;
+      return MOUTH;
+    }
+    /* v48：零件换成位图后没有 #sqMouth，按松鼠框估算嘴的位置 */
+    var p = document.getElementById("sqPet") || document.querySelector(".sqSvg") || document.querySelector(".sqBox");
+    if (!p) return MOUTH;
+    var b = p.getBoundingClientRect();
+    MOUTH.x = b.left + b.width * 0.5;
+    MOUTH.y = b.top + b.height * 0.32;
     return MOUTH;
   }
 
@@ -5477,17 +5778,85 @@
   function gkoOf(cat) { return gkoRows().filter(function (r) { return r[3] === cat; }); }
 
   function gkoChip(r) {
-    var ipa = ipaOf(r[0]);
+    var w = String(r[0] || "");
+    var ipa = ipaOf(w);
     var d = document.createElement("button");
     d.type = "button";
     d.className = "gkoChip";
-    d.style.cssText = "display:block;width:100%;text-align:left;border:1px solid #e6d5bf;background:#fff;border-radius:9px;padding:6px 8px;margin:0 0 6px;cursor:pointer;font-family:inherit";
-    d.innerHTML = '<span style="font-size:13px;font-weight:600;color:#3d2f24">' + r[0] + '</span>'
-      + (r[1] ? ' <i style="font-style:normal;font-size:10px;color:#a1734a">' + r[1] + '</i>' : '')
-      + (ipa ? ' <span style="font-size:10px;color:#b9a291">/' + ipa + '/</span>' : '')
-      + '<span style="float:right;font-size:10px;color:#c9b6a3">' + (r[5] > 1 ? '×' + r[5] : '') + '</span>'
-      + '<br><span style="font-size:11px;color:#7a6653;line-height:1.45">' + (r[2] || '暂无中文') + '</span>';
-    d.onclick = function () { sta.gkOpen = r[0]; _paintGkOptSheet(); };
+    d.style.cssText = "position:relative;display:block;width:100%;text-align:left;border:1px solid #e6d5bf;background:#fff;border-radius:10px;padding:8px 40px 8px 10px;margin:0 0 6px;cursor:pointer;font-family:inherit";
+    var main = document.createElement("span");
+    main.style.cssText = "display:block";
+    var top = document.createElement("span");
+    top.style.cssText = "display:flex;align-items:center;gap:6px;min-width:0";
+    var wd = document.createElement("b");
+    wd.style.cssText = "flex:0 0 auto;font-size:18px;font-weight:700;color:#2b2016;letter-spacing:.2px;line-height:1.2";
+    wd.textContent = w;
+    top.appendChild(wd);
+    if (r[1]) {
+      var ps = document.createElement("i");
+      ps.style.cssText = "flex:0 0 auto;font-style:normal;font-size:11px;color:#a1734a";
+      ps.textContent = r[1];
+      top.appendChild(ps);
+    }
+    if (r[5] > 1) {
+      var cnt = document.createElement("i");
+      cnt.style.cssText = "flex:0 0 auto;font-style:normal;font-size:10.5px;color:#c9b6a3";
+      cnt.textContent = "×" + r[5];
+      top.appendChild(cnt);
+    }
+    if (ipa) {
+      var ipEl = document.createElement("i");
+      ipEl.style.cssText = "flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:11.5px;color:#b9a291";
+      ipEl.textContent = "/" + ipa + "/";
+      top.appendChild(ipEl);
+    }
+    /* 20261227：喇叭与常见变形收成小钮，挤进单词这一行右端，把底部那一行空间省出来 */
+    var tools = document.createElement("span");
+    tools.style.cssText = "flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:5px";
+    var spk = document.createElement("i");
+    spk.className = "gkSpk";
+    spk.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid #e3cdb2;background:#fffaf3;border-radius:50%;font-size:11px;font-style:normal;line-height:1;cursor:pointer";
+    spk.textContent = "🔊";
+    spk.title = (ipa ? "/" + ipa + "/ " : "") + "点一下听读法";
+    spk.onclick = function (ev) { ev.stopPropagation(); enSay(w); };
+    tools.appendChild(spk);
+    var realFm = [];
+    try { realFm = (formsOf(w) || []).filter(function (x) { return x && x[1] && x[2] !== "note"; }); } catch (e) {}
+    if (realFm.length) {
+      var vb = document.createElement("i");
+      vb.className = "gkVault";
+      vb.style.cssText = "display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e3cdb2;background:#fffaf3;border-radius:11px;font-size:10.5px;font-style:normal;color:#a1734a;cursor:pointer;white-space:nowrap";
+      vb.textContent = "变形";
+      vb.title = "看 " + w + " 的 " + realFm.length + " 个常见变形，每个都能单独进词库";
+      vb.onclick = function (ev) { ev.stopPropagation(); showMorph(w, this); };
+      tools.appendChild(vb);
+    }
+    top.appendChild(tools);
+    main.appendChild(top);
+    var cn = document.createElement("span");
+    cn.style.cssText = "display:block;margin-top:4px;font-size:14px;line-height:1.55;color:#4a3b2c";
+    cn.textContent = r[2] || "暂无中文";
+    main.appendChild(cn);
+    d.appendChild(main);
+    /* 20261227：五角星挪到右侧空白处并放大到 24px，一眼能看到 */
+    var done = false;
+    try { done = fedHas(w); } catch (e) {}
+    var stEl = document.createElement("i");
+    stEl.className = "gkStar" + (done ? " on" : "");
+    stEl.style.cssText = "position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:28px;line-height:1;font-style:normal;cursor:pointer;-webkit-user-select:none;user-select:none;color:" + (done ? "#e6a100" : "#cdbba8");
+    stEl.textContent = done ? "★" : "☆";
+    stEl.title = done ? ("「" + w + "」已在词库，点一下移出") : ("点亮就把「" + w + "」收进词库");
+    stEl.onclick = function (ev) {
+      ev.stopPropagation();
+      starWord(w, null, null);
+      var on = false;
+      try { on = fedHas(w); } catch (e) {}
+      stEl.textContent = on ? "★" : "☆";
+      stEl.style.color = on ? "#e6a100" : "#cdbba8";
+      stEl.title = on ? ("「" + w + "」已在词库，点一下移出") : ("点亮就把「" + w + "」收进词库");
+    };
+    d.appendChild(stEl);
+    d.onclick = function () { sta.gkOpen = w; _paintGkOptSheet(); };
     return d;
   }
 
@@ -8701,5 +9070,316 @@ paintVault();
       if (typeof setRVGuan === "function") setRVGuan(1);
     }
   };
+
+  /* ================= 20261228 v49：四个互动（手拂 / 抛松果 / 教说话 / 打盹）+ 经验等级 + 松果商店 ================= */
+  var SQ_SHOP_KEY = "sq_shop";
+  var LV_NEED = [0, 20, 50, 100, 180, 300];
+  var SHOP_ITEMS = [
+    { id: "scarf", nm: "红围巾", pz: 10 },
+    { id: "hat", nm: "小草帽", pz: 15 },
+    { id: "collar", nm: "星星项圈", pz: 25 },
+    { id: "nest", nm: "软草窝", pz: 30 },
+    { id: "rug", nm: "花地毯", pz: 40 }
+  ];
+  var SQH = { exp: 0, lv: 1, coin: 3, own: [], wear: {}, baseW: -1, baseS: -1, coinBase: -1 };
+  (function () {
+    try {
+      var raw = localStorage.getItem(SQ_SHOP_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== "object") return;
+      if (typeof o.exp === "number") SQH.exp = Math.max(0, Math.floor(o.exp));
+      if (typeof o.lv === "number") SQH.lv = Math.max(1, Math.min(6, Math.floor(o.lv)));
+      if (typeof o.coin === "number") SQH.coin = Math.max(0, Math.floor(o.coin));
+      if (o.own && o.own.length) SQH.own = o.own.slice(0, 8);
+      if (o.wear && typeof o.wear === "object") SQH.wear = o.wear;
+      if (typeof o.baseW === "number") SQH.baseW = o.baseW;
+      if (typeof o.baseS === "number") SQH.baseS = o.baseS;
+      if (typeof o.coinBase === "number") SQH.coinBase = o.coinBase;
+    } catch (e) {}
+  })();
+  function sqhSave() {
+    try {
+      localStorage.setItem(SQ_SHOP_KEY, JSON.stringify({
+        exp: SQH.exp, lv: SQH.lv, coin: SQH.coin, own: SQH.own, wear: SQH.wear,
+        baseW: SQH.baseW, baseS: SQH.baseS, coinBase: SQH.coinBase
+      }));
+    } catch (e) {}
+  }
+  function hasItem(id) { return SQH.own.indexOf(id) >= 0; }
+  function wearing(id) { return !!SQH.wear[id]; }
+  function shopItem(id) { for (var i = 0; i < SHOP_ITEMS.length; i++) { if (SHOP_ITEMS[i].id === id) return SHOP_ITEMS[i]; } return null; }
+
+  /* ---- 1. 手拂：点它身上，眯眼蹭一下、冒一颗心，心情 +2 ---- */
+  var rufT = 0;
+  function petRuffle(cx, cy) {
+    var now = Date.now();
+    if (now - rufT < 380) return;
+    rufT = now;
+    PET.mood = Math.min(100, (PET.mood | 0) + 2);
+    try { petSave(); petPaint(); } catch (e) {}
+    var h = document.createElement("div");
+    h.className = "sqHeart";
+    h.textContent = pickOne(["♥", "♥", "♡"]);
+    h.style.left = (cx - 7) + "px";
+    h.style.top = (cy - 14) + "px";
+    document.body.appendChild(h);
+    setTimeout(function () { h.style.transform = "translateY(-38px) scale(1.3)"; h.style.opacity = "0"; }, 30);
+    setTimeout(function () { try { h.remove(); } catch (e) {} }, 1250);
+  }
+
+  /* ---- 2. 抛松果：点舞台空地，松果抛物线飞过去，它一步一顿追上去吃，花 1 枚币 ---- */
+  function sqhThrow(px) {
+    if (sleeping) return false;
+    if (typeof ACT !== "undefined" && ACT.busy) return false;
+    if (SQH.coin <= 0) return false;
+    if (!SQW.el || !SQW.walk) return false;
+    SQH.coin--;
+    paintLv(); paintShop(); sqhSave();
+    var target = Math.max(8, Math.min(sqwMax(), px - sqwPetW() / 2));
+    var x0 = SQW.x + sqwPetW() / 2;
+    var y0 = 16;
+    var y1 = 30;
+    var dx = px - x0;
+    var dur = Math.min(620, Math.max(380, Math.abs(dx) * 2.2));
+    var el = document.createElement("div");
+    el.className = "sqAcornFly";
+    el.textContent = "🌰";
+    el.style.left = x0 + "px";
+    el.style.top = y0 + "px";
+    SQW.walk.appendChild(el);
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    var fly = function () {
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      var k = Math.min(1, (now - t0) / dur);
+      el.style.left = (x0 + dx * k).toFixed(1) + "px";
+      el.style.top = (y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * 46).toFixed(1) + "px";
+      if (k < 1) { requestAnimationFrame(fly); return; }
+      try { el.remove(); } catch (e) {}
+      sqwWalkTo(target, true);
+      if (!SQW.walking) sqhEat();
+      else SQW.onArrive = function () { setTimeout(sqhEat, 120); };
+    };
+    requestAnimationFrame(fly);
+    sfx("soft");
+    return true;
+  }
+  function sqhEat() {
+    PET.energy = Math.min(100, (PET.energy | 0) + 3);
+    PET.mood = Math.min(100, (PET.mood | 0) + 2);
+    try { petSave(); petPaint(); } catch (e) {}
+    if (typeof actPlay === "function") actPlay("chewing", 1720);
+    setTimeout(function () { starRain(3); }, 260);
+    saySoft(pickOne(["捡到了。", "这颗熟。", "还有没有？"]), true, "anim");
+    sfx("pop");
+  }
+
+  /* ---- 3. 教说话：点头顶小灯泡，念一个你刚背过的词（中文释义一起念出来） ---- */
+  var teachT = 0;
+  function teachPool() {
+    var pool = [];
+    try {
+      var m = st.mastered || {};
+      for (var k in m) { if (m[k]) pool.push(k); }
+    } catch (e) {}
+    if (pool.length) return pool;
+    try { pool = (st.fedList || []).slice(-40); } catch (e) { pool = []; }
+    return pool;
+  }
+  function paintLamp() {
+    var lamp = $("sqLamp");
+    if (!lamp) return;
+    lamp.className = "sqLamp" + (teachPool().length ? "" : " off");
+  }
+  function sqhTeach() {
+    var pool = teachPool();
+    if (!pool.length) { paintLamp(); saySoft("先背两个词，我才有得学。", true, "anim"); return; }
+    if (Date.now() - teachT < 900) return;
+    teachT = Date.now();
+    var w = String(pickOne(pool));
+    var cn = "";
+    try { cn = (typeof wcnOf === "function") ? (wcnOf(w) || "") : ""; } catch (e) {}
+    if (typeof actPlay === "function") actPlay("happy", 900);
+    tilt("R", 900);
+    var txt = cn ? ("跟我念：" + w + "，" + cn) : ("跟我念：" + w);
+    saySoft(txt, true, "anim", txt);
+    PET.mood = Math.min(100, (PET.mood | 0) + 1);
+    try { petSave(); petPaint(); } catch (e) {}
+    starRain(3);
+  }
+
+  /* ---- 4. 打盹：睡之前先一步一顿挪到最近的舞台边，再趴下冒 Z ---- */
+  var napPending = 0;
+  function sqwNapEdge() {
+    if (!SQW.el || RM) return false;
+    if (napPending) { napPending = 0; return false; }
+    var max = sqwMax();
+    if (max < 30) return false;
+    var target = (Math.abs(SQW.x - 8) <= Math.abs(SQW.x - max)) ? 8 : max;
+    if (Math.abs(target - SQW.x) < 24) return false;
+    napPending = 1;
+    SQW.onArrive = function () { napPending = 0; sleepNow(); };
+    sqwWalkTo(target, true);
+    if (!SQW.walking) { napPending = 0; return false; }
+    return true;
+  }
+
+  /* ---- 5. 经验 / 等级 / 解锁 ---- */
+  var LV_LINE = {
+    2: "尾巴甩起来了，看见没。",
+    3: "给你打个滚。",
+    4: "转个圈，一圈，两圈。",
+    5: "帽子上头，像个样了。",
+    6: "围巾系好，出门。"
+  };
+  function paintLv() {
+    var n = $("petLvNum"), f = $("petExpFill"), c = $("petCoinNum");
+    if (n) n.textContent = SQH.lv;
+    if (f) {
+      var lo = LV_NEED[SQH.lv - 1] || 0;
+      var hi = LV_NEED[SQH.lv] || LV_NEED[LV_NEED.length - 1];
+      var p = (SQH.lv >= 6) ? 100 : Math.max(0, Math.min(100, (SQH.exp - lo) / Math.max(1, hi - lo) * 100));
+      f.style.width = p.toFixed(1) + "%";
+    }
+    if (c) c.textContent = SQH.coin;
+  }
+  function addExp(n) {
+    if (!n) return;
+    SQH.exp += n;
+    var up = 0;
+    while (SQH.lv < 6 && SQH.exp >= LV_NEED[SQH.lv]) { SQH.lv++; up++; }
+    if (up) {
+      paintDeco();
+      if (SQW.el) {
+        SQW.el.classList.add("levelup");
+        setTimeout(function () { if (SQW.el) SQW.el.classList.remove("levelup"); }, 1600);
+      }
+      starRain(8);
+      sfx("ding");
+      if (typeof actPlay === "function") actPlay("happy", 900);
+      saySoft(LV_LINE[SQH.lv] || "升级了。", true, "anim");
+    }
+    paintLv(); sqhSave();
+  }
+  function learnCount() { try { var m = st.mastered || {}, n = 0; for (var k in m) { if (m[k]) n++; } return n; } catch (e) { return 0; } }
+  function sentCount() { try { return ((st.prog && st.prog.done) | 0); } catch (e) { return 0; } }
+  function expTick() {
+    var w = learnCount(), s = sentCount();
+    if (SQH.baseW < 0) {
+      SQH.baseW = w; SQH.baseS = s; SQH.coinBase = Math.floor(w / 5);
+      paintLv(); paintShop(); paintLamp(); sqhSave();
+      return;
+    }
+    var dw = w - SQH.baseW, ds = s - SQH.baseS;
+    if (dw < 0) dw = 0;
+    if (ds < 0) ds = 0;
+    if (dw || ds) {
+      SQH.baseW = w; SQH.baseS = s;
+      addExp(dw * 1 + ds * 2);   /* 背会 1 个词 +1，造句正确 +2 */
+    }
+    var gain = Math.floor(w / 5) - (SQH.coinBase < 0 ? 0 : SQH.coinBase);
+    if (gain > 0) {
+      SQH.coinBase = Math.floor(w / 5);
+      SQH.coin += gain;
+      paintLv(); paintShop(); sqhSave();
+      if (elBubble) { elBubble.innerHTML = "又背会几个，松果币 +" + gain + "。"; bubbleShow(1500); }
+    } else if (SQH.coinBase < 0) {
+      SQH.coinBase = Math.floor(w / 5); sqhSave();
+    }
+    paintLamp();
+  }
+
+  /* ---- 6. 商店：只有看得见的样子，买了立刻穿上或铺上 ---- */
+  function paintDeco() {
+    var hat = $("dcHat"), sc = $("dcScarf"), co = $("dcCollar");
+    if (hat) {
+      var hatShop = hasItem("hat") && wearing("hat");
+      var hatOn = hatShop || SQH.lv >= 5;
+      hat.className = "dcHat" + (hatOn ? " on" : "") + (hatShop ? " shop" : " plain");
+    }
+    if (sc) {
+      var scShop = hasItem("scarf") && wearing("scarf");
+      var scOn = scShop || SQH.lv >= 6;
+      sc.className = "dcScarf" + (scOn ? " on" : "") + (scShop ? " shop" : " plain");
+    }
+    if (co) co.className = "dcCollar" + ((hasItem("collar") && wearing("collar")) ? " on" : "");
+    var rug = $("sqRug");
+    if (rug) rug.classList.toggle("on", hasItem("rug") && wearing("rug"));
+    var walk = $("sqWalk");
+    if (walk) walk.classList.toggle("nestSoft", hasItem("nest") && wearing("nest"));
+  }
+  function paintShop() {
+    var rows = document.querySelectorAll("#sqShop .shRow");
+    for (var i = 0; i < rows.length; i++) {
+      var id = rows[i].getAttribute("data-id");
+      var btn = rows[i].querySelector(".shBtn");
+      if (!id || !btn) continue;
+      btn.removeAttribute("disabled");
+      if (hasItem(id)) {
+        var on = wearing(id);
+        var flat = (id === "rug" || id === "nest");
+        btn.textContent = on ? (flat ? "收起" : "脱下") : (flat ? "铺上" : "穿上");
+        btn.className = "shBtn " + (on ? "onbody" : "own");
+      } else {
+        var it = shopItem(id);
+        btn.textContent = "买";
+        btn.className = "shBtn";
+        if (it && SQH.coin < it.pz) btn.setAttribute("disabled", "disabled");
+      }
+    }
+  }
+  function buyItem(id) {
+    var it = shopItem(id);
+    if (!it) return;
+    if (hasItem(id)) {
+      SQH.wear[id] = !wearing(id);
+      paintDeco(); paintShop(); sqhSave();
+      saySoft(SQH.wear[id] ? ("" + it.nm + "，弄好了。") : ("先" + (id === "rug" || id === "nest" ? "收起来。" : "脱下来。")), true, "anim");
+      return;
+    }
+    if (SQH.coin < it.pz) {
+      saySoft("还差 " + (it.pz - SQH.coin) + " 枚松果币。", true, "anim");
+      return;
+    }
+    SQH.coin -= it.pz;
+    SQH.own.push(id);
+    SQH.wear[id] = true;
+    paintDeco(); paintLv(); paintShop(); sqhSave();
+    sfx("ding");
+    starRain(5);
+    saySoft("买到了，" + it.nm + "。", true, "anim");
+  }
+
+  /* ---- 7. 收尾：绑事件、起巡检、按等级偶尔露一手 ---- */
+  (function () {
+    var lamp = $("sqLamp");
+    if (lamp) lamp.addEventListener("click", function (ev) {
+      if (ev) { ev.stopPropagation(); if (ev.preventDefault) ev.preventDefault(); }
+      sqhTeach();
+    });
+    var shopBtn = $("petActShop"), shop = $("sqShop");
+    if (shopBtn && shop) shopBtn.addEventListener("click", function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      shop.classList.toggle("on");
+      paintShop();
+    });
+    if (shop) shop.addEventListener("click", function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      var b = (ev.target && ev.target.closest) ? ev.target.closest("[data-buy]") : null;
+      if (!b) return;
+      buyItem(b.getAttribute("data-buy"));
+    });
+    paintDeco(); paintLv(); paintShop();
+    expTick();
+    setInterval(expTick, 2500);
+    setInterval(function () {
+      if (sleeping || SQW.walking) return;
+      if (typeof ACT !== "undefined" && ACT.busy) return;
+      if (SQH.lv < 2 || Math.random() > 0.4) return;
+      if (SQH.lv >= 4) { if (typeof actPlay === "function") actPlay("spin", 860); }
+      else if (SQH.lv >= 3) { if (typeof actPlay === "function") actPlay("flipBelly", 760); }
+      else { if (typeof actPlay === "function") actPlay("happy", 900); }
+    }, 26000);
+  })();
 
 })();
